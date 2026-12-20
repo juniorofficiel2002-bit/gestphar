@@ -53,7 +53,6 @@ class AdminPanelProvider extends PanelProvider
                 \App\Filament\Resources\Media\MediaResource::class,
                 \App\Filament\Resources\Testimonials\TestimonialResource::class,
                 \App\Filament\Resources\Releases\ReleaseResource::class,
-                \App\Filament\Resources\Settings\SettingResource::class,
                 \App\Filament\Resources\Users\UserResource::class,
             ])
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
