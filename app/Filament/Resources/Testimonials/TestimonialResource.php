@@ -6,44 +6,60 @@ use App\Filament\Resources\Testimonials\Pages\CreateTestimonial;
 use App\Filament\Resources\Testimonials\Pages\EditTestimonial;
 use App\Filament\Resources\Testimonials\Pages\ListTestimonials;
 use App\Filament\Resources\Testimonials\Pages\ViewTestimonial;
-use App\Filament\Resources\Testimonials\Schemas\TestimonialForm;
-use App\Filament\Resources\Testimonials\Schemas\TestimonialInfolist;
-use App\Filament\Resources\Testimonials\Tables\TestimonialsTable;
 use App\Models\Testimonial;
-use BackedEnum;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 class TestimonialResource extends Resource
 {
     protected static ?string $model = Testimonial::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-
-    protected static ?string $recordTitleAttribute = 'client_name';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
     public static function form(Schema $schema): Schema
     {
-        return TestimonialForm::configure($schema);
-    }
+        return $schema
+            ->components([
+                TextInput::make('client_name')
+                    ->label('Nom du client')
+                    ->required()
+                    ->maxLength(255),
 
-    public static function infolist(Schema $schema): Schema
-    {
-        return TestimonialInfolist::configure($schema);
+                Textarea::make('content')
+                    ->label('Témoignage')
+                    ->rows(4)
+                    ->required(),
+
+                FileUpload::make('photo_path')
+                    ->label('Photo')
+                    ->disk('public')
+                    ->directory('testimonials')
+                    ->image()
+                    ->nullable(),
+
+                Toggle::make('is_published')
+                    ->label('Publié')
+                    ->default(false),
+            ]);
     }
 
     public static function table(Table $table): Table
     {
-        return TestimonialsTable::configure($table);
-    }
-
-    public static function getRelations(): array
-    {
-        return [
-            //
-        ];
+        return $table
+            ->columns([
+                TextColumn::make('client_name')->label('Client'),
+                TextColumn::make('content')->label('Témoignage')->limit(50),
+                IconColumn::make('is_published')->label('Publié')->boolean(),
+                TextColumn::make('created_at')->label('Date')->dateTime('d/m/Y'),
+            ])
+            ->defaultSort('created_at', 'desc');
     }
 
     public static function getPages(): array

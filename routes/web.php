@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 
 Route::get('/', function () {
     return view('welcome', [
-        'homeTitle' => Setting::get('home_title', 'Gérez votre pharmacie'),
-        'homeSubtitle' => Setting::get('home_subtitle', 'en toute simplicité.'),
-        'homeDescription' => Setting::get('home_description', 'GESTPHAR est la solution complète et 100% hors-ligne pour gérer vos ventes, stocks, alertes et factures en RDC.'),
+        'homeTitle' => Setting::get('home_title') ?: __('messages.hero_title'),
+        'homeSubtitle' => Setting::get('home_subtitle') ?: __('messages.hero_subtitle'),
+        'homeDescription' => Setting::get('home_description') ?: __('messages.hero_desc'),
     ]);
 })->name('home');
 
@@ -35,8 +35,8 @@ Route::get('/logiciel/gestphar', function () {
         'testimonials' => $testimonials,
         'priceCdf' => Setting::get('price_cdf', '500000'),
         'priceUsd' => Setting::get('price_usd', '180'),
-        'productTitle' => Setting::get('product_title', 'GESTPHAR - Édition Officielle'),
-        'productDescription' => Setting::get('product_description', ''),
+        'productTitle' => Setting::get('product_title') ?: __('messages.product_title'),
+        'productDescription' => Setting::get('product_description') ?: __('messages.product_desc'),
         'productVersion' => Setting::get('product_version', '5.0.1'),
     ]);
 })->name('product.show');
@@ -67,7 +67,7 @@ Route::get('/langue/{locale}', function ($locale) {
 // ============================================
 
 Route::middleware(['auth'])->group(function () {
-    
+
     Route::get('/dashboard', function () {
         $orders = Order::where('email', auth()->user()->email)->latest()->get();
         return view('dashboard', compact('orders'));
@@ -77,7 +77,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('/parametres/preferences', function (Request $request) {
         session(['locale' => $request->locale]);
-        
+
         if (auth()->check()) {
             auth()->user()->update([
                 'locale' => $request->locale,

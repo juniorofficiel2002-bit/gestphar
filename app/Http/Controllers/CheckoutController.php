@@ -13,15 +13,25 @@ class CheckoutController extends Controller
 {
     public function index()
     {
+        $features = array_filter(
+            explode("\n", Setting::get('checkout_features', "100% hors-ligne\nGestion des stocks\nFactures PDF\nSauvegardes automatiques"))
+        );
+
         return view('checkout.index', [
             'priceCdf' => Setting::get('price_cdf', '500000'),
             'priceUsd' => Setting::get('price_usd', '180'),
-            'defaultCurrency' => Setting::get('default_currency', 'CDF'),
+            'defaultCurrency' => Setting::get('default_currency') ?: 'CDF',
+            'features' => $features,
         ]);
     }
 
     public function process(Request $request)
     {
+        // Fournir une valeur par défaut si le champ currency est absent ou vide
+        $request->merge([
+            'currency' => $request->input('currency') ?: 'CDF',
+        ]);
+
         $validated = $request->validate([
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:20',

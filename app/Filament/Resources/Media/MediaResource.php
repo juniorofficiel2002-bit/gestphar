@@ -9,7 +9,6 @@ use App\Filament\Resources\Media\Pages\ViewMedia;
 use App\Models\Media;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -28,21 +27,33 @@ class MediaResource extends Resource
     {
         return $schema
             ->components([
-                Select::make('type')->label('Type')->options(['image' => 'Image', 'video' => 'Vidéo'])->required(),
-                TextInput::make('title')->label('Titre')->required()->maxLength(255),
-                Textarea::make('description')->label('Description')->rows(3),
+                TextInput::make('title')
+                    ->label('Titre')
+                    ->required()
+                    ->maxLength(255),
 
-                // ✅ Stockage local (public)
+                Select::make('type')
+                    ->label('Type')
+                    ->options([
+                        'image' => 'Image',
+                        'video' => 'Vidéo',
+                    ])
+                    ->required(),
+
                 FileUpload::make('file_path')
                     ->label('Fichier')
                     ->disk('public')
                     ->directory('media')
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'video/mp4'])
-                    ->maxSize(102400) // 100 Mo (à ajuster selon PHP)
                     ->required(),
 
-                Toggle::make('is_published')->label('Publié')->default(true),
-                TextInput::make('sort_order')->label('Ordre d\'affichage')->numeric()->default(0),
+                TextInput::make('sort_order')
+                    ->label('Ordre')
+                    ->numeric()
+                    ->default(0),
+
+                Toggle::make('is_published')
+                    ->label('Publié')
+                    ->default(true),
             ]);
     }
 
@@ -50,11 +61,10 @@ class MediaResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->label('Titre')->searchable(),
-                TextColumn::make('type')->label('Type')->badge(),
+                TextColumn::make('title')->label('Titre'),
+                TextColumn::make('type')->label('Type'),
                 IconColumn::make('is_published')->label('Publié')->boolean(),
                 TextColumn::make('sort_order')->label('Ordre')->sortable(),
-                TextColumn::make('created_at')->label('Date')->dateTime('d/m/Y'),
             ])
             ->defaultSort('sort_order');
     }

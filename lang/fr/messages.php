@@ -47,6 +47,7 @@ return [
     'product_reviews' => 'Avis des clients',
     'product_no_reviews' => 'Les avis approuvés apparaîtront ici.',
     'product_video_placeholder' => 'Vidéo de présentation',
+    'testimonials' => 'Témoignages', // conservé (fusionné avec product_reviews dans la vue)
 
     // Tableau de bord (Dashboard)
     'hello' => 'Bonjour',
@@ -94,4 +95,9 @@ return [
     'checkout_title' => 'Finaliser votre achat',
     'checkout_product' => 'GESTPHAR - Licence complète',
     'pay_btn' => 'Payer avec Mobile Money',
+    'checkout_email' => 'Email',
+    'checkout_email_placeholder' => 'votre@email.com',
+    'checkout_phone' => 'Téléphone',
+    'checkout_currency' => 'Devise',
+    'checkout_features' => 'Fonctionnalités',
 ];

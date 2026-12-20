@@ -47,6 +47,7 @@ return [
     'product_reviews' => 'Customer reviews',
     'product_no_reviews' => 'Approved reviews will appear here.',
     'product_video_placeholder' => 'Presentation video',
+    'testimonials' => 'Testimonials', // kept (merged with product_reviews in product view)
 
     // Dashboard
     'hello' => 'Hello',
@@ -94,4 +95,9 @@ return [
     'checkout_title' => 'Complete your purchase',
     'checkout_product' => 'GESTPHAR - Full License',
     'pay_btn' => 'Pay with Mobile Money',
+    'checkout_email' => 'Email',
+    'checkout_email_placeholder' => 'your@email.com',
+    'checkout_phone' => 'Phone',
+    'checkout_currency' => 'Currency',
+    'checkout_features' => 'Features',
 ];

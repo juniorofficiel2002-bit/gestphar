@@ -40,6 +40,7 @@ class Settings extends Page implements HasForms
             'price_cdf' => Setting::get('price_cdf', '500000'),
             'price_usd' => Setting::get('price_usd', '180'),
             'default_currency' => Setting::get('default_currency', 'CDF'),
+            'checkout_features' => Setting::get('checkout_features', "100% hors-ligne\nGestion des stocks\nFactures PDF\nSauvegardes automatiques"),
             'maintenance_mode' => Setting::get('maintenance_mode', 'false') === 'true',
             'maintenance_message' => Setting::get('maintenance_message', ''),
             'notify_new_version' => Setting::get('notify_new_version', 'true') === 'true',
@@ -83,6 +84,14 @@ class Settings extends Page implements HasForms
                         Select::make('default_currency')->label('Devise par défaut')
                             ->options(['CDF' => 'CDF', 'USD' => 'USD'])->default('CDF'),
                     ])->columns(2),
+
+                \Filament\Schemas\Components\Section::make('Checkout - Fonctionnalités')
+                    ->schema([
+                        Textarea::make('checkout_features')
+                            ->label('Fonctionnalités affichées sur la page checkout')
+                            ->rows(6)
+                            ->helperText('Une fonctionnalité par ligne. Elles s\'affichent sur la page de paiement.'),
+                    ]),
 
                 \Filament\Schemas\Components\Section::make('Maintenance')
                     ->schema([
