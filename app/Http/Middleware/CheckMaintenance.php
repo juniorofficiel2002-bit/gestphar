@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Setting;
 use Closure;
+use Filament\Facades\Filament;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -11,22 +12,34 @@ class CheckMaintenance
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Ne pas bloquer le panneau d'administration.
+        // Toujours autoriser les routes administratives.
         if ($request->is('admin', 'admin/*')) {
             return $next($request);
         }
 
-        // Autoriser les administrateurs connectés.
-        if ($request->user()?->is_admin) {
+        // Identifier l'utilisateur authentifié par Filament.
+        $filamentUser = null;
+
+        try {
+            $filamentUser = Filament::auth()->user();
+        } catch (\Throwable $e) {
+            // Aucun panneau Filament actif pour cette requête.
+        }
+
+        // Vérifier également l'authentification Laravel classique.
+        $user = $filamentUser ?? $request->user();
+
+        // Autoriser les administrateurs authentifiés.
+        if ($user && (bool) $user->is_admin) {
             return $next($request);
         }
 
-        // Autoriser le changement de langue pendant la maintenance.
+        // Autoriser le changement de langue.
         if ($request->routeIs('locale.switch')) {
             return $next($request);
         }
 
-        // Vérifier si le mode maintenance est activé.
+        // Vérifier le mode maintenance.
         $maintenance = Setting::get(
             'maintenance_mode',
             'false'
@@ -36,22 +49,24 @@ class CheckMaintenance
             return $next($request);
         }
 
-        // Déterminer la langue actuelle.
-        $locale = app()->getLocale() === 'en' ? 'en' : 'fr';
+        // Langue actuelle.
+        $locale = app()->getLocale() === 'en'
+            ? 'en'
+            : 'fr';
 
-        // Message par défaut selon la langue.
+        // Messages par défaut.
         $defaultMessage = $locale === 'en'
             ? 'GESTPHAR is currently undergoing maintenance. Please try again shortly.'
             : 'GESTPHAR est actuellement en maintenance. Veuillez réessayer dans quelques instants.';
 
-        // Récupérer le message personnalisé depuis Filament.
+        // Message personnalisé.
         $message = Setting::localized(
             'maintenance_message',
             $defaultMessage,
             $locale
         );
 
-        // Afficher la page de maintenance.
+        // Bloquer les visiteurs et les clients.
         return response()->view(
             'maintenance',
             [
