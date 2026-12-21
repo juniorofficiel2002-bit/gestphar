@@ -13,13 +13,36 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+
+        // ========================================
+        // MAINTENANCE NATIF LARAVEL
+        // ========================================
+
+        $middleware->preventRequestsDuringMaintenance(
+            except: [
+                'admin',
+                'admin/*',
+                'livewire-*/*',
+            ]
+        );
+
+        // ========================================
+        // MIDDLEWARE PERSONNALISÉS
+        // ========================================
+
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\CheckMaintenance::class,
         ]);
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) =>
+                $request->is('api/*')
+                || $request->expectsJson(),
         );
-    })->create();
+
+    })
+    ->create();
