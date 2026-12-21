@@ -11,18 +11,42 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // 1. Si l'utilisateur est connecté, on utilise sa préférence
-        if ($request->user() && $request->user()->locale) {
-            App::setLocale($request->user()->locale);
+        // Langues disponibles sur GESTPHAR
+        $supportedLocales = ['fr', 'en'];
+
+        // Langue par défaut
+        $defaultLocale = config('app.locale', 'fr');
+
+        if (!in_array($defaultLocale, $supportedLocales, true)) {
+            $defaultLocale = 'fr';
         }
-        // 2. Sinon, on regarde si une langue a été choisie en session (invités)
-        elseif ($request->session()->has('locale')) {
-            App::setLocale($request->session()->get('locale'));
+
+        // Préférence de l'utilisateur connecté
+        $userLocale = $request->user()?->locale;
+
+        // Langue sélectionnée pendant la navigation
+        $sessionLocale = $request->session()->get('locale');
+
+        // Déterminer la langue à utiliser
+        if (in_array($userLocale, $supportedLocales, true)) {
+
+            $locale = $userLocale;
+
+        } elseif (in_array($sessionLocale, $supportedLocales, true)) {
+
+            $locale = $sessionLocale;
+
+        } else {
+
+            $locale = $defaultLocale;
+
         }
-        // 3. Sinon, langue par défaut
-        else {
-            App::setLocale(config('app.locale'));
-        }
+
+        // Appliquer la langue à Laravel
+        App::setLocale($locale);
+
+        // Conserver la langue pendant la navigation
+        $request->session()->put('locale', $locale);
 
         return $next($request);
     }

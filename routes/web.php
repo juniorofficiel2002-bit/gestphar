@@ -1,112 +1,1383 @@
 <?php
 
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\SupportController;
 use App\Http\Controllers\PdfController;
 use App\Http\Controllers\ResetController;
 use App\Http\Controllers\DownloadController;
+use App\Http\Controllers\OrderRecoveryController;
+use App\Http\Middleware\EnsureOrderAccess;
+
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\Media;
 use App\Models\Setting;
 use App\Models\Testimonial;
+use App\Models\User;
+use App\Models\LoyaltyAccount;
+
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 
 // ============================================
-// ROUTES PUBLIQUES
+// PAGE D'ACCUEIL
 // ============================================
 
 Route::get('/', function () {
+
     return view('welcome', [
-        'homeTitle' => Setting::get('home_title') ?: __('messages.hero_title'),
-        'homeSubtitle' => Setting::get('home_subtitle') ?: __('messages.hero_subtitle'),
-        'homeDescription' => Setting::get('home_description') ?: __('messages.hero_desc'),
+
+        'homeTitle' => Setting::localized(
+            'home_title',
+            __('messages.hero_title')
+        ),
+
+        'homeSubtitle' => Setting::localized(
+            'home_subtitle',
+            __('messages.hero_subtitle')
+        ),
+
+        'homeDescription' => Setting::localized(
+            'home_description',
+            __('messages.hero_desc')
+        ),
+
     ]);
+
 })->name('home');
 
+// ============================================
+// PRÉSENTATION DU LOGICIEL
+// ============================================
+
 Route::get('/logiciel/gestphar', function () {
-    $reviews = Review::where('status', 'approved')->latest()->take(10)->get();
-    $media = Media::where('is_published', true)->orderBy('sort_order')->get();
-    $testimonials = Testimonial::where('is_published', true)->latest()->take(6)->get();
+
+    $reviews = Review::where('status', 'approved')
+        ->latest()
+        ->take(10)
+        ->get();
+
+    $media = Media::where('is_published', true)
+        ->orderBy('sort_order')
+        ->get();
+
+    $testimonials = Testimonial::where('is_published', true)
+        ->latest()
+        ->take(6)
+        ->get();
 
     return view('product.show', [
+
         'reviews' => $reviews,
+
         'media' => $media,
+
         'testimonials' => $testimonials,
-        'priceCdf' => Setting::get('price_cdf', '500000'),
-        'priceUsd' => Setting::get('price_usd', '180'),
-        'productTitle' => Setting::get('product_title') ?: __('messages.product_title'),
-        'productDescription' => Setting::get('product_description') ?: __('messages.product_desc'),
-        'productVersion' => Setting::get('product_version', '5.0.1'),
+
+        'priceCdf' => Setting::get(
+            'price_cdf',
+            '500000'
+        ),
+
+        'priceUsd' => Setting::get(
+            'price_usd',
+            '180'
+        ),
+
+        'productTitle' => Setting::localized(
+            'product_title',
+            __('messages.product_title')
+        ),
+
+        'productDescription' => Setting::localized(
+            'product_description',
+            __('messages.product_desc')
+        ),
+
+        'productVersion' => Setting::get(
+            'product_version',
+            '5.0.1'
+        ),
+
     ]);
+
 })->name('product.show');
 
-Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'process'])->name('checkout.process');
+// ============================================
+// ACHAT ET PAIEMENT
+// ============================================
 
-Route::get('/checkout/success/{reference}', function ($reference) {
-    $order = Order::where('reference', $reference)->firstOrFail();
-    return view('checkout.success', ['order' => $order]);
-})->name('checkout.success');
+Route::get('/checkout', [
+    CheckoutController::class,
+    'index',
+])->name('checkout.index');
 
-Route::get('/checkout/receipt/{reference}', [PdfController::class, 'generateReceipt'])->name('checkout.receipt');
-Route::get('/download/{reference}', [DownloadController::class, 'show'])->name('download.show');
-
-Route::get('/reinitialiser', [ResetController::class, 'index'])->name('reset.index');
-Route::post('/reinitialiser', [ResetController::class, 'process'])->name('reset.process');
-
-Route::get('/langue/{locale}', function ($locale) {
-    if (in_array($locale, ['fr', 'en'])) {
-        session(['locale' => $locale]);
-    }
-    return back();
-})->name('locale.switch');
+Route::post('/checkout', [
+    CheckoutController::class,
+    'process',
+])
+    ->middleware('throttle:10,1')
+    ->name('checkout.process');
 
 // ============================================
-// ROUTES AUTHENTIFIÉES (CLIENTS)
+// COMMANDES PROTÉGÉES
+// ============================================
+
+Route::middleware([
+    EnsureOrderAccess::class,
+    'throttle:60,1',
+])->group(function () {
+
+    // Confirmation et consultation de commande.
+
+    Route::get(
+        '/checkout/success/{reference}',
+        function (Request $request, string $reference) {
+
+            $order = $request->attributes->get(
+                'authorizedOrder'
+            );
+
+            abort_unless($order instanceof Order, 404);
+
+            $order->loadMissing('license');
+
+            return view('checkout.success', [
+                'order' => $order,
+            ]);
+
+        }
+    )->name('checkout.success');
+
+    // Téléchargement du reçu PDF.
+
+    Route::get(
+        '/checkout/receipt/{reference}',
+        function (Request $request, string $reference) {
+
+            $order = $request->attributes->get(
+                'authorizedOrder'
+            );
+
+            abort_unless($order instanceof Order, 404);
+
+            abort_unless(
+                $order->isPaid(),
+                403,
+                app()->getLocale() === 'en'
+                    ? 'Payment has not been confirmed.'
+                    : 'Le paiement n’a pas été confirmé.'
+            );
+
+            return app(PdfController::class)
+                ->generateReceipt($reference);
+
+        }
+    )->name('checkout.receipt');
+
+    // Téléchargement sécurisé de GESTPHAR.
+
+    Route::get('/download/{reference}', [
+        DownloadController::class,
+        'show',
+    ])->name('download.show');
+
+});
+
+// ============================================
+// RÉCUPÉRATION SÉCURISÉE DES ACHATS
+// ============================================
+
+Route::prefix('recuperer-achats')
+    ->name('recovery.')
+    ->controller(OrderRecoveryController::class)
+    ->group(function () {
+
+        // Afficher le formulaire.
+
+        Route::get('/', 'index')
+            ->middleware('throttle:30,1')
+            ->name('index');
+
+        // Envoyer un lien sécurisé par e-mail.
+
+        Route::post('/', 'send')
+            ->middleware('throttle:10,15')
+            ->name('send');
+
+        // Vérifier le lien sans consommer le jeton.
+
+        Route::get('/confirmation', 'confirm')
+            ->middleware('throttle:20,1')
+            ->name('confirm');
+
+        // Consommer le jeton à usage unique.
+
+        Route::post('/confirmation', 'recover')
+            ->middleware('throttle:5,10')
+            ->name('recover');
+
+        // Consulter les achats récupérés.
+
+        Route::get('/commandes', 'orders')
+            ->middleware('throttle:30,1')
+            ->name('orders');
+
+    });
+
+// ============================================
+// RÉINITIALISATION DE LICENCE
+// ============================================
+
+Route::get('/reinitialiser', [
+    ResetController::class,
+    'index',
+])->name('reset.index');
+
+Route::post('/reinitialiser', [
+    ResetController::class,
+    'process',
+])
+    ->middleware('throttle:5,10')
+    ->name('reset.process');
+
+// ============================================
+// CHANGEMENT DE LANGUE
+// ============================================
+
+Route::get('/langue/{locale}', function (
+    Request $request,
+    string $locale
+) {
+
+    abort_unless(
+        in_array($locale, ['fr', 'en'], true),
+        404
+    );
+
+    $request->session()->put('locale', $locale);
+
+    if ($request->user()) {
+
+        $request->user()->update([
+            'locale' => $locale,
+        ]);
+
+    }
+
+    app()->setLocale($locale);
+
+    return back();
+
+})
+    ->where('locale', 'fr|en')
+    ->middleware('throttle:30,1')
+    ->name('locale.switch');
+
+// ============================================
+// ESPACE CLIENT AUTHENTIFIÉ
 // ============================================
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/dashboard', function () {
-        $orders = Order::where('email', auth()->user()->email)->latest()->get();
-        return view('dashboard', compact('orders'));
+    // ========================================
+    // TABLEAU DE BORD CLIENT
+    // ========================================
+
+    Route::get('/dashboard', function (
+        Request $request
+    ) {
+
+        $user = $request->user();
+
+        $orders = Order::where(
+            'user_id',
+            $user->id
+        )
+            ->with('license')
+            ->latest()
+            ->get();
+
+        // ====================================
+        // PROGRAMME DE FIDÉLITÉ
+        // ====================================
+
+        $loyaltyEnabled = Setting::get(
+            'loyalty_enabled',
+            'false'
+        ) === 'true';
+
+        $loyaltyAccount = LoyaltyAccount::where(
+            'user_id',
+            $user->id
+        )->first();
+
+        $loyaltyPoints = (int) (
+            $loyaltyAccount?->points ?? 0
+        );
+
+        $lifetimePoints = (int) (
+            $loyaltyAccount?->lifetime_points ?? 0
+        );
+
+        $loyaltyLevel = $loyaltyAccount?->level()
+            ?? 'bronze';
+
+        $loyaltyTransactions = $loyaltyAccount
+            ? $loyaltyAccount->transactions()
+                ->latest('id')
+                ->take(10)
+                ->get()
+            : collect();
+
+        return view('dashboard', [
+
+            'orders' => $orders,
+
+            'loyaltyEnabled' => $loyaltyEnabled,
+
+            'loyaltyAccount' => $loyaltyAccount,
+
+            'loyaltyPoints' => $loyaltyPoints,
+
+            'lifetimePoints' => $lifetimePoints,
+
+            'loyaltyLevel' => $loyaltyLevel,
+
+            'loyaltyTransactions' => $loyaltyTransactions,
+
+        ]);
+
     })->name('dashboard');
 
-    Route::get('/parametres', fn() => view('settings'))->name('settings');
+    // ========================================
+    // PARAMÈTRES UTILISATEUR
+    // ========================================
 
-    Route::post('/parametres/preferences', function (Request $request) {
-        session(['locale' => $request->locale]);
+    Route::get('/parametres', function (
+        Request $request
+    ) {
 
-        if (auth()->check()) {
-            auth()->user()->update([
-                'locale' => $request->locale,
-                'theme' => $request->theme,
+        $user = $request->user();
+
+        return view('settings', [
+
+            'marketingConsent' =>
+                $user->marketing_consent_at !== null,
+
+            'marketingConsentAt' =>
+                $user->marketing_consent_at,
+
+            'marketingEnabled' => Setting::get(
+                'marketing_enabled',
+                'false'
+            ) === 'true',
+
+        ]);
+
+    })->name('settings');
+
+    // ========================================
+    // LANGUE ET APPARENCE
+    // ========================================
+
+    Route::post(
+        '/parametres/preferences',
+        function (Request $request) {
+
+            $validated = $request->validate([
+
+                'locale' => [
+                    'required',
+                    Rule::in(['fr', 'en']),
+                ],
+
+                'theme' => [
+                    'required',
+                    Rule::in(['light', 'dark']),
+                ],
+
             ]);
+
+            $request->user()->update([
+
+                'locale' => $validated['locale'],
+
+                'theme' => $validated['theme'],
+
+            ]);
+
+            $request->session()->put(
+                'locale',
+                $validated['locale']
+            );
+
+            app()->setLocale(
+                $validated['locale']
+            );
+
+            return back()->with(
+                'status',
+                'preferences-updated'
+            );
+
         }
-        return back()->with('status', 'preferences-updated');
-    })->name('settings.preferences');
+    )
+        ->middleware('throttle:20,1')
+        ->name('settings.preferences');
 
-    Route::put('/user/profile-information', function (Request $request) {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . auth()->id(),
-            'phone' => 'nullable|string|max:20',
-        ]);
-        auth()->user()->update($validated);
-        return back()->with('status', 'profile-updated');
-    })->name('user-profile-information.update');
+    // ========================================
+    // COMMUNICATIONS COMMERCIALES
+    // ========================================
 
-    Route::post('/user/profile-photo', function (Request $request) {
-        $request->validate([
-            'profile_photo' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-        ]);
+    Route::post(
+        '/parametres/communication',
+        function (Request $request) {
 
-        if ($request->hasFile('profile_photo')) {
-            $path = $request->file('profile_photo')->store('profile-photos', 'public');
-            auth()->user()->update(['profile_photo_path' => $path]);
+            $user = $request->user();
+
+            abort_if($user->is_admin, 403);
+
+            $validated = $request->validate([
+
+                'marketing_consent' => [
+                    'required',
+                    'boolean',
+                ],
+
+            ]);
+
+            $consent = (bool) (
+                $validated['marketing_consent']
+            );
+
+            if ($consent) {
+
+                // Une adresse e-mail vérifiée est
+                // obligatoire pour recevoir les campagnes.
+
+                if (!$user->email_verified_at) {
+
+                    return back()->withErrors([
+
+                        'marketing_consent' =>
+                            app()->getLocale() === 'en'
+
+                                ? 'Please verify your email address first.'
+
+                                : 'Veuillez d’abord vérifier votre adresse e-mail.',
+
+                    ]);
+
+                }
+
+                $user->marketing_consent_at =
+                    $user->marketing_consent_at ?? now();
+
+            } else {
+
+                // La désinscription reste possible
+                // même lorsque le marketing est désactivé.
+
+                $user->marketing_consent_at = null;
+
+            }
+
+            $user->save();
+
+            Log::info(
+                'GESTPHAR marketing preference updated',
+                [
+                    'user_id' => $user->id,
+                    'consent' => $consent,
+                ]
+            );
+
+            return back()->with(
+                'status',
+                'marketing-updated'
+            );
+
         }
+    )
+        ->middleware('throttle:10,1')
+        ->name('settings.marketing');
 
-        return back()->with('status', 'profile-updated');
-    })->name('user-profile-photo.update');
+    // ========================================
+    // MODIFICATION DU PROFIL
+    // ========================================
+
+    Route::put(
+        '/user/profile-information',
+        function (Request $request) {
+
+            $user = $request->user();
+
+            $isFrench = app()->getLocale() !== 'en';
+
+            $validated = $request->validate([
+
+                'name' => [
+                    'required',
+                    'string',
+                    'max:255',
+                ],
+
+                'email' => [
+                    'required',
+                    'email',
+                    'max:255',
+                ],
+
+                'phone' => [
+                    'nullable',
+                    'string',
+                    'max:20',
+                ],
+
+                'current_password' => [
+                    'nullable',
+                    'string',
+                    'max:255',
+                ],
+
+            ]);
+
+            $newEmail = strtolower(
+                trim($validated['email'])
+            );
+
+            // Vérification de l'unicité après
+            // normalisation de l'adresse e-mail.
+
+            $emailExists = User::whereRaw(
+                'LOWER(email) = ?',
+                [$newEmail]
+            )
+                ->where('id', '!=', $user->id)
+                ->exists();
+
+            if ($emailExists) {
+
+                return back()->withErrors([
+
+                    'email' => $isFrench
+
+                        ? 'Cette adresse e-mail est déjà utilisée.'
+
+                        : 'This email address is already in use.',
+
+                ])->withInput(
+                    $request->only([
+                        'name',
+                        'email',
+                        'phone',
+                    ])
+                );
+
+            }
+
+            $emailChanged = $newEmail !== strtolower(
+                trim($user->email)
+            );
+
+            // Exiger le mot de passe actuel pour
+            // modifier l'adresse e-mail.
+
+            if ($emailChanged) {
+
+                if (
+                    empty($validated['current_password'])
+
+                    || !Hash::check(
+                        $validated['current_password'],
+                        $user->password
+                    )
+                ) {
+
+                    return back()->withErrors([
+
+                        'current_password' => $isFrench
+
+                            ? 'Confirmez votre mot de passe actuel pour modifier votre adresse e-mail.'
+
+                            : 'Confirm your current password to change your email address.',
+
+                    ])->withInput(
+                        $request->only([
+                            'name',
+                            'email',
+                            'phone',
+                        ])
+                    );
+
+                }
+
+            }
+
+            $user->name = trim(
+                $validated['name']
+            );
+
+            $user->email = $newEmail;
+
+            $user->phone =
+                $validated['phone'] ?? null;
+
+            // ====================================
+            // PROTECTION DU CHANGEMENT D'EMAIL
+            // ====================================
+
+            if ($emailChanged) {
+
+                $user->email_verified_at = null;
+
+                // Le consentement commercial doit
+                // être renouvelé pour la nouvelle adresse.
+
+                $user->marketing_consent_at = null;
+
+            }
+
+            $user->save();
+
+            if ($emailChanged) {
+
+                $request->session()->regenerate();
+
+                $request->session()->forget(
+                    'authorized_orders'
+                );
+
+            }
+
+            return back()->with(
+                'status',
+                'profile-updated'
+            );
+
+        }
+    )
+        ->middleware('throttle:5,10')
+        ->name('user-profile-information.update');
+
+    // ========================================
+    // PHOTO DE PROFIL — CLOUDFLARE R2
+    // ========================================
+
+    Route::post(
+        '/user/profile-photo',
+        function (Request $request) {
+
+            $user = $request->user();
+
+            $request->validate([
+
+                'profile_photo' => [
+                    'required',
+                    'image',
+                    'mimes:jpeg,png,jpg,webp',
+                    'max:2048',
+                    'dimensions:max_width=4096,max_height=4096',
+                ],
+
+            ]);
+
+            try {
+
+                $path = $request
+                    ->file('profile_photo')
+                    ->store(
+                        'profile-photos/' . $user->id,
+                        'public'
+                    );
+
+                if (!$path) {
+
+                    throw new \RuntimeException(
+                        'Profile photo upload failed'
+                    );
+
+                }
+
+            } catch (\Exception $e) {
+
+                Log::warning(
+                    'GESTPHAR profile photo upload failed',
+                    [
+                        'user_id' => $user->id,
+                        'exception' => get_class($e),
+                    ]
+                );
+
+                return back()->withErrors([
+
+                    'profile_photo' => __(
+                        'messages.upload_failed'
+                    ),
+
+                ]);
+
+            }
+
+            try {
+
+                $user->update([
+                    'profile_photo_path' => $path,
+                ]);
+
+            } catch (\Exception $e) {
+
+                // Supprimer le nouveau fichier si
+                // l'enregistrement du profil échoue.
+
+                try {
+
+                    Storage::disk('public')
+                        ->delete($path);
+
+                } catch (\Exception $cleanupException) {
+
+                    Log::warning(
+                        'GESTPHAR upload cleanup failed',
+                        [
+                            'user_id' => $user->id,
+                        ]
+                    );
+
+                }
+
+                Log::error(
+                    'GESTPHAR profile photo update failed',
+                    [
+                        'user_id' => $user->id,
+                        'exception' => get_class($e),
+                    ]
+                );
+
+                return back()->withErrors([
+
+                    'profile_photo' => __(
+                        'messages.upload_failed'
+                    ),
+
+                ]);
+
+            }
+
+            return back()->with(
+                'status',
+                'profile-updated'
+            );
+
+        }
+    )
+        ->middleware('throttle:5,10')
+        ->name('user-profile-photo.update');
+
 });
+
+// ============================================
+// MESSAGERIE CLIENT - ADMINISTRATION
+// ============================================
+
+Route::middleware(['auth'])
+    ->prefix('messagerie')
+    ->name('support.')
+    ->controller(SupportController::class)
+    ->group(function () {
+
+        // ====================================
+        // LISTE DES CONVERSATIONS
+        // ====================================
+
+        Route::get('/', 'index')
+            ->middleware('throttle:60,1')
+            ->name('index');
+
+        // ====================================
+        // CRÉATION D'UNE CONVERSATION
+        // ====================================
+
+        Route::post('/', 'store')
+            ->middleware('throttle:5,10')
+            ->name('store');
+
+        // ====================================
+        // CONSULTATION D'UNE CONVERSATION
+        // ====================================
+
+        Route::get('/{reference}', 'show')
+            ->middleware('throttle:60,1')
+            ->name('show');
+
+        // ====================================
+        // ENVOI D'UNE RÉPONSE
+        // ====================================
+
+        Route::post('/{reference}/repondre', 'reply')
+            ->middleware('throttle:15,1')
+            ->name('reply');
+
+        // ====================================
+        // FERMETURE D'UNE CONVERSATION
+        // ====================================
+
+        Route::post('/{reference}/fermer', 'close')
+            ->middleware('throttle:10,1')
+            ->name('close');
+
+        // ====================================
+        // RÉOUVERTURE D'UNE CONVERSATION
+        // ====================================
+
+        Route::post('/{reference}/rouvrir', 'reopen')
+            ->middleware('throttle:10,1')
+            ->name('reopen');
+
+    });
+
+// ============================================
+// DÉSINSCRIPTION COMMERCIALE SÉCURISÉE
+// ============================================
+
+// Afficher une confirmation avant de désinscrire
+// le destinataire des communications commerciales.
+
+Route::get(
+    '/communication/desinscription/{user}',
+    function (Request $request, User $user) {
+
+        $expectedHash = hash(
+            'sha256',
+            strtolower(trim($user->email))
+        );
+
+        $providedHash = $request->query(
+            'email_hash'
+        );
+
+        abort_unless(
+
+            is_string($providedHash)
+
+            && hash_equals(
+                $expectedHash,
+                $providedHash
+            ),
+
+            403
+        );
+
+        $isFrench = $user->locale !== 'en';
+
+        $language = $isFrench ? 'fr' : 'en';
+
+        $title = $isFrench
+
+            ? 'Désinscription commerciale'
+
+            : 'Marketing unsubscribe';
+
+        $description = $isFrench
+
+            ? 'Vous pouvez arrêter de recevoir les offres, promotions et communications commerciales de GESTPHAR.'
+
+            : 'You can stop receiving offers, promotions and marketing communications from GESTPHAR.';
+
+        $information = $isFrench
+
+            ? 'Vous continuerez à recevoir les messages indispensables concernant vos commandes, licences et la sécurité de votre compte.'
+
+            : 'You will continue to receive essential messages about your orders, licenses and account security.';
+
+        $button = $isFrench
+
+            ? 'Confirmer ma désinscription'
+
+            : 'Confirm unsubscribe';
+
+        $homeLabel = $isFrench
+
+            ? 'Retour à l’accueil'
+
+            : 'Back to home';
+
+        $action = e(
+            $request->fullUrl()
+        );
+
+        $csrf = e(
+            csrf_token()
+        );
+
+        $home = e(
+            route('home')
+        );
+
+        $title = e($title);
+
+        $description = e($description);
+
+        $information = e($information);
+
+        $button = e($button);
+
+        $homeLabel = e($homeLabel);
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="{$language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <title>{$title} - GESTPHAR</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: Arial, sans-serif;
+        }
+
+        main {
+            width: 100%;
+            max-width: 540px;
+            padding: 40px;
+            border-radius: 24px;
+            background: #ffffff;
+            box-shadow: 0 15px 40px rgba(0,0,0,.08);
+            text-align: center;
+        }
+
+        .brand {
+            font-size: 30px;
+            font-weight: 800;
+            color: #059669;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        p {
+            color: #64748b;
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        .information {
+            padding: 18px;
+            margin: 24px 0;
+            border-radius: 12px;
+            background: #f0fdf4;
+            color: #166534;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: 0;
+            border-radius: 12px;
+            background: #059669;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #047857;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 24px;
+            color: #059669;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+
+            body {
+                background: #0f172a;
+                color: #f8fafc;
+            }
+
+            main {
+                background: #1e293b;
+            }
+
+            p {
+                color: #cbd5e1;
+            }
+
+            .information {
+                background: #064e3b;
+                color: #d1fae5;
+            }
+
+        }
+
+        @media (max-width: 480px) {
+
+            main {
+                padding: 25px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main>
+
+        <div class="brand">GESTPHAR</div>
+
+        <h1>{$title}</h1>
+
+        <p>{$description}</p>
+
+        <div class="information">
+            {$information}
+        </div>
+
+        <form method="POST" action="{$action}">
+
+            <input type="hidden"
+                   name="_token"
+                   value="{$csrf}">
+
+            <button type="submit">
+                {$button}
+            </button>
+
+        </form>
+
+        <a href="{$home}">
+            {$homeLabel}
+        </a>
+
+    </main>
+
+</body>
+</html>
+HTML;
+
+        return response($html, 200)
+
+            ->header(
+                'Content-Type',
+                'text/html; charset=UTF-8'
+            )
+
+            ->header(
+                'Cache-Control',
+                'no-store'
+            )
+
+            ->header(
+                'Referrer-Policy',
+                'no-referrer'
+            )
+
+            ->header(
+                'X-Robots-Tag',
+                'noindex, nofollow'
+            );
+
+    }
+)
+    ->middleware([
+        'signed',
+        'throttle:20,1',
+    ])
+    ->name('marketing.unsubscribe');
+
+// ============================================
+// CONFIRMATION DE LA DÉSINSCRIPTION
+// ============================================
+
+Route::post(
+    '/communication/desinscription/{user}',
+    function (Request $request, User $user) {
+
+        $expectedHash = hash(
+            'sha256',
+            strtolower(trim($user->email))
+        );
+
+        $providedHash = $request->query(
+            'email_hash'
+        );
+
+        abort_unless(
+
+            is_string($providedHash)
+
+            && hash_equals(
+                $expectedHash,
+                $providedHash
+            ),
+
+            403
+        );
+
+        // La désinscription est idempotente :
+        // plusieurs confirmations donnent
+        // toujours le même résultat.
+
+        if ($user->marketing_consent_at !== null) {
+
+            $user->marketing_consent_at = null;
+
+            $user->save();
+
+            Log::info(
+                'GESTPHAR marketing unsubscribe',
+                [
+                    'user_id' => $user->id,
+                ]
+            );
+
+        }
+
+        $isFrench = $user->locale !== 'en';
+
+        $language = $isFrench ? 'fr' : 'en';
+
+        $title = $isFrench
+
+            ? 'Désinscription confirmée'
+
+            : 'Unsubscribe confirmed';
+
+        $message = $isFrench
+
+            ? 'Vous ne recevrez plus les communications commerciales de GESTPHAR.'
+
+            : 'You will no longer receive GESTPHAR marketing communications.';
+
+        $information = $isFrench
+
+            ? 'Vous pourrez modifier votre choix à tout moment depuis les paramètres de votre compte.'
+
+            : 'You can change your preferences at any time from your account settings.';
+
+        $homeLabel = $isFrench
+
+            ? 'Retour à GESTPHAR'
+
+            : 'Return to GESTPHAR';
+
+        $home = e(
+            route('home')
+        );
+
+        $title = e($title);
+
+        $message = e($message);
+
+        $information = e($information);
+
+        $homeLabel = e($homeLabel);
+
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="{$language}">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <title>{$title} - GESTPHAR</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: Arial, sans-serif;
+        }
+
+        main {
+            width: 100%;
+            max-width: 540px;
+            background: white;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 15px 40px rgba(0,0,0,.08);
+            text-align: center;
+        }
+
+        .brand {
+            color: #059669;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 30px;
+        }
+
+        .success {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 24px;
+            border-radius: 50%;
+            background: #dcfce7;
+            color: #059669;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+        }
+
+        h1 {
+            font-size: 24px;
+        }
+
+        p {
+            color: #64748b;
+            line-height: 1.7;
+            font-size: 15px;
+        }
+
+        a {
+            display: block;
+            margin-top: 30px;
+            padding: 16px;
+            border-radius: 12px;
+            background: #059669;
+            color: white;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        a:hover {
+            background: #047857;
+        }
+
+        @media (prefers-color-scheme: dark) {
+
+            body {
+                background: #0f172a;
+                color: #f8fafc;
+            }
+
+            main {
+                background: #1e293b;
+            }
+
+            p {
+                color: #cbd5e1;
+            }
+
+        }
+
+        @media (max-width: 480px) {
+
+            main {
+                padding: 25px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main>
+
+        <div class="brand">GESTPHAR</div>
+
+        <div class="success">&#10003;</div>
+
+        <h1>{$title}</h1>
+
+        <p>{$message}</p>
+
+        <p>{$information}</p>
+
+        <a href="{$home}">
+            {$homeLabel}
+        </a>
+
+    </main>
+
+</body>
+
+</html>
+HTML;
+
+        return response($html, 200)
+
+            ->header(
+                'Content-Type',
+                'text/html; charset=UTF-8'
+            )
+
+            ->header(
+                'Cache-Control',
+                'no-store'
+            )
+
+            ->header(
+                'Referrer-Policy',
+                'no-referrer'
+            )
+
+            ->header(
+                'X-Robots-Tag',
+                'noindex, nofollow'
+            );
+
+    }
+)
+    ->middleware([
+        'signed',
+        'throttle:10,1',
+    ])
+    ->name('marketing.unsubscribe.confirm');

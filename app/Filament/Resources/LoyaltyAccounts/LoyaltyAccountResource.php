@@ -1,0 +1,370 @@
+<?php
+
+namespace App\Filament\Resources\LoyaltyAccounts;
+
+use App\Filament\Resources\LoyaltyAccounts\Pages\ManageLoyaltyAccounts;
+use App\Models\LoyaltyAccount;
+use BackedEnum;
+use UnitEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+
+class LoyaltyAccountResource extends Resource
+{
+    protected static ?string $model = LoyaltyAccount::class;
+
+    protected static string|BackedEnum|null $navigationIcon =
+        'heroicon-o-gift';
+
+    protected static string|UnitEnum|null $navigationGroup =
+        'Marketing';
+
+    protected static ?string $recordTitleAttribute = 'id';
+
+    protected static ?int $navigationSort = 30;
+
+    private static function tr(string $fr, string $en): string
+    {
+        return app()->getLocale() === 'en' ? $en : $fr;
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return self::tr(
+            'Programme de fidélité',
+            'Loyalty program'
+        );
+    }
+
+    public static function getModelLabel(): string
+    {
+        return self::tr(
+            'Compte de fidélité',
+            'Loyalty account'
+        );
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return static::getNavigationLabel();
+    }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->check()
+            && (bool) auth()->user()->is_admin;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
+    }
+
+    private static function levelLabel(string $level): string
+    {
+        return match ($level) {
+            'platinum' => self::tr('Platine', 'Platinum'),
+            'gold' => self::tr('Or', 'Gold'),
+            'silver' => self::tr('Argent', 'Silver'),
+            default => 'Bronze',
+        };
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+
+            ->modifyQueryUsing(
+                fn ($query) => $query
+                    ->with('user')
+                    ->withCount('transactions')
+            )
+
+            ->defaultSort('lifetime_points', 'desc')
+
+            ->columns([
+
+                TextColumn::make('user.name')
+                    ->label(self::tr('Client', 'Customer'))
+                    ->searchable(),
+
+                TextColumn::make('user.email')
+                    ->label('Email')
+                    ->searchable()
+                    ->toggleable(),
+
+                TextColumn::make('points')
+                    ->label(self::tr(
+                        'Points disponibles',
+                        'Available points'
+                    ))
+                    ->numeric()
+                    ->sortable()
+                    ->badge()
+                    ->color('success'),
+
+                TextColumn::make('lifetime_points')
+                    ->label(self::tr(
+                        'Points cumulés',
+                        'Lifetime points'
+                    ))
+                    ->numeric()
+                    ->sortable(),
+
+                TextColumn::make('level')
+                    ->label(self::tr('Niveau', 'Level'))
+                    ->state(
+                        fn (LoyaltyAccount $record) =>
+                            $record->level()
+                    )
+                    ->formatStateUsing(
+                        fn ($state) =>
+                            self::levelLabel($state)
+                    )
+                    ->badge()
+                    ->color(fn ($state) => match ($state) {
+                        'platinum' => 'info',
+                        'gold' => 'warning',
+                        'silver' => 'gray',
+                        default => 'primary',
+                    }),
+
+                TextColumn::make('transactions_count')
+                    ->label('Transactions')
+                    ->sortable(),
+
+                IconColumn::make('is_active')
+                    ->label(self::tr('Actif', 'Active'))
+                    ->boolean(),
+
+                TextColumn::make('created_at')
+                    ->label(self::tr(
+                        'Date de création',
+                        'Created at'
+                    ))
+                    ->dateTime('d/m/Y H:i')
+                    ->sortable()
+                    ->toggleable(),
+
+            ])
+
+            ->filters([
+
+                TernaryFilter::make('is_active')
+                    ->label(self::tr('Compte actif', 'Active account')),
+
+            ])
+
+            ->recordActions([
+
+                Action::make('history')
+
+                    ->label(self::tr(
+                        'Historique',
+                        'History'
+                    ))
+
+                    ->icon('heroicon-o-clock')
+
+                    ->modalHeading(
+                        self::tr(
+                            'Historique des points',
+                            'Points history'
+                        )
+                    )
+
+                    ->modalWidth('5xl')
+
+                    ->fillForm(function (
+                        LoyaltyAccount $record
+                    ): array {
+
+                        abort_unless(
+                            static::canViewAny(),
+                            403
+                        );
+
+                        $history = $record->transactions()
+                            ->latest('id')
+                            ->limit(100)
+                            ->get()
+                            ->map(function ($transaction) {
+
+                                return
+                                    $transaction->created_at
+                                        ->format('d/m/Y H:i')
+
+                                    . "\n"
+
+                                    . $transaction->reference
+
+                                    . "\n"
+
+                                    . ($transaction->points > 0
+                                        ? '+'
+                                        : '')
+
+                                    . $transaction->points
+
+                                    . ' points'
+
+                                    . "\n"
+
+                                    . 'Solde / Balance : '
+
+                                    . $transaction->balance_after
+
+                                    . "\n"
+
+                                    . $transaction->description;
+
+                            })
+                            ->implode(
+                                "\n\n--------------------\n\n"
+                            );
+
+                        return [
+                            'history' => $history,
+                        ];
+                    })
+
+                    ->schema([
+
+                        Textarea::make('history')
+                            ->label(self::tr(
+                                '100 dernières transactions',
+                                'Last 100 transactions'
+                            ))
+                            ->rows(20)
+                            ->disabled()
+                            ->dehydrated(false),
+
+                    ])
+
+                    ->modalSubmitAction(false)
+
+                    ->modalCancelActionLabel(
+                        self::tr('Fermer', 'Close')
+                    ),
+
+                Action::make('disable')
+
+                    ->label(self::tr(
+                        'Suspendre',
+                        'Suspend'
+                    ))
+
+                    ->icon('heroicon-o-lock-closed')
+
+                    ->color('danger')
+
+                    ->requiresConfirmation()
+
+                    ->visible(
+                        fn (LoyaltyAccount $record) =>
+                            $record->is_active
+                    )
+
+                    ->action(function (
+                        LoyaltyAccount $record
+                    ) {
+
+                        abort_unless(
+                            static::canViewAny(),
+                            403
+                        );
+
+                        $record->update([
+                            'is_active' => false,
+                        ]);
+
+                        Notification::make()
+                            ->title(self::tr(
+                                'Compte suspendu',
+                                'Account suspended'
+                            ))
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('enable')
+
+                    ->label(self::tr(
+                        'Réactiver',
+                        'Reactivate'
+                    ))
+
+                    ->icon('heroicon-o-lock-open')
+
+                    ->color('success')
+
+                    ->requiresConfirmation()
+
+                    ->visible(
+                        fn (LoyaltyAccount $record) =>
+                            !$record->is_active
+                    )
+
+                    ->action(function (
+                        LoyaltyAccount $record
+                    ) {
+
+                        abort_unless(
+                            static::canViewAny(),
+                            403
+                        );
+
+                        $record->update([
+                            'is_active' => true,
+                        ]);
+
+                        Notification::make()
+                            ->title(self::tr(
+                                'Compte réactivé',
+                                'Account reactivated'
+                            ))
+                            ->success()
+                            ->send();
+                    }),
+
+            ])
+
+            ->toolbarActions([])
+
+            ->paginated([10, 25, 50]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManageLoyaltyAccounts::route('/'),
+        ];
+    }
+}

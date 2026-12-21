@@ -3,114 +3,980 @@
 @section('title', __('messages.checkout_title'))
 
 @section('content')
-<div class="max-w-4xl mx-auto px-4 py-16">
-    <h1 class="text-3xl font-bold text-center mb-10 text-gray-900 dark:text-white">{{ __('messages.checkout_title') }}</h1>
 
-    @if ($errors->any())
-        <div class="bg-red-50 dark:bg-red-900/30 border-l-4 border-red-500 text-red-700 dark:text-red-400 p-4 rounded-r-lg mb-8 max-w-2xl mx-auto shadow-sm">
-            <ul class="list-disc pl-5 text-sm">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+@php
+    $isFrench = app()->getLocale() === 'fr';
+
+    $selectedCurrency = old('currency', $defaultCurrency);
+
+    if (!in_array($selectedCurrency, ['CDF', 'USD'], true)) {
+        $selectedCurrency = 'CDF';
+    }
+
+    $selectedPrice = $selectedCurrency === 'USD'
+        ? (float) $priceUsd
+        : (float) $priceCdf;
+
+    $emailValue = old('email', $customerEmail ?? '');
+
+    $phoneValue = old('phone', $customerPhone ?? '');
+
+    $phoneValue = preg_replace('/[^0-9]/', '', $phoneValue);
+
+    if (str_starts_with($phoneValue, '243')) {
+        $phoneValue = substr($phoneValue, 3);
+    }
+
+    if (str_starts_with($phoneValue, '0')) {
+        $phoneValue = substr($phoneValue, 1);
+    }
+@endphp
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8
+            py-8 sm:py-12 lg:py-16">
+
+    <!-- Retour vers le produit -->
+    <a href="{{ route('product.show') }}"
+       class="inline-flex items-center gap-2 mb-8
+              text-sm font-semibold text-gray-500
+              dark:text-gray-400 hover:text-primary transition">
+
+        <svg class="w-4 h-4"
+             fill="none"
+             viewBox="0 0 24 24"
+             stroke="currentColor"
+             stroke-width="2"
+             aria-hidden="true">
+
+            <path stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19 12H5m7 7-7-7 7-7"/>
+
+        </svg>
+
+        {{ __('messages.checkout_back_to_product') }}
+
+    </a>
+
+    <!-- En-tête -->
+    <div class="text-center mb-10 sm:mb-12">
+
+        <div class="w-16 h-16 mx-auto mb-5
+                    rounded-2xl bg-primary/10
+                    text-primary flex items-center justify-center">
+
+            <svg class="w-8 h-8"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="1.7"
+                 aria-hidden="true">
+
+                <rect x="3" y="5" width="18"
+                      height="14" rx="3"/>
+
+                <path stroke-linecap="round"
+                      d="M3 10h18M7 15h4"/>
+
+            </svg>
+
         </div>
+
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl
+                   font-extrabold tracking-tight
+                   text-slate-900 dark:text-white">
+
+            {{ __('messages.checkout_title') }}
+
+        </h1>
+
+        <div class="inline-flex items-center gap-2 mt-4
+                    text-sm font-medium text-gray-500
+                    dark:text-gray-400">
+
+            <svg class="w-4 h-4 text-primary"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 aria-hidden="true">
+
+                <rect x="5" y="10" width="14"
+                      height="11" rx="2"/>
+
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+
+            </svg>
+
+            {{ __('messages.checkout_secure_payment') }}
+
+        </div>
+
+    </div>
+
+    <!-- Erreurs de validation -->
+    @if($errors->any())
+
+        <div role="alert"
+             class="mb-8 p-5 rounded-2xl
+                    bg-red-50 dark:bg-red-900/20
+                    border border-red-200 dark:border-red-800
+                    text-red-700 dark:text-red-400">
+
+            <div class="flex items-start gap-3">
+
+                <svg class="w-6 h-6 shrink-0"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     aria-hidden="true">
+
+                    <circle cx="12" cy="12" r="9"/>
+
+                    <path stroke-linecap="round"
+                          d="M12 7v6M12 17h.01"/>
+
+                </svg>
+
+                <ul class="space-y-2 text-sm">
+
+                    @foreach($errors->all() as $error)
+
+                        <li>{{ $error }}</li>
+
+                    @endforeach
+
+                </ul>
+
+            </div>
+
+        </div>
+
     @endif
 
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden max-w-3xl mx-auto">
-        <div class="border-b border-gray-100 dark:border-gray-700 p-6 text-center bg-gray-50/50 dark:bg-gray-900/50">
-            <h2 class="text-xl font-bold text-gray-800 dark:text-white">{{ __('messages.checkout_title') }}</h2>
-        </div>
+    <!-- Contenu principal -->
+    <div class="grid grid-cols-1 lg:grid-cols-2
+                gap-6 lg:gap-8 items-start">
 
-        <div class="grid md:grid-cols-2">
-            <div class="p-8 border-r border-gray-100 dark:border-gray-700 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center gap-3 mb-6">
-                        <img src="{{ asset('images/logo.png') }}" alt="GESTPHAR" class="h-10 w-auto">
-                        <span class="text-2xl font-bold text-[#137752] dark:text-primary">GESTPHAR</span>
-                    </div>
-                    <p class="text-gray-600 dark:text-gray-300 font-medium mb-2">{{ __('messages.checkout_product') }}</p>
+        <!-- Récapitulatif de l'achat -->
+        <section class="relative overflow-hidden
+                        bg-white dark:bg-gray-800
+                        border border-slate-200
+                        dark:border-gray-700
+                        rounded-3xl shadow-sm">
 
-                    {{-- Fonctionnalités administrables --}}
-                    @if(!empty($features))
-                        <div class="mt-3 mb-4 space-y-1.5">
-                            @foreach($features as $feature)
-                                @if(trim($feature) !== '')
-                                    <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                                        <span class="text-primary">✓</span>
-                                        <span>{{ trim($feature) }}</span>
-                                    </div>
-                                @endif
-                            @endforeach
-                        </div>
-                    @endif
-
-                    <p class="text-3xl font-extrabold text-[#137752] dark:text-primary">{{ number_format((int) $priceCdf) }} CDF</p>
-                    <p class="text-sm text-gray-400 mt-1">≈ {{ number_format((int) $priceUsd) }} USD</p>
-                </div>
+            <div class="h-1.5 bg-gradient-to-r
+                        from-emerald-400 via-primary to-teal-500">
             </div>
 
-            <div class="p-8">
-                <form id="payment-form" method="POST" action="{{ route('checkout.process') }}" class="space-y-5">
+            <div class="p-6 sm:p-8">
+
+                <!-- Titre du récapitulatif -->
+                <p class="text-xs font-bold uppercase
+                          tracking-widest text-gray-400
+                          dark:text-gray-500 mb-6">
+
+                    {{ __('messages.checkout_order_summary') }}
+
+                </p>
+
+                <!-- Logo et nom GESTPHAR -->
+                <div class="flex items-center gap-4 mb-8">
+
+                    <div class="w-16 h-16 sm:w-20 sm:h-20
+                                rounded-2xl bg-primary/5
+                                border border-primary/10
+                                flex items-center justify-center
+                                shrink-0">
+
+                        <img
+                            src="{{ asset('images/logo.png') }}"
+                            alt="GESTPHAR"
+                            class="w-12 h-12 sm:w-14 sm:h-14
+                                   object-contain"
+                        >
+
+                    </div>
+
+                    <div class="min-w-0">
+
+                        <h2 class="text-2xl sm:text-3xl
+                                   font-extrabold tracking-tight
+                                   text-slate-900 dark:text-white
+                                   break-words">
+
+                            {{ $siteName ?? 'GESTPHAR' }}
+
+                        </h2>
+
+                        <span class="inline-flex items-center
+                                     gap-2 mt-2 px-3 py-1
+                                     rounded-full bg-primary/10
+                                     text-primary text-xs font-bold">
+
+                            <span class="w-2 h-2 rounded-full
+                                         bg-primary"></span>
+
+                            {{ __('messages.product_version_label', [
+                                'version' => $productVersion
+                            ]) }}
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <!-- Fonctionnalités administrables -->
+                <div class="mb-8">
+
+                    <h3 class="text-base sm:text-lg
+                               font-bold text-slate-900
+                               dark:text-white mb-5">
+
+                        {{ __('messages.checkout_features') }}
+
+                    </h3>
+
+                    <ul class="space-y-3">
+
+                        @foreach($features as $feature)
+
+                            @if(filled(trim($feature)))
+
+                                <li class="flex items-start gap-3
+                                           p-3 rounded-xl
+                                           bg-slate-50
+                                           dark:bg-gray-900/60">
+
+                                    <span class="w-6 h-6 shrink-0
+                                                 rounded-full
+                                                 bg-primary/10
+                                                 text-primary
+                                                 flex items-center
+                                                 justify-center">
+
+                                        <svg class="w-4 h-4"
+                                             fill="none"
+                                             viewBox="0 0 24 24"
+                                             stroke="currentColor"
+                                             stroke-width="2.5"
+                                             aria-hidden="true">
+
+                                            <path stroke-linecap="round"
+                                                  stroke-linejoin="round"
+                                                  d="m5 12 4 4L19 6"/>
+
+                                        </svg>
+
+                                    </span>
+
+                                    <span class="text-sm font-medium
+                                                 text-gray-700
+                                                 dark:text-gray-300
+                                                 leading-relaxed
+                                                 break-words">
+
+                                        {{ trim($feature) }}
+
+                                    </span>
+
+                                </li>
+
+                            @endif
+
+                        @endforeach
+
+                    </ul>
+
+                </div>
+
+                <!-- Licence et prix -->
+                <div class="border-t border-slate-100
+                            dark:border-gray-700 pt-6">
+
+                    <p class="text-sm sm:text-base
+                              font-bold text-slate-900
+                              dark:text-white mb-4">
+
+                        {{ $siteName ?? 'GESTPHAR' }}
+                        &mdash;
+                        {{ $licenseTitle }}
+
+                    </p>
+
+                    <div class="bg-primary/5
+                                dark:bg-primary/10
+                                border border-primary/10
+                                rounded-2xl p-5 sm:p-6">
+
+                        <p class="text-sm font-medium
+                                  text-gray-500 dark:text-gray-400
+                                  mb-3">
+
+                            {{ __('messages.checkout_total') }}
+
+                        </p>
+
+                        <div class="flex flex-wrap
+                                    items-baseline gap-2"
+                             aria-live="polite">
+
+                            <span id="display-price"
+                                  class="text-4xl sm:text-5xl
+                                         font-extrabold
+                                         tracking-tight text-primary">
+
+                                {{ number_format(
+                                    $selectedPrice,
+                                    0,
+                                    $isFrench ? ',' : '.',
+                                    $isFrench ? ' ' : ','
+                                ) }}
+
+                            </span>
+
+                            <span id="display-currency"
+                                  class="text-xl font-bold
+                                         text-primary">
+
+                                {{ $selectedCurrency }}
+
+                            </span>
+
+                        </div>
+
+                        <p id="alternative-price"
+                           class="text-sm text-gray-500
+                                  dark:text-gray-400 mt-3">
+
+                            @if($selectedCurrency === 'CDF')
+
+                                {{ number_format((float) $priceUsd, 0) }} USD
+
+                            @else
+
+                                {{ number_format((float) $priceCdf, 0) }} CDF
+
+                            @endif
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Formulaire de paiement -->
+        <section class="bg-white dark:bg-gray-800
+                        border border-slate-200
+                        dark:border-gray-700
+                        rounded-3xl shadow-sm overflow-hidden">
+
+            <div class="p-6 sm:p-8">
+
+                <div class="flex items-center gap-3 mb-8">
+
+                    <div class="w-12 h-12 rounded-xl
+                                bg-primary/10 text-primary
+                                flex items-center justify-center">
+
+                        <svg class="w-6 h-6"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.7"
+                             aria-hidden="true">
+
+                            <circle cx="12" cy="8" r="4"/>
+
+                            <path stroke-linecap="round"
+                                  d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+
+                        </svg>
+
+                    </div>
+
+                    <h2 class="text-lg sm:text-xl font-bold
+                               text-slate-900 dark:text-white">
+
+                        {{ __('messages.checkout_contact_info') }}
+
+                    </h2>
+
+                </div>
+
+                <form id="payment-form"
+                      method="POST"
+                      action="{{ route('checkout.process') }}"
+                      class="space-y-6">
+
                     @csrf
 
-                    <div class="flex items-center justify-between mb-2">
-                        <label class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ __('messages.currency') }}</label>
-                        <div class="inline-flex items-center bg-gray-100 dark:bg-gray-900 rounded-full p-1">
-                            <button type="button" onclick="setCurrency('USD')" id="btn-usd" class="px-4 py-1.5 rounded-full text-xs font-bold transition {{ $defaultCurrency === 'USD' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400' }}">USD</button>
-                            <button type="button" onclick="setCurrency('CDF')" id="btn-cdf" class="px-4 py-1.5 rounded-full text-xs font-bold transition {{ $defaultCurrency === 'CDF' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400' }}">CDF</button>
+                    <!-- Choix de la devise -->
+                    <fieldset>
+
+                        <legend class="block text-sm font-semibold
+                                       text-gray-700
+                                       dark:text-gray-300 mb-3">
+
+                            {{ __('messages.checkout_currency') }}
+
+                        </legend>
+
+                        <div class="grid grid-cols-2 gap-3">
+
+                            @foreach(['CDF', 'USD'] as $currency)
+
+                                <label class="cursor-pointer">
+
+                                    <input
+                                        type="radio"
+                                        name="currency"
+                                        value="{{ $currency }}"
+                                        class="peer sr-only"
+                                        @checked($selectedCurrency === $currency)
+                                        required
+                                    >
+
+                                    <div class="p-4 rounded-2xl
+                                                border-2
+                                                border-slate-200
+                                                dark:border-gray-600
+                                                peer-checked:border-primary
+                                                peer-checked:bg-primary/5
+                                                peer-focus-visible:ring-2
+                                                peer-focus-visible:ring-primary
+                                                text-center transition">
+
+                                        <span class="block text-lg
+                                                     font-extrabold
+                                                     text-slate-900
+                                                     dark:text-white">
+
+                                            {{ $currency }}
+
+                                        </span>
+
+                                        <span class="block text-xs
+                                                     text-gray-500
+                                                     dark:text-gray-400
+                                                     mt-1">
+
+                                            @if($currency === 'CDF')
+
+                                                {{ $isFrench
+                                                    ? 'Franc congolais'
+                                                    : 'Congolese franc' }}
+
+                                            @else
+
+                                                {{ $isFrench
+                                                    ? 'Dollar américain'
+                                                    : 'US dollar' }}
+
+                                            @endif
+
+                                        </span>
+
+                                    </div>
+
+                                </label>
+
+                            @endforeach
+
                         </div>
-                        <input type="hidden" name="currency" id="currency-input" value="{{ $defaultCurrency }}">
-                    </div>
 
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.email') }}</label>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="{{ __('messages.reset_email_placeholder') }}"
-                            class="w-full px-4 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#137752] outline-none transition dark:text-white">
-                    </div>
+                    </fieldset>
 
+                    <!-- Adresse e-mail -->
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.phone') }}</label>
-                        <div class="flex border border-gray-200 dark:border-gray-600 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#137752] transition">
-                            <span class="inline-flex items-center px-4 bg-gray-50 dark:bg-gray-900 text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-600 font-medium">+243</span>
-                            <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" required placeholder="812 345 678"
-                                class="w-full px-4 py-3 bg-white dark:bg-gray-900 outline-none border-none focus:ring-0 dark:text-white">
+
+                        <label for="email"
+                               class="block text-sm font-semibold
+                                      text-gray-700
+                                      dark:text-gray-300 mb-2">
+
+                            {{ __('messages.checkout_email') }}
+
+                        </label>
+
+                        <div class="relative">
+
+                            <div class="absolute inset-y-0 left-0
+                                        pl-4 flex items-center
+                                        pointer-events-none
+                                        text-gray-400">
+
+                                <svg class="w-5 h-5"
+                                     fill="none"
+                                     viewBox="0 0 24 24"
+                                     stroke="currentColor"
+                                     stroke-width="1.7"
+                                     aria-hidden="true">
+
+                                    <rect x="3" y="5"
+                                          width="18" height="14"
+                                          rx="2"/>
+
+                                    <path d="m3 7 9 6 9-6"/>
+
+                                </svg>
+
+                            </div>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                value="{{ $emailValue }}"
+                                required
+                                maxlength="255"
+                                autocomplete="email"
+                                placeholder="{{ __('messages.checkout_email_placeholder') }}"
+                                class="w-full pl-12 pr-4 py-3.5
+                                       rounded-xl bg-slate-50
+                                       dark:bg-gray-900
+                                       border border-slate-200
+                                       dark:border-gray-600
+                                       focus:border-primary
+                                       focus:ring-2 focus:ring-primary/20
+                                       outline-none text-sm
+                                       text-slate-900 dark:text-white
+                                       transition"
+                            >
+
                         </div>
+
+                        @error('email')
+
+                            <p class="text-xs text-red-600
+                                      dark:text-red-400 mt-2">
+
+                                {{ $message }}
+
+                            </p>
+
+                        @enderror
+
                     </div>
 
-                    <button type="submit" id="submit-btn" class="w-full bg-[#137752] dark:bg-primary text-white px-6 py-3.5 rounded-lg font-bold text-lg hover:bg-[#0f5a3e] dark:hover:bg-secondary transition mt-2">
-                        {{ __('messages.pay_btn') }}
+                    <!-- Téléphone -->
+                    <div>
+
+                        <label for="phone"
+                               class="block text-sm font-semibold
+                                      text-gray-700
+                                      dark:text-gray-300 mb-2">
+
+                            {{ __('messages.checkout_phone') }}
+
+                        </label>
+
+                        <div class="flex items-center overflow-hidden
+                                    rounded-xl border
+                                    border-slate-200
+                                    dark:border-gray-600
+                                    bg-slate-50 dark:bg-gray-900
+                                    focus-within:border-primary
+                                    focus-within:ring-2
+                                    focus-within:ring-primary/20
+                                    transition">
+
+                            <div class="flex items-center gap-2
+                                        px-4 py-3.5 border-r
+                                        border-slate-200
+                                        dark:border-gray-600">
+
+                                <span class="text-lg"
+                                      aria-hidden="true">
+
+                                    🇨🇩
+
+                                </span>
+
+                                <span class="text-sm font-bold
+                                             text-gray-600
+                                             dark:text-gray-300">
+
+                                    +243
+
+                                </span>
+
+                            </div>
+
+                            <input
+                                type="tel"
+                                id="phone"
+                                name="phone"
+                                value="{{ $phoneValue }}"
+                                required
+                                inputmode="tel"
+                                autocomplete="tel-national"
+                                maxlength="20"
+                                placeholder="812 345 678"
+                                class="w-full min-w-0
+                                       px-4 py-3.5
+                                       bg-transparent
+                                       outline-none text-sm
+                                       text-slate-900
+                                       dark:text-white"
+                            >
+
+                        </div>
+
+                        @error('phone')
+
+                            <p class="text-xs text-red-600
+                                      dark:text-red-400 mt-2">
+
+                                {{ $message }}
+
+                            </p>
+
+                        @enderror
+
+                    </div>
+
+                    <!-- Mode de paiement -->
+                    <div class="rounded-2xl
+                                bg-slate-50 dark:bg-gray-900/60
+                                border border-slate-100
+                                dark:border-gray-700 p-5">
+
+                        <p class="text-sm font-semibold
+                                  text-slate-900 dark:text-white
+                                  mb-4">
+
+                            {{ __('messages.checkout_payment_method') }}
+
+                        </p>
+
+                        <div class="grid grid-cols-3 gap-2">
+
+                            <div class="flex items-center
+                                        justify-center rounded-xl
+                                        bg-white border
+                                        border-slate-200 p-3">
+
+                                <span class="font-extrabold
+                                             text-sm text-green-600">
+
+                                    M-PESA
+
+                                </span>
+
+                            </div>
+
+                            <div class="flex flex-col items-center
+                                        justify-center rounded-xl
+                                        bg-white border
+                                        border-slate-200 p-3">
+
+                                <span class="font-extrabold
+                                             text-sm text-orange-500">
+
+                                    Orange
+
+                                </span>
+
+                                <span class="text-[10px]
+                                             font-bold text-orange-500">
+
+                                    Money
+
+                                </span>
+
+                            </div>
+
+                            <div class="flex flex-col items-center
+                                        justify-center rounded-xl
+                                        bg-white border
+                                        border-slate-200 p-3">
+
+                                <span class="font-extrabold
+                                             text-sm text-red-600">
+
+                                    airtel
+
+                                </span>
+
+                                <span class="text-[10px]
+                                             font-bold text-red-600">
+
+                                    money
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Bouton de paiement -->
+                    <button
+                        type="submit"
+                        id="submit-btn"
+                        class="w-full inline-flex items-center
+                               justify-center gap-3
+                               bg-primary text-white
+                               px-6 py-4 rounded-2xl
+                               font-bold text-base sm:text-lg
+                               hover:bg-secondary
+                               shadow-lg shadow-primary/25
+                               disabled:opacity-60
+                               disabled:cursor-not-allowed
+                               transition"
+                    >
+
+                        <svg id="payment-icon"
+                             class="w-6 h-6"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             aria-hidden="true">
+
+                            <rect x="5" y="10"
+                                  width="14" height="11" rx="2"/>
+
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+
+                        </svg>
+
+                        <svg id="payment-spinner"
+                             class="hidden animate-spin w-6 h-6"
+                             fill="none"
+                             viewBox="0 0 24 24"
+                             aria-hidden="true">
+
+                            <circle class="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    stroke-width="4"/>
+
+                            <path class="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 0 1 8-8V0
+                                     C5.4 0 0 5.4 0 12h4z"/>
+
+                        </svg>
+
+                        <span id="payment-button-text">
+
+                            {{ __('messages.pay_btn') }}
+
+                        </span>
+
                     </button>
-                </form>
-            </div>
-        </div>
 
-        <div class="bg-gray-50 dark:bg-gray-900 p-6 border-t border-gray-100 dark:border-gray-700 flex justify-end items-center gap-4">
-            <svg viewBox="0 0 100 30" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg"><text x="0" y="22" font-family="Arial, sans-serif" font-weight="bold" font-size="18" fill="#4CAF50">m-pesa</text></svg>
-            <svg viewBox="0 0 100 30" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg"><text x="0" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#FF6600">Orange</text><text x="0" y="28" font-family="Arial, sans-serif" font-size="10" fill="#FF6600">Money</text></svg>
-            <svg viewBox="0 0 100 30" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg"><text x="0" y="20" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#E31837">airtel</text><text x="0" y="28" font-family="Arial, sans-serif" font-size="10" fill="#E31837">money</text></svg>
-            <svg viewBox="0 0 100 30" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg"><text x="0" y="24" font-family="Arial, sans-serif" font-weight="bold" font-size="22" fill="#1A1F71" font-style="italic">VISA</text></svg>
-            <svg viewBox="0 0 100 30" class="h-6 w-auto" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="15" r="12" fill="#EB001B"/><circle cx="35" cy="15" r="12" fill="#F79E1B" fill-opacity="0.8"/></svg>
-        </div>
+                    <p id="payment-status"
+                       role="status"
+                       aria-live="polite"
+                       class="hidden text-center text-sm
+                              text-gray-500 dark:text-gray-400">
+
+                        {{ __('messages.checkout_processing') }}
+
+                    </p>
+
+                </form>
+
+            </div>
+
+            <!-- Pied de la carte -->
+            <div class="flex items-center justify-center
+                        gap-2 px-6 py-5
+                        bg-slate-50 dark:bg-gray-900/50
+                        border-t border-slate-100
+                        dark:border-gray-700">
+
+                <svg class="w-5 h-5 text-primary"
+                     fill="none"
+                     viewBox="0 0 24 24"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     aria-hidden="true">
+
+                    <path stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 22s8-4 8-11V5l-8-3-8 3v6
+                             c0 7 8 11 8 11z
+                             M9 12l2 2 4-4"/>
+
+                </svg>
+
+                <span class="text-xs font-semibold
+                             text-gray-500 dark:text-gray-400">
+
+                    {{ __('messages.checkout_secure_payment') }}
+
+                </span>
+
+            </div>
+
+        </section>
+
     </div>
+
 </div>
 
 <script>
-    function setCurrency(currency) {
-        document.getElementById('currency-input').value = currency;
-        const btnUsd = document.getElementById('btn-usd');
-        const btnCdf = document.getElementById('btn-cdf');
 
-        if (currency === 'USD') {
-            btnUsd.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-900', 'dark:text-white', 'shadow-sm');
-            btnUsd.classList.remove('text-gray-500', 'dark:text-gray-400');
-            btnCdf.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-900', 'dark:text-white', 'shadow-sm');
-            btnCdf.classList.add('text-gray-500', 'dark:text-gray-400');
-        } else {
-            btnCdf.classList.add('bg-white', 'dark:bg-gray-700', 'text-gray-900', 'dark:text-white', 'shadow-sm');
-            btnCdf.classList.remove('text-gray-500', 'dark:text-gray-400');
-            btnUsd.classList.remove('bg-white', 'dark:bg-gray-700', 'text-gray-900', 'dark:text-white', 'shadow-sm');
-            btnUsd.classList.add('text-gray-500', 'dark:text-gray-400');
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const prices = {
+            CDF: @json((float) $priceCdf),
+            USD: @json((float) $priceUsd)
+        };
+
+        const locale = @json($isFrench ? 'fr-FR' : 'en-US');
+
+        const processingText = @json(
+            __('messages.checkout_processing')
+        );
+
+        const paymentText = @json(
+            __('messages.pay_btn')
+        );
+
+        const form = document.getElementById('payment-form');
+
+        const submitButton = document.getElementById('submit-btn');
+
+        const buttonText = document.getElementById(
+            'payment-button-text'
+        );
+
+        const paymentIcon = document.getElementById('payment-icon');
+
+        const spinner = document.getElementById('payment-spinner');
+
+        const paymentStatus = document.getElementById('payment-status');
+
+        const displayPrice = document.getElementById('display-price');
+
+        const displayCurrency = document.getElementById(
+            'display-currency'
+        );
+
+        const alternativePrice = document.getElementById(
+            'alternative-price'
+        );
+
+        let submitting = false;
+
+        function formatPrice(amount) {
+
+            return new Intl.NumberFormat(locale, {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(amount);
+
         }
-    }
+
+        function updatePrice(currency) {
+
+            if (!Object.prototype.hasOwnProperty.call(
+                prices,
+                currency
+            )) {
+                return;
+            }
+
+            const alternativeCurrency = currency === 'CDF'
+                ? 'USD'
+                : 'CDF';
+
+            displayPrice.textContent = formatPrice(
+                prices[currency]
+            );
+
+            displayCurrency.textContent = currency;
+
+            alternativePrice.textContent =
+                formatPrice(prices[alternativeCurrency])
+                + ' '
+                + alternativeCurrency;
+
+        }
+
+        document.querySelectorAll('input[name="currency"]')
+            .forEach(function (input) {
+
+                input.addEventListener('change', function () {
+
+                    updatePrice(this.value);
+
+                });
+
+            });
+
+        const selectedCurrency = document.querySelector(
+            'input[name="currency"]:checked'
+        );
+
+        if (selectedCurrency) {
+
+            updatePrice(selectedCurrency.value);
+
+        }
+
+        form.addEventListener('submit', function (event) {
+
+            if (submitting) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+            submitting = true;
+
+            submitButton.disabled = true;
+
+            buttonText.textContent = processingText;
+
+            paymentIcon.classList.add('hidden');
+
+            spinner.classList.remove('hidden');
+
+            paymentStatus.classList.remove('hidden');
+
+            form.setAttribute('aria-busy', 'true');
+
+        });
+
+        // Restaurer le formulaire si le navigateur revient
+        // sur la page depuis son historique.
+        window.addEventListener('pageshow', function () {
+
+            submitting = false;
+
+            submitButton.disabled = false;
+
+            buttonText.textContent = paymentText;
+
+            paymentIcon.classList.remove('hidden');
+
+            spinner.classList.add('hidden');
+
+            paymentStatus.classList.add('hidden');
+
+            form.removeAttribute('aria-busy');
+
+        });
+
+    });
+
 </script>
+
 @endsection

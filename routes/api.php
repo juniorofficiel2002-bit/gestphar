@@ -4,13 +4,39 @@ use App\Http\Controllers\Api\LicenseController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
-// Endpoint de vérification de licence pour le logiciel Electron
-Route::post('/licence/verifier', [LicenseController::class, 'verify']);
+// ============================================
+// API DE VÉRIFICATION DES LICENCES GESTPHAR
+// ============================================
 
-// Endpoint pour recevoir le webhook de SimplyPaye (exclu du CSRF par défaut dans api.php)
-Route::post('/webhook/simplypaye', [WebhookController::class, 'handle'])->name('webhook.simplypaye');
+Route::post('/licence/verifier', [
+    LicenseController::class,
+    'verify',
+])
+    ->middleware('throttle:30,1')
+    ->name('api.license.verify');
 
-// Endpoint de santé
+// ============================================
+// WEBHOOK SIMPLYPAYE
+// ============================================
+
+Route::post('/webhook/simplypaye', [
+    WebhookController::class,
+    'handle',
+])
+    ->name('webhook.simplypaye');
+
+// ============================================
+// SURVEILLANCE DE L'ÉTAT DU SYSTÈME
+// ============================================
+
 Route::get('/health', function () {
-    return response()->json(['status' => 'ok']);
-});
+
+    return response()
+        ->json([
+            'status' => 'ok',
+        ])
+        ->header('Cache-Control', 'no-store');
+
+})
+    ->middleware('throttle:60,1')
+    ->name('api.health');
