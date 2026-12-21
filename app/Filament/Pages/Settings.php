@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Services\SettingsService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -15,7 +16,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\DB;
 
 class Settings extends Page implements HasForms
 {
@@ -26,7 +26,7 @@ class Settings extends Page implements HasForms
 
     protected static ?string $navigationLabel = 'Paramètres';
 
-    protected static ?string $title = 'Paramètres du site';
+    protected static ?string $title = 'Centre de configuration';
 
     protected static ?string $slug = 'parametres-admin';
 
@@ -34,248 +34,215 @@ class Settings extends Page implements HasForms
 
     public ?array $data = [];
 
+    protected function settings(): SettingsService
+    {
+        return app(SettingsService::class);
+    }
+
     /**
-     * Charger les paramètres existants.
+     * Charger les paramètres.
      */
     public function mount(): void
     {
         $this->form->fill([
 
-            // Informations générales
+            // GÉNÉRAL
 
-            'site_name' => Setting::get(
-                'site_name',
-                'GESTPHAR'
-            ),
+            'site_name' => $this->settings()->get('site_name'),
 
-            'support_email' => Setting::get(
-                'support_email',
-                'support@gestphar.com'
-            ),
+            'support_email' => $this->settings()->get('support_email'),
 
-            'support_phone' => Setting::get(
-                'support_phone',
-                ''
-            ),
+            'support_phone' => $this->settings()->get('support_phone'),
 
-            // Accueil français
+            // ACCUEIL FRANÇAIS
 
             'home_title_fr' => Setting::localized(
                 'home_title',
-                __('messages.hero_title', [], 'fr'),
+                '',
                 'fr'
             ),
 
             'home_subtitle_fr' => Setting::localized(
                 'home_subtitle',
-                __('messages.hero_subtitle', [], 'fr'),
+                '',
                 'fr'
             ),
 
             'home_description_fr' => Setting::localized(
                 'home_description',
-                __('messages.hero_desc', [], 'fr'),
+                '',
                 'fr'
             ),
 
-            // Accueil anglais
+            // ACCUEIL ANGLAIS
 
             'home_title_en' => Setting::localized(
                 'home_title',
-                __('messages.hero_title', [], 'en'),
+                '',
                 'en'
             ),
 
             'home_subtitle_en' => Setting::localized(
                 'home_subtitle',
-                __('messages.hero_subtitle', [], 'en'),
+                '',
                 'en'
             ),
 
             'home_description_en' => Setting::localized(
                 'home_description',
-                __('messages.hero_desc', [], 'en'),
+                '',
                 'en'
             ),
 
-            // Produit français
+            // LOGICIEL
 
             'product_title_fr' => Setting::localized(
                 'product_title',
-                __('messages.product_title', [], 'fr'),
+                '',
                 'fr'
             ),
 
             'product_description_fr' => Setting::localized(
                 'product_description',
-                __('messages.product_desc', [], 'fr'),
+                '',
                 'fr'
             ),
 
-            // Produit anglais
-
             'product_title_en' => Setting::localized(
                 'product_title',
-                __('messages.product_title', [], 'en'),
+                '',
                 'en'
             ),
 
             'product_description_en' => Setting::localized(
                 'product_description',
-                __('messages.product_desc', [], 'en'),
+                '',
                 'en'
             ),
 
-            'product_version' => Setting::get(
-                'product_version',
-                '5.0.1'
+            'product_version' => $this->settings()->get(
+                'product_version'
             ),
 
-            // Intitulé de la licence
+            // LICENCE ET CHECKOUT
 
             'checkout_license_title_fr' => Setting::localized(
                 'checkout_license_title',
-                __('messages.checkout_license_title', [], 'fr'),
+                '',
                 'fr'
             ),
 
             'checkout_license_title_en' => Setting::localized(
                 'checkout_license_title',
-                __('messages.checkout_license_title', [], 'en'),
+                '',
                 'en'
             ),
 
-            // Fonctionnalités bilingues
-
             'checkout_features_fr' => Setting::localized(
                 'checkout_features',
-                $this->defaultFeatures('fr'),
+                '',
                 'fr'
             ),
 
             'checkout_features_en' => Setting::localized(
                 'checkout_features',
-                $this->defaultFeatures('en'),
+                '',
                 'en'
             ),
 
-            // Tarifs
+            // TARIFICATION
 
-            'price_cdf' => Setting::get(
-                'price_cdf',
-                '500000'
+            'default_price' => $this->settings()->get(
+                'default_price'
             ),
 
-            'price_usd' => Setting::get(
-                'price_usd',
-                '180'
+            'price_cdf' => $this->settings()->get(
+                'price_cdf'
             ),
 
-            'default_currency' => Setting::get(
-                'default_currency',
-                'CDF'
+            'price_usd' => $this->settings()->get(
+                'price_usd'
             ),
 
-            // Maintenance
+            'default_currency' => $this->settings()->get(
+                'default_currency'
+            ),
 
-            'maintenance_mode' => Setting::get(
-                'maintenance_mode',
-                'false'
-            ) === 'true',
+            // MAINTENANCE
+
+            'maintenance_mode' => $this->settings()->boolean(
+                'maintenance_mode'
+            ),
 
             'maintenance_message_fr' => Setting::localized(
                 'maintenance_message',
-                'GESTPHAR est actuellement en maintenance. Veuillez réessayer dans quelques instants.',
+                '',
                 'fr'
             ),
 
             'maintenance_message_en' => Setting::localized(
                 'maintenance_message',
-                'GESTPHAR is currently undergoing maintenance. Please try again shortly.',
+                '',
                 'en'
             ),
 
-            // Notifications globales
+            // NOTIFICATIONS
 
-            'notify_new_version' => Setting::get(
+            'notify_new_version' => $this->settings()->boolean(
                 'notify_new_version',
-                'true'
-            ) === 'true',
+                true
+            ),
 
-            'notify_reset' => Setting::get(
+            'notify_reset' => $this->settings()->boolean(
                 'notify_reset',
-                'true'
-            ) === 'true',
+                true
+            ),
 
-            'notify_activation' => Setting::get(
+            'notify_activation' => $this->settings()->boolean(
                 'notify_activation',
-                'true'
-            ) === 'true',
+                true
+            ),
 
-            'notify_block' => Setting::get(
+            'notify_block' => $this->settings()->boolean(
                 'notify_block',
-                'true'
-            ) === 'true',
+                true
+            ),
 
-            'notify_unblock' => Setting::get(
+            'notify_unblock' => $this->settings()->boolean(
                 'notify_unblock',
-                'true'
-            ) === 'true',
+                true
+            ),
 
-            'notify_new_features' => Setting::get(
+            'notify_new_features' => $this->settings()->boolean(
                 'notify_new_features',
-                'true'
-            ) === 'true',
+                true
+            ),
 
         ]);
     }
 
     /**
-     * Fonctionnalités proposées par défaut.
-     */
-    protected function defaultFeatures(string $locale): string
-    {
-        $keys = [
-            'checkout_feature_offline',
-            'checkout_feature_stock',
-            'checkout_feature_sales',
-            'checkout_feature_alerts',
-            'checkout_feature_invoice',
-            'checkout_feature_backup',
-            'checkout_feature_users',
-        ];
-
-        return implode(
-            PHP_EOL,
-            array_map(
-                fn ($key) => __('messages.' . $key, [], $locale),
-                $keys
-            )
-        );
-    }
-
-    /**
-     * Interface administrative.
+     * Construire le formulaire.
      */
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
 
-                Tabs::make('Paramètres GESTPHAR')
+                Tabs::make('Configuration GESTPHAR')
+                    ->persistTabInQueryString()
+                    ->contained(false)
                     ->tabs([
 
-                        // =====================================
-                        // INFORMATIONS GÉNÉRALES
-                        // =====================================
+                        // GÉNÉRAL
 
                         Tab::make('Général')
                             ->icon('heroicon-o-cog-6-tooth')
                             ->schema([
 
-                                Section::make('Informations du site')
+                                Section::make('Identité de GESTPHAR')
                                     ->description(
-                                        'Gérez l’identité de GESTPHAR et les coordonnées du support.'
+                                        'Informations principales de votre plateforme.'
                                     )
                                     ->schema([
 
@@ -285,15 +252,13 @@ class Settings extends Page implements HasForms
                                             ->maxLength(255),
 
                                         TextInput::make('support_email')
-                                            ->label('Adresse e-mail du support')
+                                            ->label('Adresse e-mail')
                                             ->email()
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->required(),
 
                                         TextInput::make('support_phone')
-                                            ->label('Téléphone du support')
+                                            ->label('Téléphone')
                                             ->tel()
-                                            ->placeholder('+243...')
                                             ->maxLength(30),
 
                                     ])
@@ -301,29 +266,22 @@ class Settings extends Page implements HasForms
 
                             ]),
 
-                        // =====================================
-                        // PAGE D'ACCUEIL
-                        // =====================================
+                        // ACCUEIL
 
                         Tab::make('Accueil')
                             ->icon('heroicon-o-home')
                             ->schema([
 
-                                Section::make('🇫🇷 Version française')
-                                    ->description(
-                                        'Contenu affiché lorsque le visiteur sélectionne le français.'
-                                    )
+                                Section::make('Version française')
                                     ->schema([
 
                                         TextInput::make('home_title_fr')
                                             ->label('Titre principal')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->required(),
 
                                         TextInput::make('home_subtitle_fr')
                                             ->label('Sous-titre')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->required(),
 
                                         Textarea::make('home_description_fr')
                                             ->label('Description')
@@ -334,21 +292,16 @@ class Settings extends Page implements HasForms
                                     ])
                                     ->columns(2),
 
-                                Section::make('🇬🇧 Version anglaise')
-                                    ->description(
-                                        'Contenu affiché lorsque le visiteur sélectionne l’anglais.'
-                                    )
+                                Section::make('Version anglaise')
                                     ->schema([
 
                                         TextInput::make('home_title_en')
                                             ->label('Main title')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->required(),
 
                                         TextInput::make('home_subtitle_en')
                                             ->label('Subtitle')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->required(),
 
                                         Textarea::make('home_description_en')
                                             ->label('Description')
@@ -361,53 +314,45 @@ class Settings extends Page implements HasForms
 
                             ]),
 
-                        // =====================================
-                        // PRÉSENTATION DU LOGICIEL
-                        // =====================================
+                        // LOGICIEL
 
-                        Tab::make('Produit')
+                        Tab::make('Logiciel')
                             ->icon('heroicon-o-computer-desktop')
                             ->schema([
 
-                                Section::make('Version du logiciel')
+                                Section::make('Version')
                                     ->schema([
 
                                         TextInput::make('product_version')
                                             ->label('Version actuelle')
-                                            ->placeholder('5.0.1')
                                             ->required()
-                                            ->maxLength(50)
-                                            ->helperText(
-                                                'Numéro de version affiché sur la présentation du logiciel.'
-                                            ),
+                                            ->maxLength(50),
 
                                     ]),
 
-                                Section::make('🇫🇷 Présentation française')
+                                Section::make('Présentation française')
                                     ->schema([
 
                                         TextInput::make('product_title_fr')
-                                            ->label('Titre du produit')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->label('Titre du logiciel')
+                                            ->required(),
 
                                         Textarea::make('product_description_fr')
-                                            ->label('Description du logiciel')
+                                            ->label('Description')
                                             ->rows(5)
                                             ->required(),
 
                                     ]),
 
-                                Section::make('🇬🇧 Présentation anglaise')
+                                Section::make('English presentation')
                                     ->schema([
 
                                         TextInput::make('product_title_en')
                                             ->label('Product title')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->required(),
 
                                         Textarea::make('product_description_en')
-                                            ->label('Product description')
+                                            ->label('Description')
                                             ->rows(5)
                                             ->required(),
 
@@ -415,89 +360,64 @@ class Settings extends Page implements HasForms
 
                             ]),
 
-                        // =====================================
-                        // FONCTIONNALITÉS ET LICENCE
-                        // =====================================
+                        // FONCTIONNALITÉS
 
                         Tab::make('Fonctionnalités')
                             ->icon('heroicon-o-list-bullet')
                             ->schema([
 
-                                Section::make('Intitulé de la licence')
-                                    ->description(
-                                        'Personnalisez le nom de la licence affiché sur la page d’achat.'
-                                    )
+                                Section::make('Intitulé de licence')
                                     ->schema([
 
                                         TextInput::make('checkout_license_title_fr')
-                                            ->label('🇫🇷 Intitulé français')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->label('Intitulé français'),
 
                                         TextInput::make('checkout_license_title_en')
-                                            ->label('🇬🇧 Intitulé anglais')
-                                            ->required()
-                                            ->maxLength(255),
+                                            ->label('Intitulé anglais'),
 
                                     ])
                                     ->columns(2),
 
-                                Section::make('Fonctionnalités du logiciel')
+                                Section::make('Fonctionnalités du checkout')
                                     ->description(
-                                        'Ajoutez les fonctionnalités actuelles et les nouveautés de GESTPHAR.'
+                                        'Une fonctionnalité par ligne. Conservez le même ordre dans les deux langues.'
                                     )
                                     ->schema([
 
                                         Textarea::make('checkout_features_fr')
-                                            ->label('🇫🇷 Fonctionnalités françaises')
+                                            ->label('Fonctionnalités françaises')
                                             ->rows(12)
-                                            ->required()
-                                            ->helperText(
-                                                'Une fonctionnalité par ligne. Ajoutez chaque nouveauté ici.'
-                                            ),
+                                            ->required(),
 
                                         Textarea::make('checkout_features_en')
-                                            ->label('🇬🇧 English features')
+                                            ->label('English features')
                                             ->rows(12)
-                                            ->required()
-                                            ->helperText(
-                                                'Une fonctionnalité par ligne, dans le même ordre que la version française.'
-                                            ),
+                                            ->required(),
 
                                     ])
                                     ->columns(2),
 
                             ]),
 
-                        // =====================================
-                        // TARIFS
-                        // =====================================
+                        // TARIFICATION
 
-                        Tab::make('Tarifs')
+                        Tab::make('Tarification')
                             ->icon('heroicon-o-banknotes')
                             ->schema([
 
-                                Section::make('Prix de la licence')
-                                    ->description(
-                                        'Gérez les tarifs de GESTPHAR dans les devises disponibles.'
-                                    )
+                                Section::make('Tarifs des licences')
                                     ->schema([
 
                                         TextInput::make('price_cdf')
-                                            ->label('Prix en francs congolais')
-                                            ->suffix('CDF')
+                                            ->label('Prix en CDF')
                                             ->numeric()
                                             ->minValue(1)
-                                            ->step(1)
-                                            ->rules(['integer'])
                                             ->required(),
 
                                         TextInput::make('price_usd')
-                                            ->label('Prix en dollars américains')
-                                            ->suffix('USD')
+                                            ->label('Prix en USD')
                                             ->numeric()
                                             ->minValue(0.01)
-                                            ->step(0.01)
                                             ->required(),
 
                                         Select::make('default_currency')
@@ -506,17 +426,27 @@ class Settings extends Page implements HasForms
                                                 'CDF' => 'Franc congolais (CDF)',
                                                 'USD' => 'Dollar américain (USD)',
                                             ])
-                                            ->required()
-                                            ->default('CDF'),
+                                            ->required(),
 
                                     ])
-                                    ->columns(2),
+                                    ->columns(3),
+
+                                Section::make('Compatibilité historique')
+                                    ->description(
+                                        'Ancien paramètre conservé indépendamment des nouveaux tarifs.'
+                                    )
+                                    ->schema([
+
+                                        TextInput::make('default_price')
+                                            ->label('Ancien prix par défaut')
+                                            ->numeric()
+                                            ->minValue(0),
+
+                                    ]),
 
                             ]),
 
-                        // =====================================
                         // MAINTENANCE
-                        // =====================================
 
                         Tab::make('Maintenance')
                             ->icon('heroicon-o-wrench-screwdriver')
@@ -526,42 +456,44 @@ class Settings extends Page implements HasForms
                                     ->schema([
 
                                         Toggle::make('maintenance_mode')
-                                            ->label('Activer le mode maintenance')
+                                            ->label('Activer la maintenance')
                                             ->helperText(
-                                                'Enregistre le statut de maintenance du site.'
+                                                'Bloque les visiteurs et clients sans supprimer les données.'
                                             ),
 
+                                    ]),
+
+                                Section::make('Message français')
+                                    ->schema([
+
                                         Textarea::make('maintenance_message_fr')
-                                            ->label('🇫🇷 Message français')
+                                            ->label('Message')
                                             ->rows(4),
 
+                                    ]),
+
+                                Section::make('English message')
+                                    ->schema([
+
                                         Textarea::make('maintenance_message_en')
-                                            ->label('🇬🇧 Message anglais')
+                                            ->label('Message')
                                             ->rows(4),
 
                                     ]),
 
                             ]),
 
-                        // =====================================
                         // NOTIFICATIONS
-                        // =====================================
 
                         Tab::make('Notifications')
                             ->icon('heroicon-o-bell')
                             ->schema([
 
                                 Section::make('Notifications globales')
-                                    ->description(
-                                        'Gérez les préférences globales de notification de GESTPHAR.'
-                                    )
                                     ->schema([
 
                                         Toggle::make('notify_new_version')
-                                            ->label('Nouvelle version disponible')
-                                            ->helperText(
-                                                'Notification lors de la publication d’une version.'
-                                            ),
+                                            ->label('Nouvelle version disponible'),
 
                                         Toggle::make('notify_reset')
                                             ->label('Réinitialisation de licence'),
@@ -576,10 +508,7 @@ class Settings extends Page implements HasForms
                                             ->label('Déblocage de licence'),
 
                                         Toggle::make('notify_new_features')
-                                            ->label('Nouvelles fonctionnalités')
-                                            ->helperText(
-                                                'Préférence de notification concernant les nouveautés.'
-                                            ),
+                                            ->label('Nouvelles fonctionnalités'),
 
                                     ])
                                     ->columns(2),
@@ -594,14 +523,11 @@ class Settings extends Page implements HasForms
     }
 
     /**
-     * Enregistrer les paramètres.
+     * Enregistrer les paramètres et leur historique.
      */
     public function save(): void
     {
         $data = $this->form->getState();
-
-        // Vérifier que les deux listes contiennent
-        // le même nombre de fonctionnalités.
 
         $featuresFr = $this->normalizeFeatures(
             $data['checkout_features_fr'] ?? ''
@@ -612,13 +538,13 @@ class Settings extends Page implements HasForms
         );
 
         if (
-            count($featuresFr) === 0 ||
-            count($featuresFr) !== count($featuresEn)
+            count($featuresFr) === 0
+            || count($featuresFr) !== count($featuresEn)
         ) {
             Notification::make()
-                ->title('Vérifiez les fonctionnalités')
+                ->title('Fonctionnalités invalides')
                 ->body(
-                    'Les listes française et anglaise doivent contenir le même nombre de fonctionnalités.'
+                    'Les listes françaises et anglaises doivent contenir le même nombre de fonctionnalités.'
                 )
                 ->warning()
                 ->send();
@@ -636,44 +562,59 @@ class Settings extends Page implements HasForms
             $featuresEn
         );
 
-        DB::transaction(function () use ($data) {
+        // Compatibilité avec les anciennes clés.
 
-            // Enregistrer les nouveaux paramètres.
+        $legacyKeys = [
 
-            foreach ($data as $key => $value) {
-                Setting::set($key, $value ?? '');
-            }
+            'home_title' => 'home_title_fr',
 
-            // Maintenir la compatibilité avec les anciens
-            // fichiers utilisant les paramètres français.
+            'home_subtitle' => 'home_subtitle_fr',
 
-            $legacyKeys = [
-                'home_title' => 'home_title_fr',
-                'home_subtitle' => 'home_subtitle_fr',
-                'home_description' => 'home_description_fr',
-                'product_title' => 'product_title_fr',
-                'product_description' => 'product_description_fr',
-                'checkout_features' => 'checkout_features_fr',
-                'checkout_license_title' => 'checkout_license_title_fr',
-                'maintenance_message' => 'maintenance_message_fr',
-            ];
+            'home_description' => 'home_description_fr',
 
-            foreach ($legacyKeys as $oldKey => $newKey) {
-                Setting::set(
-                    $oldKey,
-                    $data[$newKey] ?? ''
-                );
-            }
+            'product_title' => 'product_title_fr',
 
-        });
+            'product_description' => 'product_description_fr',
 
-        Notification::make()
-            ->title('Paramètres enregistrés')
-            ->body(
-                'Les paramètres de GESTPHAR ont été mis à jour avec succès.'
-            )
-            ->success()
-            ->send();
+            'checkout_license_title' =>
+                'checkout_license_title_fr',
+
+            'checkout_features' =>
+                'checkout_features_fr',
+
+            'maintenance_message' =>
+                'maintenance_message_fr',
+
+        ];
+
+        foreach ($legacyKeys as $legacyKey => $newKey) {
+            $data[$legacyKey] = $data[$newKey] ?? '';
+        }
+
+        try {
+
+            $this->settings()->setMany($data);
+
+            Notification::make()
+                ->title('Paramètres enregistrés')
+                ->body(
+                    'Les modifications ont été enregistrées et journalisées.'
+                )
+                ->success()
+                ->send();
+
+        } catch (\Throwable $exception) {
+
+            report($exception);
+
+            Notification::make()
+                ->title('Échec de sauvegarde')
+                ->body(
+                    'Les paramètres n’ont pas pu être enregistrés.'
+                )
+                ->danger()
+                ->send();
+        }
     }
 
     /**

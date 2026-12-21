@@ -4,12 +4,17 @@ namespace App\Filament\Resources\AuditLogs;
 
 use App\Filament\Resources\AuditLogs\Pages\ManageAuditLogs;
 use App\Models\AuditLog;
+use App\Models\Setting;
 use BackedEnum;
 use UnitEnum;
+use Filament\Actions\ViewAction;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Tables\Table;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 class AuditLogResource extends Resource
@@ -17,7 +22,7 @@ class AuditLogResource extends Resource
     protected static ?string $model = AuditLog::class;
 
     protected static string|BackedEnum|null $navigationIcon =
-        'heroicon-o-clipboard-document-list';
+        'heroicon-o-clipboard-document-check';
 
     protected static string|UnitEnum|null $navigationGroup =
         'Sécurité';
@@ -33,7 +38,10 @@ class AuditLogResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return self::tr('Journal d’audit', 'Audit log');
+        return self::tr(
+            'Journal d’audit',
+            'Audit log'
+        );
     }
 
     public static function getModelLabel(): string
@@ -82,6 +90,92 @@ class AuditLogResource extends Resource
         return false;
     }
 
+    /**
+     * Détails complets d'un événement.
+     */
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+
+            Section::make(
+                self::tr(
+                    'Informations générales',
+                    'General information'
+                )
+            )
+                ->icon('heroicon-o-information-circle')
+                ->schema([
+
+                    TextEntry::make('created_at')
+                        ->label(self::tr('Date et heure', 'Date and time'))
+                        ->dateTime('d/m/Y H:i:s'),
+
+                    TextEntry::make('user.name')
+                        ->label(self::tr('Administrateur', 'Administrator'))
+                        ->placeholder('Système ou compte supprimé'),
+
+                    TextEntry::make('action')
+                        ->label(self::tr('Action', 'Action'))
+                        ->badge(),
+
+                    TextEntry::make('subject_type')
+                        ->label(self::tr('Module', 'Module'))
+                        ->formatStateUsing(
+                            fn ($state) => $state
+                                ? class_basename($state)
+                                : 'Système'
+                        ),
+
+                    TextEntry::make('subject_id')
+                        ->label('Identifiant')
+                        ->placeholder('—'),
+
+                    TextEntry::make('ip_address')
+                        ->label('Adresse IP')
+                        ->placeholder('—'),
+
+                    TextEntry::make('description')
+                        ->label(self::tr('Description', 'Description'))
+                        ->columnSpanFull(),
+
+                ])
+                ->columns(2),
+
+            Section::make(
+                self::tr(
+                    'Détails des modifications',
+                    'Modification details'
+                )
+            )
+                ->icon('heroicon-o-document-text')
+                ->schema([
+
+                    TextEntry::make('metadata')
+                        ->label(self::tr('Données enregistrées', 'Recorded data'))
+                        ->formatStateUsing(function ($state): string {
+
+                            if (!is_array($state)) {
+                                return 'Aucun détail disponible.';
+                            }
+
+                            return json_encode(
+                                $state,
+                                JSON_PRETTY_PRINT
+                                | JSON_UNESCAPED_UNICODE
+                                | JSON_UNESCAPED_SLASHES
+                            ) ?: 'Aucun détail disponible.';
+
+                        })
+                        ->columnSpanFull(),
+
+                ]),
+
+        ]);
+    }
+
+    /**
+     * Tableau des événements.
+     */
     public static function table(Table $table): Table
     {
         return $table
@@ -91,82 +185,77 @@ class AuditLogResource extends Resource
             ->columns([
 
                 TextColumn::make('created_at')
-                    ->label(self::tr('Date et heure', 'Date and time'))
+                    ->label(self::tr('Date', 'Date'))
                     ->dateTime('d/m/Y H:i:s')
                     ->sortable(),
 
                 TextColumn::make('user.name')
-                    ->label(self::tr('Utilisateur', 'User'))
+                    ->label(self::tr('Administrateur', 'Administrator'))
                     ->searchable()
-                    ->placeholder(self::tr(
-                        'Système ou compte supprimé',
-                        'System or deleted account'
-                    )),
+                    ->placeholder('Système'),
 
                 TextColumn::make('action')
-                    ->label('Action')
+                    ->label(self::tr('Action', 'Action'))
                     ->badge()
                     ->searchable()
                     ->formatStateUsing(fn ($state) => match ($state) {
 
-                        'auth.login' =>
-                            self::tr('Connexion', 'Sign-in'),
+                        'auth.login' => self::tr('Connexion', 'Sign-in'),
 
-                        'auth.logout' =>
-                            self::tr('Déconnexion', 'Sign-out'),
+                        'auth.logout' => self::tr('Déconnexion', 'Sign-out'),
 
-                        'record.created' =>
-                            self::tr('Création', 'Creation'),
+                        'record.created' => self::tr('Création', 'Creation'),
 
-                        'record.updated' =>
-                            self::tr('Modification', 'Update'),
+                        'record.updated' => self::tr('Modification', 'Update'),
 
-                        'record.deleted' =>
-                            self::tr('Suppression', 'Deletion'),
+                        'record.deleted' => self::tr('Suppression', 'Deletion'),
+
+                        'settings.updated' => self::tr(
+                            'Paramètres modifiés',
+                            'Settings updated'
+                        ),
 
                         default => $state,
+
                     })
                     ->color(fn ($state) => match ($state) {
-                        'auth.login', 'record.created' => 'success',
-                        'record.updated' => 'warning',
+
+                        'auth.login',
+                        'record.created' => 'success',
+
+                        'record.updated',
+                        'settings.updated' => 'warning',
+
                         'record.deleted' => 'danger',
+
                         default => 'gray',
+
                     }),
 
                 TextColumn::make('subject_type')
                     ->label(self::tr('Module', 'Module'))
+                    ->formatStateUsing(
+                        fn ($state) => $state
+                            ? class_basename($state)
+                            : 'Système'
+                    )
                     ->badge()
                     ->searchable(),
 
-                TextColumn::make('subject_id')
-                    ->label(self::tr('Identifiant', 'Record ID'))
+                TextColumn::make('description')
+                    ->label(self::tr('Description', 'Description'))
+                    ->searchable()
+                    ->wrap()
+                    ->limit(80),
+
+                TextColumn::make('metadata.changed_count')
+                    ->label(self::tr('Modifications', 'Changes'))
+                    ->numeric()
+                    ->placeholder('—')
                     ->sortable(),
 
-                TextColumn::make('description')
-                    ->label('Description')
-                    ->wrap()
-                    ->searchable(),
-
-                TextColumn::make('changed_fields')
-                    ->label(self::tr(
-                        'Champs modifiés',
-                        'Changed fields'
-                    ))
-                    ->state(function (AuditLog $record): string {
-
-                        $fields = $record->metadata['changed_fields'] ?? [];
-
-                        return is_array($fields)
-                            ? implode(', ', $fields)
-                            : '—';
-
-                    })
-                    ->wrap()
-                    ->placeholder('—')
-                    ->toggleable(),
-
                 TextColumn::make('ip_address')
-                    ->label(self::tr('Adresse IP', 'IP address'))
+                    ->label('IP')
                     ->searchable()
                     ->placeholder('—')
                     ->toggleable(),
@@ -178,28 +267,55 @@ class AuditLogResource extends Resource
                 SelectFilter::make('action')
                     ->label(self::tr('Type d’action', 'Action type'))
                     ->options([
+
                         'auth.login' => self::tr('Connexion', 'Sign-in'),
+
                         'auth.logout' => self::tr('Déconnexion', 'Sign-out'),
+
                         'record.created' => self::tr('Création', 'Creation'),
+
                         'record.updated' => self::tr('Modification', 'Update'),
+
                         'record.deleted' => self::tr('Suppression', 'Deletion'),
+
+                        'settings.updated' => self::tr(
+                            'Paramètres modifiés',
+                            'Settings updated'
+                        ),
+
                     ]),
 
                 SelectFilter::make('subject_type')
-                    ->label('Module')
+                    ->label(self::tr('Module', 'Module'))
                     ->options([
-                        'User' => self::tr('Utilisateurs', 'Users'),
-                        'Order' => self::tr('Commandes', 'Orders'),
-                        'License' => self::tr('Licences', 'Licenses'),
-                        'BlockedMachine' => self::tr('Stations', 'Workstations'),
-                        'Release' => self::tr('Versions', 'Releases'),
-                        'Media' => self::tr('Médias', 'Media'),
-                        'Setting' => self::tr('Paramètres', 'Settings'),
+
+                        Setting::class => self::tr('Paramètres', 'Settings'),
+
+                        'App\\Models\\User' => self::tr('Utilisateurs', 'Users'),
+
+                        'App\\Models\\Order' => self::tr('Commandes', 'Orders'),
+
+                        'App\\Models\\License' => self::tr('Licences', 'Licenses'),
+
+                        'App\\Models\\Release' => self::tr('Versions', 'Releases'),
+
+                        'App\\Models\\Media' => self::tr('Médias', 'Media'),
+
+                        'App\\Models\\BlockedMachine' => self::tr(
+                            'Stations',
+                            'Workstations'
+                        ),
+
                     ]),
 
             ])
 
-            ->recordActions([])
+            ->recordActions([
+
+                ViewAction::make()
+                    ->label(self::tr('Consulter', 'View')),
+
+            ])
 
             ->toolbarActions([])
 
