@@ -106,7 +106,13 @@ class CheckMaintenance
         Request $request
     ): bool {
 
-        if (!$request->routeIs('default-livewire.update')) {
+        if (
+            !$request->isMethod('POST')
+            || !(
+                $request->routeIs('default-livewire.update', 'livewire.update', '*livewire*.update')
+                && $request->hasHeader('X-Livewire')
+            )
+        ) {
             return false;
         }
 
