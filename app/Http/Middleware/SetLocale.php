@@ -9,45 +9,116 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SetLocale
 {
-    public function handle(Request $request, Closure $next): Response
-    {
-        // Langues disponibles sur GESTPHAR
-        $supportedLocales = ['fr', 'en'];
+    // ============================================
+    // LANGUES DISPONIBLES
+    // ============================================
 
-        // Langue par défaut
-        $defaultLocale = config('app.locale', 'fr');
+    private const SUPPORTED_LOCALES = [
+        'fr',
+        'en',
+    ];
 
-        if (!in_array($defaultLocale, $supportedLocales, true)) {
-            $defaultLocale = 'fr';
-        }
+    // ============================================
+    // LANGUE PAR DEFAUT DE GESTPHAR
+    // ============================================
 
-        // Préférence de l'utilisateur connecté
-        $userLocale = $request->user()?->locale;
+    private const DEFAULT_LOCALE = 'fr';
 
-        // Langue sélectionnée pendant la navigation
-        $sessionLocale = $request->session()->get('locale');
+    // ============================================
+    // TRAITEMENT DE LA REQUETE
+    // ============================================
 
-        // Déterminer la langue à utiliser
-        if (in_array($userLocale, $supportedLocales, true)) {
+    public function handle(
+        Request $request,
+        Closure $next
+    ): Response {
 
-            $locale = $userLocale;
+        // Déterminer la langue à utiliser.
 
-        } elseif (in_array($sessionLocale, $supportedLocales, true)) {
+        $locale = $this->resolveLocale($request);
 
-            $locale = $sessionLocale;
+        // Appliquer la langue à Laravel.
 
-        } else {
-
-            $locale = $defaultLocale;
-
-        }
-
-        // Appliquer la langue à Laravel
         App::setLocale($locale);
 
-        // Conserver la langue pendant la navigation
-        $request->session()->put('locale', $locale);
+        // Mémoriser la langue pendant la navigation.
+
+        if ($request->hasSession()) {
+
+            $request->session()->put(
+                'locale',
+                $locale
+            );
+
+        }
 
         return $next($request);
+    }
+
+    // ============================================
+    // RESOLUTION DE LA LANGUE
+    // ============================================
+
+    private function resolveLocale(
+        Request $request
+    ): string {
+
+        // ========================================
+        // 01. UTILISATEUR CONNECTE
+        // ========================================
+
+        $user = $request->user();
+
+        if ($user !== null) {
+
+            if ($this->isSupported($user->locale)) {
+
+                return $user->locale;
+
+            }
+
+            return self::DEFAULT_LOCALE;
+        }
+
+        // ========================================
+        // 02. PREFERENCE DU VISITEUR
+        // ========================================
+
+        if ($request->hasSession()) {
+
+            $sessionLocale = $request
+                ->session()
+                ->get('locale');
+
+            if ($this->isSupported($sessionLocale)) {
+
+                return $sessionLocale;
+
+            }
+
+        }
+
+        // ========================================
+        // 03. FRANCAIS PAR DEFAUT
+        // ========================================
+
+        return self::DEFAULT_LOCALE;
+    }
+
+    // ============================================
+    // VALIDATION DE LA LANGUE
+    // ============================================
+
+    private function isSupported(
+        mixed $locale
+    ): bool {
+
+        return is_string($locale)
+
+            && in_array(
+                $locale,
+                self::SUPPORTED_LOCALES,
+                true
+            );
     }
 }

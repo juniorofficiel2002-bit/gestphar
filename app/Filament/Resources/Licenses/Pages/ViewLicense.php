@@ -3,570 +3,1100 @@
 namespace App\Filament\Resources\Licenses\Pages;
 
 use App\Filament\Resources\Licenses\LicenseResource;
+
 use App\Mail\LicenseBlocked;
 use App\Mail\LicenseUnblocked;
 use App\Mail\LicenseReset;
+
 use App\Models\BlockedMachine;
 use App\Models\License;
 use App\Models\Order;
 use App\Models\ResetLog;
 use App\Models\Setting;
+use App\Models\User;
+
 use App\Services\LicenseGeneratorService;
+use App\Services\OrderNotificationSecurityService;
+
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
+use Throwable;
+
 class ViewLicense extends ViewRecord
 {
-    protected static string $resource = LicenseResource::class;
+    protected static string $resource =
+        LicenseResource::class;
 
-    private function tr(string $fr, string $en): string
-    {
-        return app()->getLocale() === 'en' ? $en : $fr;
+    // ============================================
+    // TRADUCTION
+    // ============================================
+
+    private function tr(
+        string $fr,
+        string $en
+    ): string {
+
+        return app()->getLocale() === 'en'
+            ? $en
+            : $fr;
     }
+
+    // ============================================
+    // AUTORISATION ADMINISTRATIVE
+    // ============================================
 
     private function ensureAdmin(): void
     {
+        $user = auth()->user();
+
         abort_unless(
-            auth()->check() && auth()->user()->is_admin,
+
+            $user instanceof User
+
+            && User::query()
+
+                ->whereKey($user->getKey())
+
+                ->where('is_admin', true)
+
+                ->exists(),
+
             403
+
         );
     }
 
-    private function success(string $fr, string $en): void
-    {
+    // ============================================
+    // NOTIFICATION DE REUSSITE
+    // ============================================
+
+    private function success(
+        string $fr,
+        string $en
+    ): void {
+
         Notification::make()
-            ->title($this->tr($fr, $en))
+
+            ->title(
+                $this->tr($fr, $en)
+            )
+
             ->success()
+
             ->send();
     }
 
-    private function reject(string $fr, string $en): never
-    {
+    // ============================================
+    // REFUS D'UNE OPERATION
+    // ============================================
+
+    private function reject(
+        string $fr,
+        string $en
+    ): never {
+
         throw ValidationException::withMessages([
-            'license' => $this->tr($fr, $en),
+
+            'license' => $this->tr(
+                $fr,
+                $en
+            ),
+
         ]);
     }
 
-    /**
-     * Verrouiller la commande puis la licence.
-     */
+    // ============================================
+    // OPERATION TRANSACTIONNELLE
+    // ============================================
+
     private function operate(
         License $record,
         callable $callback
     ): License {
+
         $this->ensureAdmin();
 
-        return DB::transaction(function () use (
-            $record,
-            $callback
-        ) {
-            $order = Order::whereKey($record->order_id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        return DB::transaction(
 
-            $license = License::whereKey($record->id)
-                ->where('order_id', $order->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+            function () use (
+                $record,
+                $callback
+            ): License {
 
-            $callback($license, $order);
+                // Verrouiller la commande avant
+                // la licence.
 
-            return $license->fresh('order');
+                $order = Order::query()
 
-        }, 3);
+                    ->whereKey(
+                        $record->order_id
+                    )
+
+                    ->lockForUpdate()
+
+                    ->firstOrFail();
+
+                $license = License::query()
+
+                    ->whereKey(
+                        $record->getKey()
+                    )
+
+                    ->where(
+                        'order_id',
+                        $order->getKey()
+                    )
+
+                    ->lockForUpdate()
+
+                    ->firstOrFail();
+
+                $license->setRelation(
+                    'order',
+                    $order
+                );
+
+                $callback(
+                    $license,
+                    $order
+                );
+
+                return $license->fresh(
+                    'order'
+                );
+
+            },
+
+            3
+
+        );
     }
 
-    /**
-     * Enregistrer une intervention administrative.
-     */
-    private function logReset(License $license): void
-    {
+    // ============================================
+    // JOURNAL DES REINITIALISATIONS
+    // ============================================
+
+    private function logReset(
+        License $license
+    ): void {
+
         ResetLog::create([
-            'license_id' => $license->id,
-            'reset_by' => 'admin',
-            'ip_address' => request()->ip(),
+
+            'license_id' =>
+                $license->getKey(),
+
+            'reset_by' =>
+                'admin',
+
+            'ip_address' =>
+                request()->ip(),
+
         ]);
     }
 
-    /**
-     * Envoyer une notification selon les paramètres.
-     */
+    // ============================================
+    // NOTIFICATIONS SECURISEES
+    // ============================================
+
     private function sendMail(
         License $license,
         string $setting,
         callable $mail
     ): void {
+        if (config('gestphar-mail.enabled', false) !== true) return;
+
+
         try {
-            if (Setting::get($setting, 'true') !== 'true') {
+
+            $security = app(
+                OrderNotificationSecurityService::class
+            );
+
+            // Respecter les autorisations
+            // globales d'envoi.
+
+            if (!$security->sendingAllowed()) {
+
                 return;
             }
 
-            Mail::to($license->order->email)
-                ->send($mail());
+            // Respecter les parametres
+            // administratifs.
 
-        } catch (\Exception $e) {
+            if (!Setting::boolean(
+                $setting,
+                true
+            )) {
+
+                return;
+            }
+
+            $order = $license->order;
+
+            if (!$order instanceof Order) {
+
+                return;
+            }
+
+            // Valider le destinataire.
+
+            $email = $security->normalizeRecipient(
+                $order->email
+            );
+
+            if ($email === null) {
+
+                return;
+            }
+
+            // Utiliser le transport SMTP securise
+            // et la langue du destinataire.
+
+            Mail::mailer('smtp')
+
+                ->to($email)
+
+                ->locale(
+                    $order->notificationLocale()
+                )
+
+                ->send(
+                    $mail()
+                );
+
+        } catch (Throwable $exception) {
 
             Log::warning(
-                'GESTPHAR license notification failed',
+
+                'GESTPHAR: license notification failed.',
+
                 [
-                    'license_id' => $license->id,
-                    'notification' => $setting,
-                    'exception' => get_class($e),
+
+                    'license_id' =>
+                        $license->getKey(),
+
+                    'notification' =>
+                        $setting,
+
+                    'exception' =>
+                        get_class($exception),
+
                 ]
+
             );
 
             Notification::make()
-                ->title($this->tr(
-                    'Opération enregistrée, mais e-mail non envoyé.',
-                    'Operation saved, but email could not be sent.'
-                ))
+
+                ->title(
+
+                    $this->tr(
+
+                        'Opération enregistrée, mais e-mail non envoyé.',
+
+                        'Operation saved, but email could not be sent.'
+
+                    )
+
+                )
+
                 ->warning()
+
                 ->send();
         }
     }
+
+    // ============================================
+    // ACTIONS ADMINISTRATIVES
+    // ============================================
 
     protected function getHeaderActions(): array
     {
         return [
 
-            // ============================================
-            // RÉINITIALISATION DE LA STATION
-            // ============================================
+            // ====================================
+            // 01. REINITIALISATION DE LA STATION
+            // ====================================
 
             Action::make('reinitialiserMachine')
 
-                ->label($this->tr(
-                    'Réinitialiser la station',
-                    'Reset workstation'
-                ))
+                ->label(
 
-                ->icon('heroicon-o-arrow-path')
-                ->color('warning')
-                ->requiresConfirmation()
+                    $this->tr(
+                        'Réinitialiser la station',
+                        'Reset workstation'
+                    )
 
-                ->modalDescription($this->tr(
-                    'Le client conservera sa clé et pourra activer GESTPHAR sur un autre ordinateur sans nouveau paiement.',
-                    'The customer will keep the license key and can activate GESTPHAR on another computer without additional payment.'
-                ))
-
-                ->visible(fn ($record) =>
-                    $record->order?->isPaid()
-                    && filled($record->machine_id)
                 )
 
-                ->action(function ($record) {
+                ->icon('heroicon-o-arrow-path')
+
+                ->color('warning')
+
+                ->requiresConfirmation()
+
+                ->modalDescription(
+
+                    $this->tr(
+
+                        'Le client conservera sa clé et pourra activer GESTPHAR sur un autre ordinateur sans nouveau paiement.',
+
+                        'The customer will keep the license key and can activate GESTPHAR on another computer without additional payment.'
+
+                    )
+
+                )
+
+                ->visible(
+
+                    fn (License $record): bool =>
+
+                        $record->order?->isPaid()
+
+                        && filled(
+                            $record->machine_id
+                        )
+
+                )
+
+                ->action(function (
+                    License $record
+                ): void {
 
                     $license = $this->operate(
+
                         $record,
-                        function ($license, $order) {
+
+                        function (
+                            License $license,
+                            Order $order
+                        ): void {
 
                             if (!$order->isPaid()) {
+
                                 $this->reject(
+
                                     'Cette licence ne peut pas être réinitialisée.',
+
                                     'This license cannot be reset.'
+
                                 );
                             }
 
-                            if (blank($license->machine_id)) {
+                            if (blank(
+                                $license->machine_id
+                            )) {
+
                                 $this->reject(
+
                                     'Aucune station associée.',
+
                                     'No associated workstation.'
+
                                 );
                             }
 
-                            $license->update([
-                                'machine_id' => null,
-                                'activated_at' => null,
-                            ]);
+                            $license->forceFill([
 
-                            $this->logReset($license);
+                                'machine_id' =>
+                                    null,
+
+                                'activated_at' =>
+                                    null,
+
+                            ])->saveOrFail();
+
+                            $this->logReset(
+                                $license
+                            );
                         }
+
                     );
 
                     $this->sendMail(
-                        $license,
-                        'notify_reset',
-                        fn () => new LicenseReset($license)
-                    );
 
-                    $this->success(
-                        'Station réinitialisée.',
-                        'Workstation reset.'
+                        $license,
+
+                        'notify_reset',
+
+                        fn () => new LicenseReset(
+                            $license
+                        )
+
                     );
 
                     $record->refresh();
+
+                    $this->success(
+
+                        'Station réinitialisée.',
+
+                        'Workstation reset.'
+
+                    );
+
                 }),
 
-            // ============================================
-            // RÉGÉNÉRATION DE LA CLÉ
-            // ============================================
+            // ====================================
+            // 02. REGENERATION DE LA CLE
+            // ====================================
 
             Action::make('regenererLicence')
 
-                ->label($this->tr(
-                    'Régénérer la clé',
-                    'Regenerate license key'
-                ))
+                ->label(
 
-                ->icon('heroicon-o-key')
-                ->color('warning')
-                ->requiresConfirmation()
+                    $this->tr(
 
-                ->modalDescription($this->tr(
-                    'Une nouvelle clé sera générée. L’ancienne clé ne sera plus acceptée par le serveur. Aucun nouveau paiement ne sera demandé.',
-                    'A new key will be generated. The old key will no longer be accepted by the server. No additional payment is required.'
-                ))
+                        'Régénérer la clé',
 
-                ->visible(fn ($record) =>
-                    $record->order?->isPaid()
+                        'Regenerate license key'
+
+                    )
+
                 )
 
-                ->action(function ($record) {
+                ->icon('heroicon-o-key')
+
+                ->color('warning')
+
+                ->requiresConfirmation()
+
+                ->modalDescription(
+
+                    $this->tr(
+
+                        'Une nouvelle clé sera générée. L’ancienne clé ne sera plus acceptée par le serveur. Aucun nouveau paiement ne sera demandé.',
+
+                        'A new key will be generated. The old key will no longer be accepted by the server. No additional payment is required.'
+
+                    )
+
+                )
+
+                ->visible(
+
+                    fn (License $record): bool =>
+
+                        $record->order?->isPaid()
+                            ?? false
+
+                )
+
+                ->action(function (
+                    License $record
+                ): void {
 
                     $license = $this->operate(
+
                         $record,
-                        function ($license, $order) {
+
+                        function (
+                            License $license,
+                            Order $order
+                        ): void {
 
                             if (!$order->isPaid()) {
+
                                 $this->reject(
+
                                     'La commande doit être payée.',
+
                                     'The order must be paid.'
+
                                 );
                             }
 
-                            $newKey = app(
+                            if (!$order->hasRecordedConfirmation()) {
+
+                                $this->reject(
+
+                                    'La confirmation financière doit être régularisée.',
+
+                                    'The payment confirmation must be reconciled.'
+
+                                );
+                            }
+
+                            $generator = app(
                                 LicenseGeneratorService::class
-                            )->generate();
+                            );
 
-                            $license->update([
-                                'license_key' => $newKey,
-                                'machine_id' => null,
-                                'activated_at' => null,
-                            ]);
+                            $newKey =
+                                $generator->generate();
 
-                            $this->logReset($license);
+                            if (!$generator->validFormat(
+                                $newKey
+                            )) {
+
+                                $this->reject(
+
+                                    'La clé générée est invalide.',
+
+                                    'The generated key is invalid.'
+
+                                );
+                            }
+
+                            $license->forceFill([
+
+                                'license_key' =>
+                                    $newKey,
+
+                                'machine_id' =>
+                                    null,
+
+                                'activated_at' =>
+                                    null,
+
+                            ])->saveOrFail();
+
+                            $this->logReset(
+                                $license
+                            );
                         }
+
                     );
 
                     $this->sendMail(
-                        $license,
-                        'notify_reset',
-                        fn () => new LicenseReset($license)
-                    );
 
-                    $this->success(
-                        'Nouvelle clé générée.',
-                        'New license key generated.'
+                        $license,
+
+                        'notify_reset',
+
+                        fn () => new LicenseReset(
+                            $license
+                        )
+
                     );
 
                     $record->refresh();
+
+                    $this->success(
+
+                        'Nouvelle clé générée.',
+
+                        'New license key generated.'
+
+                    );
+
                 }),
 
-            // ============================================
-            // BLOCAGE GLOBAL DE LA LICENCE
-            // ============================================
+            // ====================================
+            // 03. BLOCAGE GLOBAL DE LA LICENCE
+            // ====================================
 
             Action::make('bloquerLicence')
 
-                ->label($this->tr(
-                    'Bloquer la licence',
-                    'Block license'
-                ))
+                ->label(
+
+                    $this->tr(
+
+                        'Bloquer la licence',
+
+                        'Block license'
+
+                    )
+
+                )
 
                 ->icon('heroicon-o-lock-closed')
+
                 ->color('danger')
+
                 ->requiresConfirmation()
 
                 ->schema([
+
                     Textarea::make('reason')
-                        ->label($this->tr(
-                            'Motif du blocage',
-                            'Reason for blocking'
-                        ))
+
+                        ->label(
+
+                            $this->tr(
+
+                                'Motif du blocage',
+
+                                'Reason for blocking'
+
+                            )
+
+                        )
+
                         ->required()
+
                         ->maxLength(255),
+
                 ])
 
-                ->visible(fn ($record) =>
-                    $record->order?->isPaid()
+                ->visible(
+
+                    fn (License $record): bool =>
+
+                        $record->order?->isPaid()
+                            ?? false
+
                 )
 
-                ->action(function ($record, array $data) {
+                ->action(function (
+                    License $record,
+                    array $data
+                ): void {
 
                     $license = $this->operate(
+
                         $record,
-                        function ($license, $order) {
+
+                        function (
+                            License $license,
+                            Order $order
+                        ): void {
 
                             if (!$order->isPaid()) {
+
                                 $this->reject(
+
                                     'Cette licence ne peut pas être bloquée.',
+
                                     'This license cannot be blocked.'
+
                                 );
                             }
 
-                            $order->update([
-                                'status' => 'blocked',
-                            ]);
+                            $order->forceFill([
+
+                                'status' =>
+                                    Order::STATUS_BLOCKED,
+
+                            ])->saveOrFail();
                         }
+
                     );
 
                     $this->sendMail(
-                        $license,
-                        'notify_block',
-                        fn () => new LicenseBlocked(
-                            $license,
-                            $data['reason']
-                        )
-                    );
 
-                    $this->success(
-                        'Licence bloquée.',
-                        'License blocked.'
+                        $license,
+
+                        'notify_block',
+
+                        fn () => new LicenseBlocked(
+
+                            $license,
+
+                            $data['reason']
+
+                        )
+
                     );
 
                     $record->refresh();
+
+                    $this->success(
+
+                        'Licence bloquée.',
+
+                        'License blocked.'
+
+                    );
+
                 }),
 
-            // ============================================
-            // DÉBLOCAGE GLOBAL DE LA LICENCE
-            // ============================================
+            // ====================================
+            // 04. DEBLOCAGE GLOBAL DE LA LICENCE
+            // ====================================
 
             Action::make('debloquerLicence')
 
-                ->label($this->tr(
-                    'Débloquer la licence',
-                    'Unblock license'
-                ))
+                ->label(
 
-                ->icon('heroicon-o-lock-open')
-                ->color('success')
-                ->requiresConfirmation()
+                    $this->tr(
 
-                ->modalDescription($this->tr(
-                    'Vérifiez que le paiement initial a bien été confirmé avant de rétablir cette licence.',
-                    'Verify that the original payment was confirmed before restoring this license.'
-                ))
+                        'Débloquer la licence',
 
-                ->visible(fn ($record) =>
-                    $record->order?->status === 'blocked'
+                        'Unblock license'
+
+                    )
+
                 )
 
-                ->action(function ($record) {
+                ->icon('heroicon-o-lock-open')
+
+                ->color('success')
+
+                ->requiresConfirmation()
+
+                ->modalDescription(
+
+                    $this->tr(
+
+                        'La licence doit correspondre à une commande précédemment confirmée.',
+
+                        'The license must belong to a previously confirmed order.'
+
+                    )
+
+                )
+
+                ->visible(
+
+                    fn (License $record): bool =>
+
+                        $record->order?->isBlocked()
+                            ?? false
+
+                )
+
+                ->action(function (
+                    License $record
+                ): void {
 
                     $license = $this->operate(
-                        $record,
-                        function ($license, $order) {
 
-                            if ($order->status !== 'blocked') {
+                        $record,
+
+                        function (
+                            License $license,
+                            Order $order
+                        ): void {
+
+                            if (!$order->isBlocked()) {
+
                                 $this->reject(
+
                                     'Cette licence n’est pas bloquée.',
+
                                     'This license is not blocked.'
+
                                 );
                             }
 
-                            $order->update([
-                                'status' => 'paid',
+                            // Preparer le changement
+                            // sans modifier les preuves
+                            // financieres existantes.
+
+                            $order->forceFill([
+
+                                'status' =>
+                                    Order::STATUS_PAID,
+
                             ]);
+
+                            if (!$order->hasRecordedConfirmation()) {
+
+                                $this->reject(
+
+                                    'La confirmation financière doit être régularisée.',
+
+                                    'The payment confirmation must be reconciled.'
+
+                                );
+                            }
+
+                            // OrderObserver conserve
+                            // son controle obligatoire.
+
+                            $order->saveOrFail();
                         }
+
                     );
 
                     $this->sendMail(
-                        $license,
-                        'notify_unblock',
-                        fn () => new LicenseUnblocked($license)
-                    );
 
-                    $this->success(
-                        'Licence débloquée.',
-                        'License unblocked.'
+                        $license,
+
+                        'notify_unblock',
+
+                        fn () => new LicenseUnblocked(
+                            $license
+                        )
+
                     );
 
                     $record->refresh();
+
+                    $this->success(
+
+                        'Licence débloquée.',
+
+                        'License unblocked.'
+
+                    );
+
                 }),
 
-            // ============================================
-            // BLOCAGE INDIVIDUEL DE LA STATION
-            // ============================================
+            // ====================================
+            // 05. BLOCAGE INDIVIDUEL DE LA STATION
+            // ====================================
 
             Action::make('bloquerStation')
 
-                ->label($this->tr(
-                    'Bloquer la station',
-                    'Block workstation'
-                ))
+                ->label(
+
+                    $this->tr(
+
+                        'Bloquer la station',
+
+                        'Block workstation'
+
+                    )
+
+                )
 
                 ->icon('heroicon-o-computer-desktop')
+
                 ->color('danger')
+
                 ->requiresConfirmation()
 
                 ->schema([
+
                     Textarea::make('reason')
-                        ->label($this->tr(
-                            'Motif du blocage',
-                            'Reason for blocking'
-                        ))
+
+                        ->label(
+
+                            $this->tr(
+
+                                'Motif du blocage',
+
+                                'Reason for blocking'
+
+                            )
+
+                        )
+
                         ->required()
+
                         ->maxLength(255),
+
                 ])
 
-                ->visible(fn ($record) =>
-                    filled($record->machine_id)
-                    && !BlockedMachine::where(
-                        'license_id',
-                        $record->id
-                    )
-                        ->where('machine_id', $record->machine_id)
-                        ->whereNull('unlocked_at')
-                        ->exists()
+                ->visible(
+
+                    fn (License $record): bool =>
+
+                        $record->hasMachine()
+
+                        && !$record->isMachineBlocked()
+
                 )
 
-                ->action(function ($record, array $data) {
+                ->action(function (
+                    License $record,
+                    array $data
+                ): void {
 
                     $this->operate(
-                        $record,
-                        function ($license, $order) use ($data) {
 
-                            if (blank($license->machine_id)) {
+                        $record,
+
+                        function (
+                            License $license,
+                            Order $order
+                        ) use ($data): void {
+
+                            if (!$license->hasMachine()) {
+
                                 $this->reject(
+
                                     'Aucune station associée.',
+
                                     'No associated workstation.'
+
                                 );
                             }
 
-                            $alreadyBlocked = BlockedMachine::where(
-                                'license_id',
-                                $license->id
-                            )
-                                ->where(
-                                    'machine_id',
-                                    $license->machine_id
-                                )
-                                ->whereNull('unlocked_at')
-                                ->exists();
+                            if ($license->isMachineBlocked()) {
 
-                            if ($alreadyBlocked) {
                                 $this->reject(
+
                                     'Cette station est déjà bloquée.',
+
                                     'This workstation is already blocked.'
+
                                 );
                             }
 
                             BlockedMachine::create([
-                                'license_id' => $license->id,
-                                'machine_id' => $license->machine_id,
-                                'reason' => $data['reason'],
-                                'unlock_code' => 'UNLOCK-' .
-                                    Str::random(48),
-                                'blocked_at' => now(),
-                                'unlocked_at' => null,
+
+                                'license_id' =>
+                                    $license->getKey(),
+
+                                'machine_id' =>
+                                    $license->machine_id,
+
+                                'reason' =>
+                                    $data['reason'],
+
+                                'unlock_code' =>
+                                    'UNLOCK-' . Str::random(48),
+
+                                'blocked_at' =>
+                                    now(),
+
+                                'unlocked_at' =>
+                                    null,
+
                             ]);
                         }
-                    );
 
-                    $this->success(
-                        'Station bloquée.',
-                        'Workstation blocked.'
                     );
 
                     $record->refresh();
+
+                    $this->success(
+
+                        'Station bloquée.',
+
+                        'Workstation blocked.'
+
+                    );
+
                 }),
 
-            // ============================================
-            // DÉBLOCAGE INDIVIDUEL D'UNE STATION
-            // ============================================
+            // ====================================
+            // 06. DEBLOCAGE INDIVIDUEL
+            // ====================================
 
             Action::make('debloquerStation')
 
-                ->label($this->tr(
-                    'Débloquer une station',
-                    'Unblock workstation'
-                ))
+                ->label(
+
+                    $this->tr(
+
+                        'Débloquer une station',
+
+                        'Unblock workstation'
+
+                    )
+
+                )
 
                 ->icon('heroicon-o-lock-open')
+
                 ->color('success')
+
                 ->requiresConfirmation()
 
                 ->schema([
+
                     Select::make('blocked_machine_id')
 
-                        ->label($this->tr(
-                            'Station bloquée',
-                            'Blocked workstation'
-                        ))
+                        ->label(
 
-                        ->options(fn ($record) =>
-                            BlockedMachine::where(
-                                'license_id',
-                                $record->id
+                            $this->tr(
+
+                                'Station bloquée',
+
+                                'Blocked workstation'
+
                             )
-                                ->whereNull('unlocked_at')
-                                ->pluck('machine_id', 'id')
-                                ->all()
+
+                        )
+
+                        ->options(
+
+                            fn (License $record): array =>
+
+                                $record->activeBlockedMachines()
+
+                                    ->pluck(
+                                        'machine_id',
+                                        'id'
+                                    )
+
+                                    ->all()
+
                         )
 
                         ->required()
+
                         ->searchable(),
+
                 ])
 
-                ->visible(fn ($record) =>
-                    BlockedMachine::where(
-                        'license_id',
-                        $record->id
-                    )
-                        ->whereNull('unlocked_at')
-                        ->exists()
+                ->visible(
+
+                    fn (License $record): bool =>
+
+                        $record->activeBlockedMachines()
+
+                            ->exists()
+
                 )
 
-                ->action(function ($record, array $data) {
+                ->action(function (
+                    License $record,
+                    array $data
+                ): void {
 
                     $this->operate(
-                        $record,
-                        function ($license, $order) use ($data) {
 
-                            $blockedMachine = BlockedMachine::whereKey(
-                                $data['blocked_machine_id']
-                            )
-                                ->where('license_id', $license->id)
-                                ->whereNull('unlocked_at')
-                                ->lockForUpdate()
-                                ->first();
+                        $record,
+
+                        function (
+                            License $license,
+                            Order $order
+                        ) use ($data): void {
+
+                            $blockedMachine =
+                                $license->activeBlockedMachines()
+
+                                    ->whereKey(
+                                        $data['blocked_machine_id']
+                                    )
+
+                                    ->lockForUpdate()
+
+                                    ->first();
 
                             if (!$blockedMachine) {
+
                                 $this->reject(
+
                                     'Station bloquée introuvable.',
+
                                     'Blocked workstation not found.'
+
                                 );
                             }
 
-                            BlockedMachine::where(
-                                'license_id',
-                                $license->id
-                            )
+                            $license->activeBlockedMachines()
+
                                 ->where(
+
                                     'machine_id',
+
                                     $blockedMachine->machine_id
+
                                 )
-                                ->whereNull('unlocked_at')
+
                                 ->update([
-                                    'unlocked_at' => now(),
+
+                                    'unlocked_at' =>
+                                        now(),
+
                                 ]);
                         }
-                    );
 
-                    $this->success(
-                        'Station débloquée.',
-                        'Workstation unblocked.'
                     );
 
                     $record->refresh();
+
+                    $this->success(
+
+                        'Station débloquée.',
+
+                        'Workstation unblocked.'
+
+                    );
+
                 }),
 
         ];

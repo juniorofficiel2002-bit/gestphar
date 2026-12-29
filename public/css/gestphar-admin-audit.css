@@ -1,0 +1,137 @@
+/* =====================================================
+   GESTPHAR - JOURNAL ADMINISTRATIF
+   ===================================================== */
+
+[data-gestphar-audit="true"] {
+    --gp-audit-card: #ffffff;
+    --gp-audit-border: #e5e7eb;
+    --gp-audit-muted: #6b7280;
+}
+
+.dark[data-gestphar-audit="true"],
+.dark [data-gestphar-audit="true"] {
+    --gp-audit-card: #1f2937;
+    --gp-audit-border: #374151;
+    --gp-audit-muted: #9ca3af;
+}
+
+
+/* =====================================================
+   STATISTIQUES
+   ===================================================== */
+
+[data-gestphar-audit="true"] .fi-wi-stats-overview-stat {
+    min-width: 0;
+    border-radius: 16px;
+}
+
+[data-gestphar-audit="true"] .fi-wi-stats-overview-stat-value {
+    font-weight: 750;
+    letter-spacing: -0.5px;
+}
+
+[data-gestphar-audit="true"] .fi-wi-stats-overview-stat-label {
+    overflow-wrap: anywhere;
+}
+
+
+/* =====================================================
+   TABLEAU
+   ===================================================== */
+
+[data-gestphar-audit="true"] .fi-ta {
+    width: 100%;
+    min-width: 0;
+}
+
+[data-gestphar-audit="true"] .fi-ta-content {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-gestphar-audit="true"] .fi-ta-ctn {
+    min-width: 0;
+    border-radius: 16px;
+}
+
+[data-gestphar-audit="true"] .fi-ta-text {
+    line-height: 1.5;
+}
+
+
+/* =====================================================
+   CONSULTATION
+   ===================================================== */
+
+[data-gestphar-audit="true"] .fi-in-entry {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+[data-gestphar-audit="true"] .fi-section {
+    min-width: 0;
+    border-radius: 16px;
+}
+
+
+/* =====================================================
+   VERSION MOBILE
+   ===================================================== */
+
+@media (max-width: 767px) {
+
+    [data-gestphar-audit="true"] .fi-wi-stats-overview-stat {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    [data-gestphar-audit="true"] .fi-wi-stats-overview-stat-value {
+        font-size: 23px;
+    }
+
+    [data-gestphar-audit="true"] .fi-wi-stats-overview-stat-label {
+        font-size: 12px;
+    }
+
+    [data-gestphar-audit="true"] .fi-ta-content {
+        overflow-x: auto;
+    }
+
+    [data-gestphar-audit="true"] .fi-ta-table {
+        min-width: 620px;
+    }
+
+    [data-gestphar-audit="true"] .fi-modal-slide-over .fi-modal-window {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 100dvh;
+        border-radius: 0;
+    }
+
+    [data-gestphar-audit="true"] .fi-modal-footer {
+        padding-bottom:
+            calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    [data-gestphar-audit="true"] input,
+    [data-gestphar-audit="true"] select {
+        font-size: 16px;
+    }
+}
+
+
+/* =====================================================
+   ACCESSIBILITE
+   ===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    [data-gestphar-audit="true"] *,
+    [data-gestphar-audit="true"] *::before,
+    [data-gestphar-audit="true"] *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

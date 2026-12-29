@@ -8,13 +8,14 @@ use App\Filament\Resources\Licenses\Pages\ViewLicense;
 use App\Filament\Resources\Licenses\Schemas\LicenseForm;
 use App\Filament\Resources\Licenses\Schemas\LicenseInfolist;
 use App\Filament\Resources\Licenses\Tables\LicensesTable;
+use App\Filament\Support\AdminNavigation;
 use App\Models\License;
-use Illuminate\Database\Eloquent\Model;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class LicenseResource extends Resource
 {
@@ -23,7 +24,21 @@ class LicenseResource extends Resource
     protected static string|BackedEnum|null $navigationIcon =
         Heroicon::OutlinedKey;
 
-    protected static ?string $recordTitleAttribute = 'license_key';
+    protected static ?string $recordTitleAttribute =
+        'license_key';
+
+    protected static ?int $navigationSort = 20;
+
+    // ============================================
+    // NAVIGATION
+    // ============================================
+
+    public static function getNavigationGroup(): ?string
+    {
+        return AdminNavigation::label(
+            AdminNavigation::COMMERCE
+        );
+    }
 
     public static function getNavigationLabel(): string
     {
@@ -43,6 +58,10 @@ class LicenseResource extends Resource
     {
         return static::getNavigationLabel();
     }
+
+    // ============================================
+    // AUTORISATIONS
+    // ============================================
 
     private static function isAdmin(): bool
     {
@@ -80,15 +99,27 @@ class LicenseResource extends Resource
         return false;
     }
 
+    // ============================================
+    // FORMULAIRE
+    // ============================================
+
     public static function form(Schema $schema): Schema
     {
         return LicenseForm::configure($schema);
     }
 
+    // ============================================
+    // CONSULTATION
+    // ============================================
+
     public static function infolist(Schema $schema): Schema
     {
         return LicenseInfolist::configure($schema);
     }
+
+    // ============================================
+    // TABLEAU
+    // ============================================
 
     public static function table(Table $table): Table
     {
@@ -100,12 +131,20 @@ class LicenseResource extends Resource
         return [];
     }
 
+    // ============================================
+    // ROUTES
+    // ============================================
+
     public static function getPages(): array
     {
         return [
+
             'index' => ListLicenses::route('/'),
+
             'view' => ViewLicense::route('/{record}'),
+
             'edit' => EditLicense::route('/{record}/edit'),
+
         ];
     }
 }

@@ -1,309 +1,595 @@
 <x-filament-panels::page>
 
-    <div class="space-y-6">
+    @php
+        $fr = app()->getLocale() !== 'en';
+    @endphp
 
-        {{-- =========================================
-             EN-TÊTE PRINCIPAL
-        ========================================== --}}
+    {{-- ============================================
+         01. FEUILLE DE STYLE
+         ============================================ --}}
 
-        <div class="relative overflow-hidden rounded-2xl
-                    bg-gradient-to-br from-emerald-700
-                    via-emerald-600 to-teal-700
-                    p-6 sm:p-8 shadow-lg">
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/gestphar-admin-settings.css') }}?v=4"
+    >
 
-            <div class="absolute -right-10 -top-10
-                        h-48 w-48 rounded-full
-                        bg-white/10 blur-2xl">
+    {{-- ============================================
+         02. INTERFACE ET LOGIQUE ALPINE
+         ============================================ --}}
+
+    <div
+        class="gp-settings"
+
+        x-data="{
+
+            opened: false,
+
+            dirty() {
+
+                const data = $wire.data || {};
+
+                const initial = $wire.initialData || {};
+
+                const norm = v =>
+                    v == null
+                        ? ''
+                        : typeof v === 'boolean'
+                            ? (v ? '1' : '0')
+                            : String(v);
+
+                return Object.keys(data).some(
+                    k => norm(data[k]) !== norm(initial[k])
+                );
+            },
+
+            confirmLeave() {
+
+                return !this.dirty() || window.confirm(
+                    @js($fr
+                        ? 'Abandonner les modifications non enregistrées ?'
+                        : 'Discard unsaved changes?')
+                );
+            },
+
+            async choose(key) {
+
+                if (key !== $wire.activeSection) {
+
+                    if (!this.confirmLeave()) {
+                        return;
+                    }
+
+                    await $wire.selectSection(key);
+                }
+
+                this.opened = true;
+            },
+
+            async back() {
+
+                if (!this.confirmLeave()) {
+                    return;
+                }
+
+                if (this.dirty()) {
+
+                    await $wire.selectSection(
+                        $wire.activeSection
+                    );
+                }
+
+                this.opened = false;
+            }
+        }"
+
+        x-on:beforeunload.window="
+            if (dirty()) {
+                $event.preventDefault();
+                $event.returnValue = '';
+            }
+        "
+    >
+
+        {{-- ============================================
+             03. STYLES COMPLEMENTAIRES
+             ============================================ --}}
+
+        <style>
+
+            .gp-settings-content .fi-sc-tabs {
+                display: block !important;
+                width: 100%;
+                min-width: 0;
+            }
+
+            .gp-settings-content .fi-sc-tabs > .fi-tabs {
+                display: none !important;
+            }
+
+            .gp-settings-content .fi-sc-tabs-tab {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .gp-settings .gp-settings-nav-item:disabled {
+                opacity: 0.5;
+                cursor: wait;
+            }
+
+            .gp-settings [x-cloak] {
+                display: none !important;
+            }
+
+            @media (max-width: 767px) {
+
+                .gp-settings .gp-mobile-hidden {
+                    display: none !important;
+                }
+
+            }
+
+        </style>
+
+        {{-- ============================================
+             04. EN-TETE
+             ============================================ --}}
+
+        <div class="gp-settings-header">
+
+            <div>
+
+                <h2 class="gp-settings-title">
+
+                    {{ $fr
+                        ? 'Réglages'
+                        : 'Settings' }}
+
+                </h2>
+
+                <p class="gp-settings-description">
+
+                    {{ $fr
+                        ? 'Centre de configuration de GESTPHAR'
+                        : 'GESTPHAR configuration center' }}
+
+                </p>
+
             </div>
 
-            <div class="relative z-10">
+            <span class="gp-settings-language">
 
-                <div class="flex flex-col gap-5
-                            sm:flex-row sm:items-center
-                            sm:justify-between">
+                {{ $this->editingLocale === 'en'
+                    ? 'English'
+                    : 'Français' }}
+
+            </span>
+
+        </div>
+
+        {{-- ============================================
+             05. ORGANISATION RESPONSIVE
+             ============================================ --}}
+
+        <div class="gp-settings-layout">
+
+            {{-- ========================================
+                 06. NAVIGATION LATERALE
+                 ======================================== --}}
+
+            <nav
+
+                class="gp-settings-sidebar"
+
+                :class="{
+                    'gp-mobile-hidden': opened
+                }"
+
+                aria-label="{{ $fr
+                    ? 'Sections des paramètres'
+                    : 'Settings sections' }}"
+
+            >
+
+                {{-- ====================================
+                     IDENTITE GESTPHAR
+                     ==================================== --}}
+
+                <div class="gp-settings-brand">
+
+                    <div class="gp-settings-brand-logo">
+
+                        <img
+                            src="{{ asset('images/logo.png') }}"
+                            alt="GESTPHAR"
+                        >
+
+                    </div>
 
                     <div>
 
-                        <div class="mb-3 flex items-center gap-2">
+                        <div class="gp-settings-brand-name">
 
-                            <span class="rounded-full
-                                         bg-white/20 px-3 py-1
-                                         text-xs font-semibold
-                                         text-white">
-
-                                GESTPHAR ADMINISTRATION
-
-                            </span>
-
-                            <span class="rounded-full
-                                         bg-emerald-400/20
-                                         px-3 py-1 text-xs
-                                         text-white">
-
-                                Configuration
-
-                            </span>
+                            GESTPHAR
 
                         </div>
 
-                        <h2 class="text-2xl sm:text-3xl
-                                   font-bold text-white">
-
-                            Centre de configuration
-
-                        </h2>
-
-                        <p class="mt-2 max-w-xl
-                                  text-sm leading-6
-                                  text-emerald-50">
-
-                            Gérez l'identité, les fonctionnalités,
-                            les tarifs, la sécurité et les services
-                            de votre plateforme GESTPHAR.
-
-                        </p>
-
-                    </div>
-
-                    <div class="flex h-16 w-16
-                                shrink-0 items-center
-                                justify-center rounded-2xl
-                                bg-white/15
-                                backdrop-blur-sm">
-
-                        <x-filament::icon
-                            icon="heroicon-o-cog-6-tooth"
-                            class="h-9 w-9 text-white"
-                        />
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        {{-- =========================================
-             INDICATIONS DE CONFIGURATION
-        ========================================== --}}
-
-        <div class="grid grid-cols-1 gap-4
-                    sm:grid-cols-2 lg:grid-cols-3">
-
-            <div class="rounded-xl border
-                        border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-900 p-5">
-
-                <div class="flex items-center gap-3">
-
-                    <div class="flex h-11 w-11
-                                items-center justify-center
-                                rounded-xl bg-emerald-100
-                                dark:bg-emerald-500/10">
-
-                        <x-filament::icon
-                            icon="heroicon-o-adjustments-horizontal"
-                            class="h-6 w-6 text-emerald-600"
-                        />
-
-                    </div>
-
-                    <div>
-
-                        <p class="text-sm font-semibold
-                                  text-gray-950 dark:text-white">
-
-                            Configuration
-
-                        </p>
-
-                        <p class="text-xs text-gray-500">
-
-                            Paramètres généraux
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="rounded-xl border
-                        border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-900 p-5">
-
-                <div class="flex items-center gap-3">
-
-                    <div class="flex h-11 w-11
-                                items-center justify-center
-                                rounded-xl bg-blue-100
-                                dark:bg-blue-500/10">
-
-                        <x-filament::icon
-                            icon="heroicon-o-language"
-                            class="h-6 w-6 text-blue-600"
-                        />
-
-                    </div>
-
-                    <div>
-
-                        <p class="text-sm font-semibold
-                                  text-gray-950 dark:text-white">
-
-                            Multilingue
-
-                        </p>
-
-                        <p class="text-xs text-gray-500">
-
-                            Français et anglais
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <div class="rounded-xl border
-                        border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-900 p-5">
-
-                <div class="flex items-center gap-3">
-
-                    <div class="flex h-11 w-11
-                                items-center justify-center
-                                rounded-xl bg-amber-100
-                                dark:bg-amber-500/10">
-
-                        <x-filament::icon
-                            icon="heroicon-o-shield-check"
-                            class="h-6 w-6 text-amber-600"
-                        />
-
-                    </div>
-
-                    <div>
-
-                        <p class="text-sm font-semibold
-                                  text-gray-950 dark:text-white">
-
-                            Administration sécurisée
-
-                        </p>
-
-                        <p class="text-xs text-gray-500">
-
-                            Accès réservé aux administrateurs
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        {{-- =========================================
-             FORMULAIRE DES PARAMÈTRES
-        ========================================== --}}
-
-        <form wire:submit="save" class="space-y-6">
-
-            <div class="rounded-2xl border
-                        border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-900
-                        p-4 sm:p-6 shadow-sm">
-
-                {{ $this->form }}
-
-            </div>
-
-
-            {{-- =====================================
-                 BARRE D'ENREGISTREMENT
-            ====================================== --}}
-
-            <div class="sticky bottom-3 z-20
-                        rounded-2xl border
-                        border-gray-200 dark:border-gray-700
-                        bg-white/95 dark:bg-gray-900/95
-                        backdrop-blur-lg
-                        p-4 sm:px-6 shadow-lg">
-
-                <div class="flex flex-col gap-4
-                            sm:flex-row sm:items-center
-                            sm:justify-between">
-
-                    <div class="flex items-start gap-3">
-
-                        <x-filament::icon
-                            icon="heroicon-o-information-circle"
-                            class="h-6 w-6 shrink-0
-                                   text-emerald-600"
-                        />
-
-                        <div>
-
-                            <p class="text-sm font-semibold
-                                      text-gray-950 dark:text-white">
-
-                                Modifications des paramètres
-
-                            </p>
-
-                            <p class="text-xs text-gray-500
-                                      dark:text-gray-400">
-
-                                Pensez à enregistrer vos modifications
-                                avant de quitter cette page.
-
-                            </p>
+                        <div class="gp-settings-brand-description">
+
+                            {{ $fr
+                                ? 'Administration et configuration'
+                                : 'Administration and configuration' }}
 
                         </div>
 
                     </div>
 
+                </div>
 
-                    <x-filament::button
-                        type="submit"
-                        color="primary"
-                        icon="heroicon-o-check-circle"
-                        size="lg"
-                        wire:loading.attr="disabled"
-                        wire:target="save"
-                        class="w-full sm:w-auto"
+                {{-- ====================================
+                     GROUPES DE PARAMETRES
+                     ==================================== --}}
+
+                @foreach (
+                    array_chunk(
+                        $this->sections(),
+                        4,
+                        true
+                    ) as $group
+                )
+
+                    <div class="gp-settings-group">
+
+                        <div class="gp-settings-group-card">
+
+                            @foreach (
+                                $group as $key => [
+                                    $label,
+                                    $icon,
+                                    $color
+                                ]
+                            )
+
+                                <button
+
+                                    type="button"
+
+                                    class="gp-settings-nav-item
+                                        {{ $activeSection === $key
+                                            ? 'is-active'
+                                            : '' }}"
+
+                                    x-on:click="choose(@js($key))"
+
+                                    wire:loading.attr="disabled"
+
+                                    @if ($activeSection === $key)
+
+                                        aria-current="true"
+
+                                    @endif
+
+                                >
+
+                                    {{-- ICONE COLOREE --}}
+
+                                    <span
+                                        class="gp-settings-icon
+                                            gp-icon-{{ $color }}"
+                                    >
+
+                                        <x-filament::icon
+                                            :icon="$icon"
+                                        />
+
+                                    </span>
+
+                                    {{-- LIBELLE --}}
+
+                                    <span class="gp-settings-nav-label">
+
+                                        {{ $label }}
+
+                                    </span>
+
+                                    {{-- CHEVRON --}}
+
+                                    <x-filament::icon
+
+                                        icon="heroicon-o-chevron-right"
+
+                                        class="gp-settings-chevron"
+
+                                    />
+
+                                </button>
+
+                            @endforeach
+
+                        </div>
+
+                    </div>
+
+                @endforeach
+
+            </nav>
+
+            {{-- ========================================
+                 07. CONTENU DE LA SECTION ACTIVE
+                 ======================================== --}}
+
+            <div
+
+                class="gp-settings-content"
+
+                :class="{
+                    'gp-mobile-hidden': !opened
+                }"
+
+            >
+
+                {{-- ====================================
+                     BOUTON RETOUR MOBILE
+                     ==================================== --}}
+
+                <button
+
+                    type="button"
+
+                    class="gp-settings-back"
+
+                    x-on:click="back()"
+
+                    wire:loading.attr="disabled"
+
+                >
+
+                    <x-filament::icon
+                        icon="heroicon-o-chevron-left"
+                    />
+
+                    {{ $fr
+                        ? 'Réglages'
+                        : 'Settings' }}
+
+                </button>
+
+                {{-- ====================================
+                     TITRE DE LA SECTION ACTIVE
+                     ==================================== --}}
+
+                <h2
+
+                    class="gp-settings-title"
+
+                    style="margin-bottom: 16px"
+
+                >
+
+                    {{ $this->sections()[$activeSection][0] }}
+
+                </h2>
+
+                {{-- ====================================
+                     08. FORMULAIRE PRINCIPAL
+                     ==================================== --}}
+
+                <form
+
+                    wire:submit="save"
+
+                    class="gp-settings-form"
+
+                    novalidate
+
+                >
+
+                    {{-- ================================
+                         SCHEMA NATIF FILAMENT
+                         ================================ --}}
+
+                    <div
+
+                        wire:key="settings-section-{{ $activeSection }}"
+
                     >
 
-                        <span wire:loading.remove wire:target="save">
+                        {{ $this->form }}
 
-                            Enregistrer les modifications
+                    </div>
+
+                    {{-- ================================
+                         09. RESUME DES MODIFICATIONS
+                         ================================ --}}
+
+                    @if ($saveSummary)
+
+                        <div
+
+                            class="gp-settings-summary"
+
+                            role="status"
+
+                            aria-live="polite"
+
+                        >
+
+                            {{-- TITRE DU RESUME --}}
+
+                            <h3 class="gp-settings-summary-title">
+
+                                {{ $fr
+                                    ? 'Modifications enregistrées'
+                                    : 'Saved changes' }}
+
+                            </h3>
+
+                            <p class="gp-settings-summary-description">
+
+                                {{ $fr
+                                    ? 'Les paramètres suivants ont été mis à jour.'
+                                    : 'The following settings have been updated.' }}
+
+                            </p>
+
+                            {{-- LISTE DES MODIFICATIONS --}}
+
+                            @foreach (
+                                $saveSummary as $key => $values
+                            )
+
+                                <div class="gp-settings-summary-row">
+
+                                    {{-- NOM DU PARAMETRE --}}
+
+                                    <div class="gp-settings-summary-label">
+
+                                        {{ str_replace(
+                                            '_',
+                                            ' ',
+                                            $key
+                                        ) }}
+
+                                    </div>
+
+                                    {{-- ANCIENNES ET NOUVELLES VALEURS --}}
+
+                                    <div class="gp-settings-summary-values">
+
+                                        @foreach (
+                                            ['old', 'new'] as $side
+                                        )
+
+                                            <div
+                                                class="gp-settings-summary-{{ $side }}"
+                                            >
+
+                                                {{ $side === 'old'
+
+                                                    ? ($fr
+                                                        ? 'Avant'
+                                                        : 'Before')
+
+                                                    : ($fr
+                                                        ? 'Après'
+                                                        : 'After')
+                                                }}
+
+                                                :
+
+                                                {{ is_bool($values[$side])
+
+                                                    ? ($values[$side]
+
+                                                        ? ($fr
+                                                            ? 'Oui'
+                                                            : 'Yes')
+
+                                                        : ($fr
+                                                            ? 'Non'
+                                                            : 'No'))
+
+                                                    : ($values[$side] ?? '—')
+                                                }}
+
+                                            </div>
+
+                                        @endforeach
+
+                                    </div>
+
+                                </div>
+
+                            @endforeach
+
+                        </div>
+
+                    @endif
+
+                    {{-- ================================
+                         10. BARRE D'ENREGISTREMENT
+                         ================================ --}}
+
+                    <div class="gp-settings-save-bar">
+
+                        {{-- ETAT DES MODIFICATIONS --}}
+
+                        <span
+
+                            class="gp-settings-unsaved"
+
+                            x-show="dirty()"
+
+                            x-cloak
+
+                        >
+
+                            {{ $fr
+                                ? 'Modifications non enregistrées'
+                                : 'Unsaved changes' }}
 
                         </span>
 
-                        <span wire:loading wire:target="save">
+                        {{-- BOUTON ENREGISTRER --}}
 
-                            Enregistrement en cours...
+                        <x-filament::button
 
-                        </span>
+                            type="submit"
 
-                    </x-filament::button>
+                            color="success"
 
-                </div>
+                            icon="heroicon-o-check"
+
+                            x-bind:disabled="!dirty()"
+
+                            wire:loading.attr="disabled"
+
+                            wire:target="save,selectSection"
+
+                        >
+
+                            {{-- ETAT NORMAL --}}
+
+                            <span
+
+                                wire:loading.remove
+
+                                wire:target="save"
+
+                            >
+
+                                {{ $fr
+                                    ? 'Enregistrer'
+                                    : 'Save changes' }}
+
+                            </span>
+
+                            {{-- ENREGISTREMENT EN COURS --}}
+
+                            <span
+
+                                wire:loading
+
+                                wire:target="save"
+
+                                role="status"
+
+                            >
+
+                                {{ $fr
+                                    ? 'Enregistrement...'
+                                    : 'Saving...' }}
+
+                            </span>
+
+                        </x-filament::button>
+
+                    </div>
+
+                </form>
 
             </div>
 
-        </form>
+        </div>
 
     </div>
 

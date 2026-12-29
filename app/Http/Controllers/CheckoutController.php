@@ -9,7 +9,7 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use App\Services\PaymentSubmissionService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -21,8 +21,11 @@ class CheckoutController extends Controller
     // PAGE DE FINALISATION DE L'ACHAT
     // ============================================
 
-    public function index()
+    public function index(Request $request)
     {
+        $planKey = $request->query('plan', 'year');
+        abort_unless(is_string($planKey), 422);
+        $plan = \App\Services\LicensePricing::get($planKey);
         $user = auth()->user();
 
         $features = Setting::localizedList(
@@ -45,15 +48,10 @@ class CheckoutController extends Controller
                 'GESTPHAR'
             ),
 
-            'priceCdf' => Setting::get(
-                'price_cdf',
-                '500000'
-            ),
+            'priceCdf' => $plan['CDF'],
+            'planKey' => $planKey,
 
-            'priceUsd' => Setting::get(
-                'price_usd',
-                '180'
-            ),
+            'priceUsd' => $plan['USD'],
 
             'defaultCurrency' => $this->defaultCurrency(),
 
@@ -245,11 +243,10 @@ class CheckoutController extends Controller
         // VÉRIFICATION DU PRIX CÔTÉ SERVEUR
         // ========================================
 
-        $configuredPrice = $currency === 'USD'
-
-            ? Setting::get('price_usd', '180')
-
-            : Setting::get('price_cdf', '500000');
+        $planKey = $request->input('plan', 'year');
+        abort_unless(is_string($planKey), 422);
+        $plan = \App\Services\LicensePricing::get($planKey);
+        $configuredPrice = $plan[$currency];
 
         if (
             !is_numeric($configuredPrice)
@@ -361,6 +358,22 @@ class CheckoutController extends Controller
         // ========================================
         // PROTECTION CONTRE LES PAIEMENTS SIMULTANÉS
         // ========================================
+
+        $submission = app(PaymentSubmissionService::class);
+
+        if (
+            ($submission->configurationStatus()['submission_available'] ?? false)
+                !== true
+        ) {
+            Log::warning('Payment submission unavailable', ['environment' => app()->environment(), 'mode' => $mode]);
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'payment' => $isFrench
+                        ? 'Le service de paiement est temporairement indisponible.'
+                        : 'The payment service is temporarily unavailable.',
+                ]);
+        }
 
         $lockKey = 'gestphar-payment:' . hash(
             'sha256',
@@ -475,6 +488,8 @@ class CheckoutController extends Controller
                     $phoneNumber,
                     $currency,
                     $originalAmount,
+                    $planKey,
+                    $plan,
                     $promotionCode,
                     $isFrench
 
@@ -753,6 +768,8 @@ class CheckoutController extends Controller
                         'currency' => $currency,
 
                         'amount' => $finalAmount,
+                        'license_plan' => $planKey,
+                        'license_days' => $plan['days'],
 
                         'original_amount' => $originalAmount,
 
@@ -830,136 +847,45 @@ class CheckoutController extends Controller
             // DEMANDE DE PAIEMENT SIMPLYPAYE
             // ====================================
 
-            $endpoint = $mode === 'production'
-
-                ? '/api/simply-production'
-
-                : '/api/simply-sandbox';
-
             try {
 
-                $response = Http::connectTimeout(10)
+                $attempt = $submission->submit($order);
 
-                    ->timeout(30)
+                if (
+                    $attempt->status ===
+                        \App\Models\PaymentAttempt::STATUS_SUBMITTED
+                ) {
 
-                    ->withOptions([
-                        'allow_redirects' => false,
-                    ])
+                    return redirect()
 
-                    ->withHeaders([
-
-                        'X-API-Key' => $apiKey,
-
-                        'Content-Type' => 'application/json',
-
-                        'Accept' => 'application/json',
-
-                    ])
-
-                    ->post($baseUrl . $endpoint, [
-
-                        'merchantCode' => $merchantCode,
-
-                        'phone' => $order->phone,
-
-                        'amount' => (string) (int) $order->amount,
-
-                        'currency' => $order->currency,
-
-                        'reference' => $order->reference,
-
-                        'callback_url' => $callbackUrl,
-
-                    ]);
-
-                // ================================
-                // RÉPONSE HTTP INCERTAINE
-                // ================================
-
-                if (!$response->successful()) {
-
-                    Log::warning(
-
-                        'SimplyPaye response requires verification',
-
-                        [
+                        ->route('checkout.success', [
 
                             'reference' => $order->reference,
 
-                            'http_status' => $response->status(),
+                        ])
 
-                        ]
+                        ->with(
 
-                    );
+                            'info',
 
-                    return $this->pendingResponse(
+                            $isFrench
 
-                        $order,
+                                ? 'Votre demande de paiement a été transmise. Vérifiez votre téléphone.'
 
-                        $isFrench
+                                : 'Your payment request has been submitted. Check your phone.'
 
-                    );
+                        );
                 }
 
-                // ================================
-                // RÉFÉRENCE SIMPLYPAYE
-                // ================================
+                return $this->pendingResponse(
 
-                $data = $response->json();
+                    $order,
 
-                $orderNumber = is_array($data)
+                    $isFrench
 
-                    ? ($data['orderNumber'] ?? null)
-
-                    : null;
-
-                if (
-                    (is_string($orderNumber) || is_int($orderNumber))
-
-                    && filled((string) $orderNumber)
-
-                    && strlen((string) $orderNumber) <= 255
-                ) {
-
-                    $order->update([
-
-                        'simplypaye_order_number' =>
-                            (string) $orderNumber,
-
-                    ]);
-                }
-
-                // ================================
-                // ATTENTE DE CONFIRMATION
-                // ================================
-
-                return redirect()
-
-                    ->route('checkout.success', [
-
-                        'reference' => $order->reference,
-
-                    ])
-
-                    ->with(
-
-                        'info',
-
-                        $isFrench
-
-                            ? 'Votre demande de paiement a été transmise. Vérifiez votre téléphone.'
-
-                            : 'Your payment request has been submitted. Check your phone.'
-
-                    );
+                );
 
             } catch (\Throwable $e) {
-
-                // Ne pas annuler automatiquement
-                // une transaction au résultat incertain.
-                //
-                // Ne pas libérer automatiquement
-                // la réservation promotionnelle.
 
                 Log::warning(
 

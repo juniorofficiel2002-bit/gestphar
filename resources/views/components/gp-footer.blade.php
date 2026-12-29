@@ -1,0 +1,18 @@
+@php
+$fr=app()->getLocale()!=='en';
+$read=fn($key,$default='') => (string) \App\Models\Setting::get('footer_'.$key,$default);
+$name=\App\Models\Setting::get('site_name','GESTPHAR') ?: 'GESTPHAR';
+$logo=\App\Models\Setting::portalImage('site_logo_url');
+$https=fn($url)=>filter_var($url,FILTER_VALIDATE_URL) && parse_url($url,PHP_URL_SCHEME)==='https';
+$legal=['terms'=>['Conditions d’utilisation','Terms of use'],'sales'=>['Conditions de vente','Terms of sale'],'privacy'=>['Confidentialité','Privacy policy'],'refund'=>['Remboursement','Refund policy'],'legal'=>['Mentions légales','Legal notice']];
+@endphp
+<footer class="mt-auto border-t border-slate-200 dark:border-gray-700 bg-white/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-300">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6 gp-wide-shell">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 text-sm gp-break-content">
+<div><a href="{{ route('home') }}" class="flex items-center gap-2 font-bold text-primary gp-flex-safe"><img class="h-9 w-auto" src="{{ $logo }}" alt="{{ $name }}">{{ $name }}</a><p class="mt-2">{{ $read('description_'.($fr?'fr':'en')) ?: ($fr ? 'GESTPHAR est une solution de gestion pharmaceutique conçue pour simplifier vos opérations quotidiennes et faciliter le suivi de vos activités.' : 'GESTPHAR supports daily pharmacy management and activity tracking.') }}</p></div>
+<div class="space-y-2"><h2 class="font-semibold"><span aria-hidden="true">&#8962;</span> Navigation</h2><a class="block hover:underline" href="{{ route('home') }}">{{ $fr?'Accueil':'Home' }}</a><a class="block hover:underline" href="{{ route('product.show') }}">{{ $fr?'Le logiciel':'Software' }}</a>@auth('web')<a class="block hover:underline" href="{{ route('support.index') }}">{{ $fr?'Assistance':'Support' }}</a>@endauth</div>
+<div class="space-y-2"><h2 class="font-semibold flex items-center gap-2"><span aria-hidden="true">&#9993;</span> Contact</h2>@if(filter_var(\App\Models\Setting::get('support_email',''),FILTER_VALIDATE_EMAIL))<a class="block break-all" href="mailto:{{ \App\Models\Setting::get('support_email','') }}">{{ \App\Models\Setting::get('support_email','') }}</a>@endif @if(\App\Models\Setting::get('support_phone',''))<p><span aria-hidden="true">&#9742;</span> {{ \App\Models\Setting::get('support_phone','') }}</p>@endif @if($read('address'))<p><span aria-hidden="true">&#9906;</span> {{ $read('address') }}</p>@endif @foreach(['whatsapp'=>'WhatsApp','facebook'=>'Facebook','instagram'=>'Instagram','linkedin'=>'LinkedIn'] as $key=>$label) @if($https($read($key)))<a class="inline-block mr-3 hover:underline" href="{{ $read($key) }}" rel="noopener noreferrer">{{ $label }}</a>@endif @endforeach</div>
+</div>
+<section aria-label="{{ $fr ? 'Informations légales' : 'Legal information' }}"><h2 class="font-semibold mb-2">{{ $fr ? 'Informations légales' : 'Legal information' }}</h2>@foreach($legal as $key=>$labels) @php($text=$read($key.'_'.($fr?'fr':'en'))) @if(trim($text)!=='')<details class="border-t border-slate-200 dark:border-gray-700 pt-2 text-sm"><summary class="cursor-pointer font-medium"><span aria-hidden="true">&#167;</span> {{ $labels[$fr?0:1] }}</summary><div class="whitespace-pre-wrap break-words py-3">{{ $text }}</div></details>@endif @endforeach</section>
+<div class="border-t border-slate-200 dark:border-gray-700 pt-3 text-xs flex flex-wrap justify-between gap-2 gp-flex-safe"><span>© {{ date('Y') }} {{ $name }} — {{ $fr?'Tous droits réservés.':'All rights reserved.' }}</span><span><a href="{{ route('locale.switch','fr') }}" lang="fr">FR</a> · <a href="{{ route('locale.switch','en') }}" lang="en">EN</a></span></div>
+</div></footer>

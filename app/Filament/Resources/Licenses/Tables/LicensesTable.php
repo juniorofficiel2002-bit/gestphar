@@ -73,6 +73,9 @@ class LicensesTable
                         default => 'gray',
                     }),
 
+                TextColumn::make('expires_at')->label(self::tr('Expiration', 'Expiry'))->dateTime()->placeholder('—'),
+                TextColumn::make('validity')->label(self::tr('Validité', 'Validity'))->state(fn (License $record) => $record->isExpired() ? self::tr('Expirée', 'Expired') : ($record->isActive() ? self::tr('Active', 'Active') : self::tr('Indisponible', 'Unavailable')))->badge()->color(fn (License $record) => $record->isActive() ? 'success' : 'danger'),
+
                 TextColumn::make('station_status')
                     ->label(self::tr(
                         'État de la station',

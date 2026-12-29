@@ -17,7 +17,12 @@
     $blockedOrders = $orders->where('status', 'blocked')->count();
 
     $availableLicenses = $orders->filter(
-        fn ($order) => $order->isPaid() && $order->license
+        fn ($order) => $order->isPaid() && $order->license && $order->license->isActive() && !$order->license->isMachineBlocked()
+    )->count();
+
+    $blockedLicenses = $orders->filter(
+        fn ($order) => $order->license && ($order->status === 'blocked'
+            || ($order->isPaid() && $order->license->isMachineBlocked()))
     )->count();
 
     // ============================================
@@ -129,6 +134,13 @@
             'background' => 'bg-blue-100 dark:bg-blue-900/30',
             'icon' => 'M15 3a6 6 0 1 1-4 10L4 20H2v-4l7-7a6 6 0 0 1 6-6Z',
         ],
+        [
+            'label' => $tr('Licences ou stations bloquées', 'Blocked licenses or workstations'),
+            'value' => $blockedLicenses,
+            'color' => 'text-red-600 dark:text-red-400',
+            'background' => 'bg-red-100 dark:bg-red-900/30',
+            'icon' => 'M12 8v4m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+        ],
     ];
 
     // ============================================
@@ -229,7 +241,7 @@
 @endphp
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8
-            py-8 sm:py-12 lg:py-16">
+            py-8 sm:py-12 lg:py-16 gp-wide-shell">
 
     {{-- ============================================
          EN-TÊTE UTILISATEUR
@@ -244,15 +256,15 @@
 
         <div class="relative p-6 sm:p-8 lg:p-10
                     flex flex-col sm:flex-row
-                    sm:items-center justify-between gap-6">
+                    sm:items-center justify-between gap-6 gp-flex-safe">
 
-            <div class="flex items-center gap-4 sm:gap-6">
+            <div class="flex items-center gap-4 sm:gap-6 gp-flex-safe">
 
                 <div class="w-16 h-16 sm:w-24 sm:h-24
                             shrink-0 bg-primary text-white
                             rounded-3xl overflow-hidden
                             flex items-center justify-center
-                            text-3xl font-bold ring-4 ring-primary/10">
+                            text-3xl font-bold ring-4 ring-primary/10 gp-flex-safe">
 
                     @if($avatarUrl)
 
@@ -390,13 +402,13 @@
                         p-5 sm:p-6">
 
             <div class="flex flex-col sm:flex-row
-                        sm:items-center justify-between gap-5">
+                        sm:items-center justify-between gap-5 gp-flex-safe">
 
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 gp-flex-safe">
 
                     <div class="relative w-12 h-12 shrink-0
                                 bg-primary text-white rounded-xl
-                                flex items-center justify-center">
+                                flex items-center justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6"
                              fill="none"
@@ -414,7 +426,7 @@
                                      rounded-full bg-red-500
                                      text-white text-xs font-bold
                                      min-w-[22px] h-[22px]
-                                     flex items-center justify-center px-1">
+                                     flex items-center justify-center px-1 gp-flex-safe">
 
                             {{ $unreadSupport > 99
                                 ? '99+'
@@ -465,67 +477,12 @@
     @endif
 
     {{-- ============================================
-         STATISTIQUES
-    ============================================= --}}
-
-    <section class="grid grid-cols-2 lg:grid-cols-4
-                    gap-3 sm:gap-5 mb-8">
-
-        @foreach($statistics as $statistic)
-
-            <div class="bg-white dark:bg-gray-800
-                        rounded-2xl border border-gray-100
-                        dark:border-gray-700 p-4 sm:p-6
-                        shadow-sm hover:shadow-md transition">
-
-                <div class="w-11 h-11 sm:w-12 sm:h-12
-                            rounded-xl flex items-center
-                            justify-center mb-4
-                            {{ $statistic['background'] }}
-                            {{ $statistic['color'] }}">
-
-                    <svg class="w-6 h-6"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="1.7"
-                         aria-hidden="true">
-
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="{{ $statistic['icon'] }}"/>
-
-                    </svg>
-
-                </div>
-
-                <p class="text-xs sm:text-sm font-medium
-                          text-gray-500 dark:text-gray-400">
-
-                    {{ $statistic['label'] }}
-
-                </p>
-
-                <p class="text-3xl sm:text-4xl font-extrabold
-                          mt-2 {{ $statistic['color'] }}">
-
-                    {{ $statistic['value'] }}
-
-                </p>
-
-            </div>
-
-        @endforeach
-
-    </section>
-
-    {{-- ============================================
          ALERTES COMMANDES
     ============================================= --}}
 
     @if($failedOrders > 0 || $blockedOrders > 0)
 
-        <div class="mb-8 grid sm:grid-cols-2 gap-4">
+        <div class="mb-8 grid sm:grid-cols-2 gap-4 gp-break-content">
 
             @if($failedOrders > 0)
 
@@ -606,6 +563,690 @@
     @endif
 
     {{-- ============================================
+         MES COMMANDES ET LICENCES
+    ============================================= --}}
+
+    <section id="gp-orders" class="{{ $cardClass }} overflow-hidden mb-8">
+
+        <header class="p-6 sm:p-8
+                       border-b border-gray-100
+                       dark:border-gray-700">
+
+            <div class="flex flex-col sm:flex-row
+                        sm:items-center justify-between gap-4 gp-flex-safe">
+
+                <div>
+
+                    <h2 class="text-2xl font-extrabold
+                               text-dark dark:text-white">
+
+                        {{ $tr(
+                            'Mes commandes et licences',
+                            'My orders and licenses'
+                        ) }}
+
+                    </h2>
+
+                    <p class="{{ $mutedClass }} mt-2">
+
+                        {{ $tr(
+                            'Consultez vos achats et téléchargez GESTPHAR.',
+                            'View your purchases and download GESTPHAR.'
+                        ) }}
+
+                    </p>
+
+                </div>
+
+                <span class="bg-primary/10 text-primary
+                             px-4 py-2 rounded-xl
+                             text-sm font-bold">
+
+                    {{ $totalOrders }}
+
+                    {{ $tr('Commande(s)', 'Order(s)') }}
+
+                </span>
+
+            </div>
+
+        </header>
+
+        @forelse($orders as $order)
+
+            @php
+                $statusLabel = match ($order->status) {
+                    'paid' => $tr('Payée', 'Paid'),
+                    'pending' => $tr('En attente', 'Pending'),
+                    'failed' => $tr('Échouée', 'Failed'),
+                    'blocked' => $tr('Bloquée', 'Blocked'),
+                    'cancelled' => $tr('Annulée', 'Cancelled'),
+                    'expired' => $tr('Expirée (commande)', 'Expired (order)'),
+                    'requires_review' => $tr('Vérification nécessaire', 'Review required'),
+                    default => $tr('Inconnu', 'Unknown'),
+                };
+
+                $statusColor = match ($order->status) {
+                    'paid' => 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+                    'pending' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+                    'requires_review' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+                    'failed', 'blocked', 'expired' => 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+                    default => 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
+                };
+
+                $discountAmount = (float) ($order->discount_amount ?? 0);
+
+                $originalAmount = (float) (
+                    $order->original_amount ?? $order->amount
+                );
+            @endphp
+
+            <article class="p-6 sm:p-8 border-b
+                            border-gray-100 dark:border-gray-700
+                            last:border-b-0">
+
+                {{-- INFORMATIONS DE COMMANDE --}}
+
+                <div class="flex flex-col sm:flex-row
+                            sm:items-center justify-between
+                            gap-4 mb-6 gp-flex-safe">
+
+                    <div>
+
+                        <div class="flex flex-wrap items-center
+                                    gap-3 mb-2 gp-flex-safe">
+
+                            <span class="font-bold text-dark
+                                         dark:text-white break-all">
+
+                                {{ $order->reference }}
+
+                            </span>
+
+                            <span class="px-3 py-1 rounded-full
+                                         text-xs font-bold
+                                         {{ $statusColor }}">
+
+                                {{ $statusLabel }}
+
+                            </span>
+
+                        </div>
+
+                        <p class="{{ $mutedClass }}">
+
+                            {{ $order->created_at?->format(
+                                'd/m/Y H:i'
+                            ) }}
+                            @if($order->isPaid() && $order->confirmation_source === 'manual')
+                                <span class="block">{{ $tr('Confirmation administrative', 'Administrative confirmation') }}</span>
+                            @elseif($order->isPaid() && $order->confirmation_source === 'simplypaye')
+                                <span class="block">SimplyPaye</span>
+                            @elseif($order->isPaid())
+                                <span class="block">{{ $tr('Origine non renseignée', 'Source not recorded') }}</span>
+                            @endif
+
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <p class="text-xs text-gray-500
+                                  dark:text-gray-400 mb-1">
+
+                            {{ $tr('Montant', 'Amount') }}
+
+                        </p>
+
+                        @if($discountAmount > 0)
+
+                            <p class="text-sm line-through
+                                      text-gray-400">
+
+                                {{ $formatAmount(
+                                    $originalAmount,
+                                    $order->currency
+                                ) }}
+
+                                {{ $order->currency }}
+
+                            </p>
+
+                        @endif
+
+                        <p class="text-xl font-extrabold
+                                  text-dark dark:text-white">
+
+                            {{ $formatAmount(
+                                $order->amount,
+                                $order->currency
+                            ) }}
+
+                            {{ $order->currency }}
+
+                        </p>
+
+                        @if($discountAmount > 0)
+
+                            <p class="text-xs font-semibold
+                                      text-emerald-600
+                                      dark:text-emerald-400 mt-1">
+
+                                {{ $tr('Réduction', 'Discount') }} :
+
+                                -{{ $formatAmount(
+                                    $discountAmount,
+                                    $order->currency
+                                ) }}
+
+                                {{ $order->currency }}
+
+                            </p>
+
+                        @endif
+
+                    </div>
+
+                </div>
+
+                {{-- ========================================
+                     LICENCE DISPONIBLE
+                ========================================= --}}
+
+                @if($order->isPaid() && $order->license)
+
+                    @php
+                        $license = $order->license;
+
+                        $stationBlocked = $license->isMachineBlocked();
+
+                        $remainingResets = $license->remainingResets();
+
+                        $licenseActive = $license->isActive();
+                    @endphp
+
+                    <div class="rounded-2xl
+                                bg-slate-50 dark:bg-gray-900/50
+                                border border-gray-100
+                                dark:border-gray-700
+                                p-5 sm:p-6 mb-5">
+
+                        <div class="flex flex-wrap
+                                    items-center justify-between
+                                    gap-3 mb-4 gp-flex-safe">
+
+                            <h3 class="font-bold text-dark
+                                       dark:text-white">
+
+                                {{ $tr(
+                                    'Votre licence GESTPHAR',
+                                    'Your GESTPHAR license'
+                                ) }}
+
+                            </h3>
+
+                            @if(!$licenseActive)
+
+                                <span class="bg-red-100 text-red-700
+                                             dark:bg-red-900/30
+                                             dark:text-red-400
+                                             px-3 py-1 rounded-full
+                                             text-xs font-bold">
+
+                                    {{ $tr(
+                                        $license->isExpired() ? 'Licence expirée' : 'Licence bloquée',
+                                        $license->isExpired() ? 'Expired license' : 'License blocked'
+                                    ) }}
+
+                                </span>
+
+                            @elseif($stationBlocked)
+
+                                <span class="bg-red-100 text-red-700
+                                             dark:bg-red-900/30
+                                             dark:text-red-400
+                                             px-3 py-1 rounded-full
+                                             text-xs font-bold">
+
+                                    {{ $tr(
+                                        'Station bloquée',
+                                        'Workstation blocked'
+                                    ) }}
+
+                                </span>
+
+                            @elseif($license->hasMachine())
+
+                                <span class="bg-green-100
+                                             text-green-700
+                                             dark:bg-green-900/30
+                                             dark:text-green-400
+                                             px-3 py-1 rounded-full
+                                             text-xs font-bold">
+
+                                    {{ $tr(
+                                        'Activée',
+                                        'Activated'
+                                    ) }}
+
+                                </span>
+
+                            @else
+
+                                <span class="bg-blue-100
+                                             text-blue-700
+                                             dark:bg-blue-900/30
+                                             dark:text-blue-400
+                                             px-3 py-1 rounded-full
+                                             text-xs font-bold">
+
+                                    {{ $tr(
+                                        'Prête à activer',
+                                        'Ready to activate'
+                                    ) }}
+
+                                </span>
+
+                            @endif
+
+                        </div>
+
+                        {{-- CLÉ DE LICENCE --}}
+
+                        @if($licenseActive && !$stationBlocked)
+
+                            <div class="bg-white dark:bg-gray-800
+                                        border border-gray-200
+                                        dark:border-gray-700
+                                        rounded-xl p-4 mb-5">
+
+                                <p class="text-xs font-semibold
+                                          text-gray-500
+                                          dark:text-gray-400 mb-3">
+
+                                    {{ $tr(
+                                        'Clé de licence',
+                                        'License key'
+                                    ) }}
+
+                                </p>
+
+                                <div class="flex flex-wrap
+                                            items-center gap-3 gp-flex-safe">
+
+                                    <input id="license-{{ $order->id }}"
+                                           type="password"
+                                           value="{{ $license->license_key }}"
+                                           readonly
+                                           autocomplete="off"
+                                           spellcheck="false"
+                                           aria-label="{{ $tr(
+                                               'Clé de licence',
+                                               'License key'
+                                           ) }}"
+                                           class="flex-1 min-w-0 w-full
+                                                  bg-transparent border-0
+                                                  text-primary font-mono
+                                                  font-bold text-sm sm:text-lg
+                                                  outline-none gp-flex-safe">
+
+                                    <button type="button"
+                                            data-toggle-license="license-{{ $order->id }}"
+                                            aria-pressed="false"
+                                            class="px-3 py-2 rounded-lg
+                                                   bg-gray-100 dark:bg-gray-700
+                                                   dark:text-gray-200
+                                                   text-xs font-bold
+                                                   hover:text-primary transition">
+
+                                        {{ $tr('Afficher', 'Show') }}
+
+                                    </button>
+
+                                    <button type="button"
+                                            data-copy-license="license-{{ $order->id }}"
+                                            class="px-3 py-2 rounded-lg
+                                                   bg-primary/10 text-primary
+                                                   text-xs font-bold
+                                                   hover:bg-primary
+                                                   hover:text-white transition">
+
+                                        {{ $tr('Copier', 'Copy') }}
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        @endif
+
+                        {{-- INFORMATIONS DE LICENCE --}}
+
+                        <div class="grid sm:grid-cols-3 gap-3 gp-break-content">
+
+                            <div class="bg-white dark:bg-gray-800
+                                        rounded-xl p-4">
+
+                                <p class="text-xs text-gray-500
+                                          dark:text-gray-400 mb-2">
+
+                                    {{ $tr(
+                                        'Réinitialisations restantes',
+                                        'Remaining resets'
+                                    ) }}
+
+                                </p>
+
+                                <p class="text-xl font-extrabold
+                                          text-primary">
+
+                                    {{ $remainingResets }}
+
+                                </p>
+
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800
+                                        rounded-xl p-4">
+
+                                <p class="text-xs text-gray-500
+                                          dark:text-gray-400 mb-2">
+
+                                    {{ $tr(
+                                        'Date d’activation',
+                                        'Activation date'
+                                    ) }}
+
+                                </p>
+
+                                <p class="text-sm font-bold
+                                          text-dark dark:text-white">
+
+                                    {{ $license->activated_at
+                                        ? $license->activated_at->format('d/m/Y')
+                                        : $tr(
+                                            'Non activée',
+                                            'Not activated'
+                                        ) }}
+
+                                </p>
+
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800
+                                        rounded-xl p-4">
+
+                                <p class="text-xs text-gray-500
+                                          dark:text-gray-400 mb-2">
+
+                                    {{ $tr(
+                                        'Dernière réinitialisation',
+                                        'Last reset'
+                                    ) }}
+
+                                </p>
+
+                                <p class="text-sm font-bold
+                                          text-dark dark:text-white">
+
+                                    {{ $license->last_reset_at
+                                        ? $license->last_reset_at->format('d/m/Y H:i')
+                                        : $tr('Aucune', 'None') }}
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        @if(!$licenseActive || $stationBlocked)
+
+                            <div role="alert"
+                                 class="mt-4 rounded-xl p-4
+                                        bg-red-50 dark:bg-red-900/20
+                                        text-red-700 dark:text-red-400
+                                        text-sm">
+
+                                {{ $tr(
+                                    $license->isExpired() ? 'Votre licence a expiré.' : 'Votre licence ou votre station est bloquée.',
+                                    $license->isExpired() ? 'Your license has expired.' : 'Your license or workstation is blocked.'
+                                ) }}
+
+                            </div>
+
+                        @endif
+
+                    </div>
+
+                @elseif($order->isPaid())
+
+                    {{-- PAIEMENT CONFIRMÉ SANS LICENCE --}}
+
+                    <div class="rounded-xl p-5 mb-5
+                                bg-amber-50 dark:bg-amber-900/20
+                                text-amber-700 dark:text-amber-400">
+
+                        <p class="font-bold mb-2">
+
+                            {{ $tr(
+                                'Licence indisponible',
+                                'License unavailable'
+                            ) }}
+
+                        </p>
+
+                        <p class="text-sm">
+
+                            {{ $tr(
+                                'Votre paiement est confirmé. Aucune licence n’est actuellement associée à cette commande. Contactez le support si nécessaire.',
+                                'Your payment is confirmed. No license is currently associated with this order. Contact support if needed.'
+                            ) }}
+
+                        </p>
+
+                    </div>
+
+                @elseif($order->status === 'blocked')
+
+                    {{-- COMMANDE BLOQUÉE --}}
+
+                    <div class="rounded-xl p-5 mb-5
+                                bg-red-50 dark:bg-red-900/20
+                                text-red-700 dark:text-red-400">
+
+                        <p class="font-bold mb-2">
+
+                            {{ $tr(
+                                'Accès suspendu',
+                                'Access suspended'
+                            ) }}
+
+                        </p>
+
+                        <p class="text-sm">
+
+                            {{ $tr(
+                                'Cette commande est bloquée. Veuillez contacter le support GESTPHAR.',
+                                'This order is blocked. Please contact GESTPHAR support.'
+                            ) }}
+
+                        </p>
+
+                    </div>
+
+                @endif
+
+                {{-- ========================================
+                     ACTIONS DE COMMANDE
+                ========================================= --}}
+
+                <div class="flex flex-wrap items-center gap-3 gp-flex-safe">
+
+                    <a href="{{ route(
+                        'checkout.success',
+                        $order->reference
+                    ) }}"
+                       class="{{ $secondaryButton }}">
+
+                        {{ $tr(
+                            'Voir la commande',
+                            'View order'
+                        ) }}
+
+                    </a>
+
+                    @if($order->isPaid())
+
+                        <a href="{{ route(
+                            'checkout.receipt',
+                            $order->reference
+                        ) }}"
+                           class="{{ $secondaryButton }}">
+
+                            <svg class="w-4 h-4"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>
+
+                            </svg>
+
+                            {{ $tr('Reçu PDF', 'PDF receipt') }}
+
+                        </a>
+
+                        @if(
+                            $order->license
+                            && $order->license->isActive()
+                            && !$order->license->isMachineBlocked()
+                            && !$order->license->isBlocked()
+                        )
+
+                            @if($order->license->canReset())
+
+                                <a href="{{ route('reset.index') }}"
+                                   class="{{ $outlineButton }}">
+
+                                    {{ $tr(
+                                        'Changer de station',
+                                        'Change workstation'
+                                    ) }}
+
+                                </a>
+
+                            @endif
+
+                        @endif
+
+                    @endif
+
+                    <a href="{{ route('support.index') }}"
+                       class="inline-flex items-center
+                              justify-center px-5 py-3
+                              rounded-xl border
+                              border-gray-200 dark:border-gray-600
+                              text-gray-600 dark:text-gray-300
+                              text-sm font-semibold
+                              hover:text-primary transition">
+
+                        {{ $tr('Assistance', 'Support') }}
+
+                    </a>
+
+                </div>
+
+            </article>
+
+        @empty
+
+            {{-- ========================================
+                 AUCUNE COMMANDE
+            ========================================= --}}
+
+            <div class="px-6 py-14 sm:py-20 text-center">
+
+                <div class="w-24 h-24 mx-auto mb-6
+                            rounded-3xl bg-primary/10
+                            text-primary flex items-center
+                            justify-center gp-flex-safe">
+
+                    <svg class="w-12 h-12"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.4">
+
+                        <path stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 11h6"/>
+
+                    </svg>
+
+                </div>
+
+                <h3 class="text-xl font-bold
+                           text-dark dark:text-white mb-3">
+
+                    {{ $tr(
+                        'Aucune commande associée',
+                        'No associated orders'
+                    ) }}
+
+                </h3>
+
+                <p class="max-w-lg mx-auto text-sm
+                          text-gray-500 dark:text-gray-400
+                          leading-relaxed mb-7">
+
+                    {{ $tr(
+                        'Vous avez déjà acheté GESTPHAR sans compte ? Utilisez la récupération sécurisée pour retrouver vos achats.',
+                        'Already purchased GESTPHAR without an account? Use secure recovery to retrieve your purchases.'
+                    ) }}
+
+                </p>
+
+                <div class="flex flex-col sm:flex-row
+                            justify-center gap-3 gp-flex-safe">
+
+                    <a href="{{ route('product.show') }}"
+                       class="{{ $primaryButton }}">
+
+                        {{ __('messages.discover') }}
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        @endforelse
+
+    </section>
+
+    <section class="{{ $cardClass }} p-6 mb-8" id="gp-downloads">
+        <h2 class="text-xl font-bold mb-4">{{ $tr('Téléchargements', 'Downloads') }}</h2>
+        <p class="{{ $mutedClass }} mb-4">{{ $tr('Les installateurs GESTPHAR (.exe) sont destinés aux ordinateurs Windows. Vous pouvez gérer votre compte depuis tout appareil compatible avec le portail.', 'GESTPHAR installers (.exe) are intended for Windows computers. You can manage your account from any device compatible with the portal.') }}</p>
+        @forelse($orders->filter(fn ($order) => $order->isPaid() && $order->license && $order->license->isActive() && !$order->license->isBlocked() && !$order->license->isMachineBlocked()) as $downloadOrder)
+            <div class="flex flex-wrap items-center justify-between gap-3 py-3 gp-flex-safe">
+                <span class="min-w-0 break-all">{{ $downloadOrder->reference }}</span>
+                <a class="{{ $primaryButton }}" href="{{ route('download.show', $downloadOrder->reference) }}">{{ $tr('Voir les versions disponibles', 'View available versions') }}</a>
+            </div>
+        @empty
+            <p>{{ $tr('Aucun téléchargement autorisé.', 'No authorized downloads.') }}</p>
+        @endforelse
+    </section>
+    <div class="mb-8">
+        <a class="{{ $outlineButton }}" href="{{ route('recovery.index') }}">{{ $tr('Récupérer mes achats', 'Recover my purchases') }}</a>
+        <p class="{{ $mutedClass }} mt-2">{{ $tr('La récupération par e-mail reste indisponible tant que le service de messagerie est désactivé.', 'Email recovery remains unavailable while the email service is disabled.') }}</p>
+    </div>
+
+    {{-- ============================================
          PROGRAMME DE FIDÉLITÉ
     ============================================= --}}
 
@@ -616,13 +1257,13 @@
                         mb-8 scroll-mt-24">
 
             <div class="flex flex-wrap items-center
-                        justify-between gap-4 mb-6">
+                        justify-between gap-4 mb-6 gp-flex-safe">
 
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 gp-flex-safe">
 
                     <div class="w-14 h-14 shrink-0 rounded-2xl
                                 bg-primary/10 text-primary
-                                flex items-center justify-center">
+                                flex items-center justify-center gp-flex-safe">
 
                         <svg class="w-7 h-7"
                              fill="none"
@@ -689,7 +1330,7 @@
 
             @endif
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 gp-break-content">
 
                 <div class="bg-primary/10 rounded-2xl p-5">
 
@@ -772,7 +1413,7 @@
                 @if($nextLevel)
 
                     <div class="flex flex-wrap justify-between
-                                items-center gap-3 mb-4">
+                                items-center gap-3 mb-4 gp-flex-safe">
 
                         <div>
 
@@ -845,7 +1486,7 @@
 
             {{-- NIVEAUX DE FIDÉLITÉ --}}
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 gp-break-content gp-narrow-grid">
 
                 @foreach([
                     ['name' => 'Bronze', 'points' => 0],
@@ -907,7 +1548,7 @@
             </h3>
 
             <div class="overflow-x-auto rounded-xl
-                        border border-gray-100 dark:border-gray-700">
+                        border border-gray-100 dark:border-gray-700 gp-responsive-table">
 
                 <table class="w-full text-sm text-left">
 
@@ -1046,793 +1687,6 @@
     @endif
 
     {{-- ============================================
-         ACCÈS RAPIDES
-    ============================================= --}}
-
-    <section class="mb-10">
-
-        <div class="mb-5">
-
-            <h2 class="text-2xl font-extrabold
-                       text-dark dark:text-white">
-
-                {{ $tr(
-                    'Accès rapides',
-                    'Quick actions'
-                ) }}
-
-            </h2>
-
-            <p class="{{ $mutedClass }} mt-2">
-
-                {{ $tr(
-                    'Retrouvez facilement tous vos services.',
-                    'Easily access all your services.'
-                ) }}
-
-            </p>
-
-        </div>
-
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-            @foreach($quickActions as $action)
-
-                <a href="{{ $action['route'] }}"
-                   class="group relative bg-white dark:bg-gray-800
-                          border border-gray-100 dark:border-gray-700
-                          rounded-2xl p-6 shadow-sm
-                          hover:border-primary hover:shadow-md
-                          transition">
-
-                    <div class="flex justify-between items-start mb-4">
-
-                        <div class="w-12 h-12 rounded-xl
-                                    bg-primary/10 text-primary
-                                    flex items-center justify-center
-                                    group-hover:bg-primary
-                                    group-hover:text-white transition">
-
-                            <svg class="w-6 h-6"
-                                 fill="none"
-                                 viewBox="0 0 24 24"
-                                 stroke="currentColor"
-                                 stroke-width="1.7"
-                                 aria-hidden="true">
-
-                                <path stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      d="{{ $action['icon'] }}"/>
-
-                            </svg>
-
-                        </div>
-
-                        @if(($action['badge'] ?? 0) > 0)
-
-                            <span class="bg-red-500 text-white
-                                         px-3 py-1 rounded-full
-                                         text-xs font-bold">
-
-                                {{ $action['badge'] > 99
-                                    ? '99+'
-                                    : $action['badge'] }}
-
-                            </span>
-
-                        @endif
-
-                    </div>
-
-                    <h3 class="font-bold text-dark
-                               dark:text-white mb-2">
-
-                        {{ $action['title'] }}
-
-                    </h3>
-
-                    <p class="{{ $mutedClass }} leading-relaxed">
-
-                        {{ $action['description'] }}
-
-                    </p>
-
-                </a>
-
-            @endforeach
-
-        </div>
-
-    </section>
-
-    {{-- ============================================
-         MES COMMANDES ET LICENCES
-    ============================================= --}}
-
-    <section class="{{ $cardClass }} overflow-hidden mb-8">
-
-        <header class="p-6 sm:p-8
-                       border-b border-gray-100
-                       dark:border-gray-700">
-
-            <div class="flex flex-col sm:flex-row
-                        sm:items-center justify-between gap-4">
-
-                <div>
-
-                    <h2 class="text-2xl font-extrabold
-                               text-dark dark:text-white">
-
-                        {{ $tr(
-                            'Mes commandes et licences',
-                            'My orders and licenses'
-                        ) }}
-
-                    </h2>
-
-                    <p class="{{ $mutedClass }} mt-2">
-
-                        {{ $tr(
-                            'Consultez vos achats et téléchargez GESTPHAR.',
-                            'View your purchases and download GESTPHAR.'
-                        ) }}
-
-                    </p>
-
-                </div>
-
-                <span class="bg-primary/10 text-primary
-                             px-4 py-2 rounded-xl
-                             text-sm font-bold">
-
-                    {{ $totalOrders }}
-
-                    {{ $tr('Commande(s)', 'Order(s)') }}
-
-                </span>
-
-            </div>
-
-        </header>
-
-        @forelse($orders as $order)
-
-            @php
-                $statusLabel = match ($order->status) {
-                    'paid' => $tr('Payée', 'Paid'),
-                    'pending' => $tr('En attente', 'Pending'),
-                    'failed' => $tr('Échouée', 'Failed'),
-                    'blocked' => $tr('Bloquée', 'Blocked'),
-                    default => $tr('Inconnu', 'Unknown'),
-                };
-
-                $statusColor = match ($order->status) {
-                    'paid' => 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-                    'pending' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-                    'failed', 'blocked' => 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-                    default => 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
-                };
-
-                $discountAmount = (float) ($order->discount_amount ?? 0);
-
-                $originalAmount = (float) (
-                    $order->original_amount ?? $order->amount
-                );
-            @endphp
-
-            <article class="p-6 sm:p-8 border-b
-                            border-gray-100 dark:border-gray-700
-                            last:border-b-0">
-
-                {{-- INFORMATIONS DE COMMANDE --}}
-
-                <div class="flex flex-col sm:flex-row
-                            sm:items-center justify-between
-                            gap-4 mb-6">
-
-                    <div>
-
-                        <div class="flex flex-wrap items-center
-                                    gap-3 mb-2">
-
-                            <span class="font-bold text-dark
-                                         dark:text-white break-all">
-
-                                {{ $order->reference }}
-
-                            </span>
-
-                            <span class="px-3 py-1 rounded-full
-                                         text-xs font-bold
-                                         {{ $statusColor }}">
-
-                                {{ $statusLabel }}
-
-                            </span>
-
-                        </div>
-
-                        <p class="{{ $mutedClass }}">
-
-                            {{ $order->created_at?->format(
-                                'd/m/Y H:i'
-                            ) }}
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <p class="text-xs text-gray-500
-                                  dark:text-gray-400 mb-1">
-
-                            {{ $tr('Montant', 'Amount') }}
-
-                        </p>
-
-                        @if($discountAmount > 0)
-
-                            <p class="text-sm line-through
-                                      text-gray-400">
-
-                                {{ $formatAmount(
-                                    $originalAmount,
-                                    $order->currency
-                                ) }}
-
-                                {{ $order->currency }}
-
-                            </p>
-
-                        @endif
-
-                        <p class="text-xl font-extrabold
-                                  text-dark dark:text-white">
-
-                            {{ $formatAmount(
-                                $order->amount,
-                                $order->currency
-                            ) }}
-
-                            {{ $order->currency }}
-
-                        </p>
-
-                        @if($discountAmount > 0)
-
-                            <p class="text-xs font-semibold
-                                      text-emerald-600
-                                      dark:text-emerald-400 mt-1">
-
-                                {{ $tr('Réduction', 'Discount') }} :
-
-                                -{{ $formatAmount(
-                                    $discountAmount,
-                                    $order->currency
-                                ) }}
-
-                                {{ $order->currency }}
-
-                            </p>
-
-                        @endif
-
-                    </div>
-
-                </div>
-
-                {{-- ========================================
-                     LICENCE DISPONIBLE
-                ========================================= --}}
-
-                @if($order->isPaid() && $order->license)
-
-                    @php
-                        $license = $order->license;
-
-                        $stationBlocked = $license->isMachineBlocked();
-
-                        $remainingResets = $license->remainingResets();
-
-                        $licenseActive = (bool) $license->is_active;
-                    @endphp
-
-                    <div class="rounded-2xl
-                                bg-slate-50 dark:bg-gray-900/50
-                                border border-gray-100
-                                dark:border-gray-700
-                                p-5 sm:p-6 mb-5">
-
-                        <div class="flex flex-wrap
-                                    items-center justify-between
-                                    gap-3 mb-4">
-
-                            <h3 class="font-bold text-dark
-                                       dark:text-white">
-
-                                {{ $tr(
-                                    'Votre licence GESTPHAR',
-                                    'Your GESTPHAR license'
-                                ) }}
-
-                            </h3>
-
-                            @if(!$licenseActive)
-
-                                <span class="bg-red-100 text-red-700
-                                             dark:bg-red-900/30
-                                             dark:text-red-400
-                                             px-3 py-1 rounded-full
-                                             text-xs font-bold">
-
-                                    {{ $tr(
-                                        'Licence bloquée',
-                                        'License blocked'
-                                    ) }}
-
-                                </span>
-
-                            @elseif($stationBlocked)
-
-                                <span class="bg-red-100 text-red-700
-                                             dark:bg-red-900/30
-                                             dark:text-red-400
-                                             px-3 py-1 rounded-full
-                                             text-xs font-bold">
-
-                                    {{ $tr(
-                                        'Station bloquée',
-                                        'Workstation blocked'
-                                    ) }}
-
-                                </span>
-
-                            @elseif($license->hasMachine())
-
-                                <span class="bg-green-100
-                                             text-green-700
-                                             dark:bg-green-900/30
-                                             dark:text-green-400
-                                             px-3 py-1 rounded-full
-                                             text-xs font-bold">
-
-                                    {{ $tr(
-                                        'Activée',
-                                        'Activated'
-                                    ) }}
-
-                                </span>
-
-                            @else
-
-                                <span class="bg-blue-100
-                                             text-blue-700
-                                             dark:bg-blue-900/30
-                                             dark:text-blue-400
-                                             px-3 py-1 rounded-full
-                                             text-xs font-bold">
-
-                                    {{ $tr(
-                                        'Prête à activer',
-                                        'Ready to activate'
-                                    ) }}
-
-                                </span>
-
-                            @endif
-
-                        </div>
-
-                        {{-- CLÉ DE LICENCE --}}
-
-                        @if($licenseActive && !$stationBlocked)
-
-                            <div class="bg-white dark:bg-gray-800
-                                        border border-gray-200
-                                        dark:border-gray-700
-                                        rounded-xl p-4 mb-5">
-
-                                <p class="text-xs font-semibold
-                                          text-gray-500
-                                          dark:text-gray-400 mb-3">
-
-                                    {{ $tr(
-                                        'Clé de licence',
-                                        'License key'
-                                    ) }}
-
-                                </p>
-
-                                <div class="flex flex-wrap
-                                            items-center gap-3">
-
-                                    <input id="license-{{ $order->id }}"
-                                           type="password"
-                                           value="{{ $license->license_key }}"
-                                           readonly
-                                           autocomplete="off"
-                                           spellcheck="false"
-                                           aria-label="{{ $tr(
-                                               'Clé de licence',
-                                               'License key'
-                                           ) }}"
-                                           class="flex-1 min-w-0 w-full
-                                                  bg-transparent border-0
-                                                  text-primary font-mono
-                                                  font-bold text-sm sm:text-lg
-                                                  outline-none">
-
-                                    <button type="button"
-                                            data-toggle-license="license-{{ $order->id }}"
-                                            aria-pressed="false"
-                                            class="px-3 py-2 rounded-lg
-                                                   bg-gray-100 dark:bg-gray-700
-                                                   dark:text-gray-200
-                                                   text-xs font-bold
-                                                   hover:text-primary transition">
-
-                                        {{ $tr('Afficher', 'Show') }}
-
-                                    </button>
-
-                                    <button type="button"
-                                            data-copy-license="license-{{ $order->id }}"
-                                            class="px-3 py-2 rounded-lg
-                                                   bg-primary/10 text-primary
-                                                   text-xs font-bold
-                                                   hover:bg-primary
-                                                   hover:text-white transition">
-
-                                        {{ $tr('Copier', 'Copy') }}
-
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        @endif
-
-                        {{-- INFORMATIONS DE LICENCE --}}
-
-                        <div class="grid sm:grid-cols-3 gap-3">
-
-                            <div class="bg-white dark:bg-gray-800
-                                        rounded-xl p-4">
-
-                                <p class="text-xs text-gray-500
-                                          dark:text-gray-400 mb-2">
-
-                                    {{ $tr(
-                                        'Réinitialisations restantes',
-                                        'Remaining resets'
-                                    ) }}
-
-                                </p>
-
-                                <p class="text-xl font-extrabold
-                                          text-primary">
-
-                                    {{ $remainingResets }}
-
-                                </p>
-
-                            </div>
-
-                            <div class="bg-white dark:bg-gray-800
-                                        rounded-xl p-4">
-
-                                <p class="text-xs text-gray-500
-                                          dark:text-gray-400 mb-2">
-
-                                    {{ $tr(
-                                        'Date d’activation',
-                                        'Activation date'
-                                    ) }}
-
-                                </p>
-
-                                <p class="text-sm font-bold
-                                          text-dark dark:text-white">
-
-                                    {{ $license->activated_at
-                                        ? $license->activated_at->format('d/m/Y')
-                                        : $tr(
-                                            'Non activée',
-                                            'Not activated'
-                                        ) }}
-
-                                </p>
-
-                            </div>
-
-                            <div class="bg-white dark:bg-gray-800
-                                        rounded-xl p-4">
-
-                                <p class="text-xs text-gray-500
-                                          dark:text-gray-400 mb-2">
-
-                                    {{ $tr(
-                                        'Dernière réinitialisation',
-                                        'Last reset'
-                                    ) }}
-
-                                </p>
-
-                                <p class="text-sm font-bold
-                                          text-dark dark:text-white">
-
-                                    {{ $license->last_reset_at
-                                        ? $license->last_reset_at->format('d/m/Y H:i')
-                                        : $tr('Aucune', 'None') }}
-
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        @if(!$licenseActive || $stationBlocked)
-
-                            <div role="alert"
-                                 class="mt-4 rounded-xl p-4
-                                        bg-red-50 dark:bg-red-900/20
-                                        text-red-700 dark:text-red-400
-                                        text-sm">
-
-                                {{ $tr(
-                                    'Votre licence ou votre station est bloquée. Contactez notre équipe pour résoudre cette situation.',
-                                    'Your license or workstation is blocked. Contact our team to resolve this issue.'
-                                ) }}
-
-                            </div>
-
-                        @endif
-
-                    </div>
-
-                @elseif($order->isPaid())
-
-                    {{-- PAIEMENT CONFIRMÉ SANS LICENCE --}}
-
-                    <div class="rounded-xl p-5 mb-5
-                                bg-amber-50 dark:bg-amber-900/20
-                                text-amber-700 dark:text-amber-400">
-
-                        <p class="font-bold mb-2">
-
-                            {{ $tr(
-                                'Licence en attente',
-                                'License pending'
-                            ) }}
-
-                        </p>
-
-                        <p class="text-sm">
-
-                            {{ $tr(
-                                'Votre paiement est confirmé, mais votre licence n’est pas encore disponible. Contactez le support.',
-                                'Your payment is confirmed, but your license is not available yet. Contact support.'
-                            ) }}
-
-                        </p>
-
-                    </div>
-
-                @elseif($order->status === 'blocked')
-
-                    {{-- COMMANDE BLOQUÉE --}}
-
-                    <div class="rounded-xl p-5 mb-5
-                                bg-red-50 dark:bg-red-900/20
-                                text-red-700 dark:text-red-400">
-
-                        <p class="font-bold mb-2">
-
-                            {{ $tr(
-                                'Accès suspendu',
-                                'Access suspended'
-                            ) }}
-
-                        </p>
-
-                        <p class="text-sm">
-
-                            {{ $tr(
-                                'Cette commande est bloquée. Veuillez contacter le support GESTPHAR.',
-                                'This order is blocked. Please contact GESTPHAR support.'
-                            ) }}
-
-                        </p>
-
-                    </div>
-
-                @endif
-
-                {{-- ========================================
-                     ACTIONS DE COMMANDE
-                ========================================= --}}
-
-                <div class="flex flex-wrap items-center gap-3">
-
-                    <a href="{{ route(
-                        'checkout.success',
-                        $order->reference
-                    ) }}"
-                       class="{{ $secondaryButton }}">
-
-                        {{ $tr(
-                            'Voir la commande',
-                            'View order'
-                        ) }}
-
-                    </a>
-
-                    @if($order->isPaid())
-
-                        <a href="{{ route(
-                            'checkout.receipt',
-                            $order->reference
-                        ) }}"
-                           class="{{ $secondaryButton }}">
-
-                            <svg class="w-4 h-4"
-                                 fill="none"
-                                 viewBox="0 0 24 24"
-                                 stroke="currentColor"
-                                 stroke-width="1.7">
-
-                                <path stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>
-
-                            </svg>
-
-                            {{ $tr('Reçu PDF', 'PDF receipt') }}
-
-                        </a>
-
-                        @if(
-                            $order->license
-                            && $order->license->is_active
-                            && !$order->license->isMachineBlocked()
-                        )
-
-                            <a href="{{ route(
-                                'download.show',
-                                $order->reference
-                            ) }}"
-                               class="{{ $primaryButton }}">
-
-                                <svg class="w-4 h-4"
-                                     fill="none"
-                                     viewBox="0 0 24 24"
-                                     stroke="currentColor"
-                                     stroke-width="2">
-
-                                    <path stroke-linecap="round"
-                                          stroke-linejoin="round"
-                                          d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>
-
-                                </svg>
-
-                                {{ __('messages.download') }}
-
-                            </a>
-
-                            @if($order->license->canReset())
-
-                                <a href="{{ route('reset.index') }}"
-                                   class="{{ $outlineButton }}">
-
-                                    {{ $tr(
-                                        'Changer de station',
-                                        'Change workstation'
-                                    ) }}
-
-                                </a>
-
-                            @endif
-
-                        @endif
-
-                    @endif
-
-                    <a href="{{ route('support.index') }}"
-                       class="inline-flex items-center
-                              justify-center px-5 py-3
-                              rounded-xl border
-                              border-gray-200 dark:border-gray-600
-                              text-gray-600 dark:text-gray-300
-                              text-sm font-semibold
-                              hover:text-primary transition">
-
-                        {{ $tr('Assistance', 'Support') }}
-
-                    </a>
-
-                </div>
-
-            </article>
-
-        @empty
-
-            {{-- ========================================
-                 AUCUNE COMMANDE
-            ========================================= --}}
-
-            <div class="px-6 py-14 sm:py-20 text-center">
-
-                <div class="w-24 h-24 mx-auto mb-6
-                            rounded-3xl bg-primary/10
-                            text-primary flex items-center
-                            justify-center">
-
-                    <svg class="w-12 h-12"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="1.4">
-
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 11h6"/>
-
-                    </svg>
-
-                </div>
-
-                <h3 class="text-xl font-bold
-                           text-dark dark:text-white mb-3">
-
-                    {{ $tr(
-                        'Aucune commande associée',
-                        'No associated orders'
-                    ) }}
-
-                </h3>
-
-                <p class="max-w-lg mx-auto text-sm
-                          text-gray-500 dark:text-gray-400
-                          leading-relaxed mb-7">
-
-                    {{ $tr(
-                        'Vous avez déjà acheté GESTPHAR sans compte ? Utilisez la récupération sécurisée pour retrouver vos achats.',
-                        'Already purchased GESTPHAR without an account? Use secure recovery to retrieve your purchases.'
-                    ) }}
-
-                </p>
-
-                <div class="flex flex-col sm:flex-row
-                            justify-center gap-3">
-
-                    <a href="{{ route('product.show') }}"
-                       class="{{ $primaryButton }}">
-
-                        {{ __('messages.discover') }}
-
-                    </a>
-
-                    <a href="{{ route('recovery.index') }}"
-                       class="{{ $outlineButton }}">
-
-                        {{ $tr(
-                            'Récupérer mes achats',
-                            'Recover my purchases'
-                        ) }}
-
-                    </a>
-
-                </div>
-
-            </div>
-
-        @endforelse
-
-    </section>
-
-    {{-- ============================================
          CHANGEMENT DE STATION
     ============================================= --}}
 
@@ -1842,13 +1696,13 @@
                     rounded-3xl p-6 sm:p-8 mb-8">
 
         <div class="flex flex-col sm:flex-row
-                    sm:items-center justify-between gap-6">
+                    sm:items-center justify-between gap-6 gp-flex-safe">
 
-            <div class="flex items-start gap-4">
+            <div class="flex items-start gap-4 gp-flex-safe">
 
                 <div class="w-12 h-12 shrink-0 rounded-xl
                             bg-primary/10 text-primary
-                            flex items-center justify-center">
+                            flex items-center justify-center gp-flex-safe">
 
                     <svg class="w-6 h-6"
                          fill="none"
@@ -1909,7 +1763,7 @@
          ASSISTANCE ET SÉCURITÉ
     ============================================= --}}
 
-    <section class="grid md:grid-cols-2 gap-5">
+    <section class="grid md:grid-cols-2 gap-5 gp-break-content">
 
         {{-- ASSISTANCE CLIENT --}}
 
@@ -1920,7 +1774,7 @@
 
             <div class="w-12 h-12 rounded-xl
                         bg-primary/10 text-primary
-                        flex items-center justify-center mb-4">
+                        flex items-center justify-center mb-4 gp-flex-safe">
 
                 <svg class="w-6 h-6"
                      fill="none"
@@ -2011,7 +1865,7 @@
 
             <div class="w-12 h-12 rounded-xl
                         bg-primary/10 text-primary
-                        flex items-center justify-center mb-4">
+                        flex items-center justify-center mb-4 gp-flex-safe">
 
                 <svg class="w-6 h-6"
                      fill="none"

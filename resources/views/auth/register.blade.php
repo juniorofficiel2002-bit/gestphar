@@ -1,44 +1,261 @@
-@extends('layouts.app')
+@extends('layouts.auth-gestphar')
 
-@section('title', 'Créer un compte')
+@section('title', app()->getLocale() === 'en'
+    ? 'Register'
+    : 'Inscription')
 
 @section('content')
-<div class="max-w-md mx-auto px-4 py-16">
-    <div class="bg-white/95 backdrop-blur p-8 rounded-3xl shadow-2xl border border-white">
-        <h1 class="text-2xl font-bold text-center text-dark mb-6">Créer un compte</h1>
-        
-        @if ($errors->any())
-            <div class="bg-red-50 text-red-700 p-3 rounded-lg mb-4 text-sm">
-                <ul class="list-disc pl-5">
-                    @foreach ($errors->all() as $error) <li>{{ $error }}</li> @endforeach
-                </ul>
-            </div>
-        @endif
 
-        <form method="POST" action="{{ route('register') }}" class="space-y-4">
-            @csrf
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Nom complet</label>
-                <input type="text" name="name" value="{{ old('name') }}" required class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary outline-none">
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Email</label>
-                <input type="email" name="email" value="{{ old('email') }}" required class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary outline-none">
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Mot de passe</label>
-                <input type="password" name="password" required class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary outline-none">
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Confirmer le mot de passe</label>
-                <input type="password" name="password_confirmation" required class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary outline-none">
-            </div>
-            <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-bold hover:bg-secondary transition">Créer mon compte</button>
-        </form>
+    @php
 
-        <p class="text-center text-sm text-gray-500 mt-4">
-            Déjà un compte ? <a href="{{ route('login') }}" class="text-primary font-bold hover:underline">Se connecter</a>
-        </p>
+        $fr = app()->getLocale() !== 'en';
+
+        $tr = fn ($french, $english) =>
+            $fr ? $french : $english;
+
+    @endphp
+
+    <span class="gp-auth-eyebrow">
+
+        {{ $tr('Mon espace', 'My account') }}
+
+    </span>
+
+    <h1 class="gp-auth-title">
+
+        {{ $tr(
+            'Créer un compte',
+            'Create an account'
+        ) }}
+
+    </h1>
+
+    <p class="gp-auth-subtitle">
+
+        {{ $tr(
+            'Rejoignez GESTPHAR et accédez à votre espace personnel.',
+            'Join GESTPHAR and access your personal account.'
+        ) }}
+
+    </p>
+
+    @if($errors->any())
+
+        <div class="gp-alert gp-alert-error"
+             role="alert">
+
+            <ul>
+
+                @foreach($errors->all() as $error)
+
+                    <li>{{ $error }}</li>
+
+                @endforeach
+
+            </ul>
+
+        </div>
+
+    @endif
+
+    <form method="POST"
+          action="{{ route('register.store') }}"
+          data-gp-auth-form>
+
+        @csrf
+
+        {{-- NOM COMPLET --}}
+
+        <div class="gp-field">
+
+            <label for="name"
+                   class="gp-label">
+
+                {{ $tr(
+                    'Nom complet',
+                    'Full name'
+                ) }}
+
+            </label>
+
+            <input type="text"
+                   name="name"
+                   id="name"
+                   value="{{ old('name') }}"
+                   class="gp-input @error('name') invalid @enderror"
+                   placeholder="{{ $tr(
+                       'Votre nom complet',
+                       'Your full name'
+                   ) }}"
+                   autocomplete="name"
+                   maxlength="255"
+                   required
+                   autofocus>
+
+        </div>
+
+        {{-- EMAIL --}}
+
+        <div class="gp-field">
+
+            <label for="email"
+                   class="gp-label">
+
+                {{ $tr(
+                    'Adresse e-mail',
+                    'Email address'
+                ) }}
+
+            </label>
+
+            <input type="email"
+                   name="email"
+                   id="email"
+                   value="{{ old('email') }}"
+                   class="gp-input @error('email') invalid @enderror"
+                   placeholder="exemple@email.com"
+                   autocomplete="email"
+                   maxlength="255"
+                   required>
+
+        </div>
+
+        {{-- MOT DE PASSE --}}
+
+        <div class="gp-field">
+
+            <label for="password"
+                   class="gp-label">
+
+                {{ $tr(
+                    'Mot de passe',
+                    'Password'
+                ) }}
+
+            </label>
+
+            <div class="gp-input-wrapper">
+
+                <input type="password"
+                       name="password"
+                       id="password"
+                       class="gp-input has-toggle @error('password') invalid @enderror"
+                       autocomplete="new-password"
+                       required>
+
+                <button type="button"
+                        class="gp-password-toggle"
+                        data-gp-password-toggle="password"
+                        data-show-label="{{ $tr('Afficher', 'Show') }}"
+                        data-hide-label="{{ $tr('Masquer', 'Hide') }}"
+                        aria-controls="password"
+                        aria-pressed="false">
+
+                    {{ $tr('Afficher', 'Show') }}
+
+                </button>
+
+            </div>
+
+        </div>
+
+        {{-- CONFIRMATION --}}
+
+        <div class="gp-field">
+
+            <label for="password_confirmation"
+                   class="gp-label">
+
+                {{ $tr(
+                    'Confirmer le mot de passe',
+                    'Confirm password'
+                ) }}
+
+            </label>
+
+            <div class="gp-input-wrapper">
+
+                <input type="password"
+                       name="password_confirmation"
+                       id="password_confirmation"
+                       class="gp-input has-toggle"
+                       autocomplete="new-password"
+                       required>
+
+                <button type="button"
+                        class="gp-password-toggle"
+                        data-gp-password-toggle="password_confirmation"
+                        data-show-label="{{ $tr('Afficher', 'Show') }}"
+                        data-hide-label="{{ $tr('Masquer', 'Hide') }}"
+                        aria-controls="password_confirmation"
+                        aria-pressed="false">
+
+                    {{ $tr('Afficher', 'Show') }}
+
+                </button>
+
+            </div>
+
+        </div>
+
+        {{-- INSCRIPTION --}}
+
+        <button type="submit"
+                class="gp-button gp-button-primary"
+                data-gp-submit
+                data-test="register-button"
+                data-loading-label="{{ $tr(
+                    'Création du compte...',
+                    'Creating account...'
+                ) }}">
+
+            <span class="gp-spinner"
+                  aria-hidden="true"></span>
+
+            <span data-gp-submit-label>
+
+                {{ $tr(
+                    'Créer mon compte',
+                    'Create my account'
+                ) }}
+
+            </span>
+
+        </button>
+
+    </form>
+
+    <div class="gp-separator">
+
+        {{ $tr(
+            'Vous avez déjà un compte ?',
+            'Already have an account?'
+        ) }}
+
     </div>
-</div>
+
+    <a href="{{ route('login') }}"
+       class="gp-button gp-button-secondary">
+
+        {{ $tr(
+            'Se connecter',
+            'Sign in'
+        ) }}
+
+    </a>
+
+    <div style="margin-top: 20px; text-align: center;">
+
+        <a href="{{ route('home') }}"
+           style="font-size: 13px;">
+
+            {{ $tr(
+                'Continuer en tant que visiteur',
+                'Continue as a guest'
+            ) }}
+
+        </a>
+
+    </div>
+
 @endsection

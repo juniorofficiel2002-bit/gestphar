@@ -41,3 +41,15 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+*.bak
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+.env.*
+!.env.example
+/vendor/
+/node_modules/
+/storage/logs/*.log
+auth.json

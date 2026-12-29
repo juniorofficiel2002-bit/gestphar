@@ -1,0 +1,1024 @@
+/* =========================================================
+   GESTPHAR - PARAMETRES ADMINISTRATIFS
+   Interface responsive inspiree des reglages iOS
+   ========================================================= */
+
+
+/* =========================================================
+   01. VARIABLES ET THEMES
+   ========================================================= */
+
+.gp-settings {
+    --gp-accent: #16a34a;
+    --gp-accent-soft: rgba(22, 163, 74, 0.10);
+    --gp-background: #f2f2f7;
+    --gp-card: #ffffff;
+    --gp-text: #111827;
+    --gp-muted: #6b7280;
+    --gp-border: #e5e7eb;
+    --gp-hover: #f3f4f6;
+    --gp-danger: #dc2626;
+    --gp-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+
+    width: 100%;
+    min-width: 0;
+    color: var(--gp-text);
+}
+
+.dark .gp-settings {
+    --gp-accent: #4ade80;
+    --gp-accent-soft: rgba(74, 222, 128, 0.12);
+    --gp-background: #111827;
+    --gp-card: #1f2937;
+    --gp-text: #f9fafb;
+    --gp-muted: #9ca3af;
+    --gp-border: #374151;
+    --gp-hover: #273449;
+    --gp-danger: #f87171;
+    --gp-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.gp-settings *,
+.gp-settings *::before,
+.gp-settings *::after {
+    box-sizing: border-box;
+}
+
+.gp-settings [x-cloak] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   02. EN-TETE
+   ========================================================= */
+
+.gp-settings-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.gp-settings-title {
+    margin: 0;
+    color: var(--gp-text);
+    font-size: 30px;
+    font-weight: 750;
+    letter-spacing: -0.8px;
+    line-height: 1.2;
+}
+
+.gp-settings-description {
+    margin-top: 6px;
+    color: var(--gp-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.gp-settings-language {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    padding: 7px 12px;
+
+    border-radius: 20px;
+
+    background: var(--gp-accent-soft);
+    color: var(--gp-accent);
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   03. ORGANISATION GENERALE
+   ========================================================= */
+
+.gp-settings-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+}
+
+.gp-settings-sidebar {
+    position: sticky;
+    top: 90px;
+    min-width: 0;
+}
+
+.gp-settings-content {
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* =========================================================
+   04. IDENTITE GESTPHAR
+   ========================================================= */
+
+.gp-settings-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 18px;
+    margin-bottom: 24px;
+
+    background: var(--gp-card);
+
+    border: 1px solid var(--gp-border);
+    border-radius: 18px;
+
+    box-shadow: var(--gp-shadow);
+}
+
+.gp-settings-brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 48px;
+    height: 48px;
+
+    flex-shrink: 0;
+
+    border-radius: 14px;
+
+    background: #16a34a;
+    color: #ffffff;
+
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.gp-settings-brand-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: inherit;
+}
+
+.gp-settings-brand-name {
+    color: var(--gp-text);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.gp-settings-brand-description {
+    margin-top: 3px;
+    color: var(--gp-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   05. GROUPES DE NAVIGATION
+   ========================================================= */
+
+.gp-settings-group {
+    margin-bottom: 24px;
+}
+
+.gp-settings-group-title {
+    padding: 0 12px 8px;
+
+    color: var(--gp-muted);
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.gp-settings-group-card {
+    overflow: hidden;
+
+    background: var(--gp-card);
+
+    border: 1px solid var(--gp-border);
+    border-radius: 16px;
+
+    box-shadow: var(--gp-shadow);
+}
+
+
+/* =========================================================
+   06. ELEMENTS DE NAVIGATION
+   ========================================================= */
+
+.gp-settings-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    min-height: 58px;
+
+    padding: 11px 13px;
+
+    background: transparent;
+    color: var(--gp-text);
+
+    text-align: start;
+
+    cursor: pointer;
+
+    transition:
+        background 150ms ease,
+        color 150ms ease;
+}
+
+.gp-settings-nav-item + .gp-settings-nav-item {
+    border-top: 1px solid var(--gp-border);
+}
+
+.gp-settings-nav-item:hover {
+    background: var(--gp-hover);
+}
+
+.gp-settings-nav-item.is-active {
+    background: var(--gp-accent-soft);
+    color: var(--gp-accent);
+}
+
+.gp-settings-nav-item:focus-visible {
+    outline: 2px solid var(--gp-accent);
+    outline-offset: -2px;
+}
+
+.gp-settings-nav-label {
+    flex: 1;
+    min-width: 0;
+
+    font-size: 14px;
+    font-weight: 550;
+
+    overflow-wrap: anywhere;
+}
+
+.gp-settings-chevron {
+    width: 16px;
+    height: 16px;
+
+    flex-shrink: 0;
+
+    color: var(--gp-muted);
+}
+
+
+/* =========================================================
+   07. ICONES INSPIREES D'IOS
+   ========================================================= */
+
+.gp-settings-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    border-radius: 9px;
+
+    color: #ffffff;
+}
+
+.gp-settings-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.gp-icon-gray {
+    background: #8e8e93;
+}
+
+.gp-icon-blue {
+    background: #007aff;
+}
+
+.gp-icon-green {
+    background: #34c759;
+}
+
+.gp-icon-orange {
+    background: #ff9500;
+}
+
+.gp-icon-red {
+    background: #ff3b30;
+}
+
+.gp-icon-purple {
+    background: #af52de;
+}
+
+.gp-icon-indigo {
+    background: #5856d6;
+}
+
+.gp-icon-teal {
+    background: #30b0c7;
+}
+
+
+/* =========================================================
+   08. FORMULAIRES
+   ========================================================= */
+
+.gp-settings-form {
+    width: 100%;
+    min-width: 0;
+}
+
+.gp-settings .fi-section {
+    width: 100%;
+    min-width: 0;
+
+    border-radius: 18px;
+}
+
+.gp-settings .fi-section-content {
+    min-width: 0;
+}
+
+.gp-settings .fi-section-header-heading {
+    font-weight: 700;
+    letter-spacing: -0.2px;
+}
+
+.gp-settings .fi-section-header-description {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.gp-settings input,
+.gp-settings textarea,
+.gp-settings select {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.gp-settings textarea {
+    resize: vertical;
+}
+
+.gp-settings .fi-fo-field {
+    min-width: 0;
+}
+
+.gp-settings .fi-fo-field-wrp {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gp-settings .fi-input-wrp {
+    min-width: 0;
+    border-radius: 10px;
+}
+
+.gp-settings .fi-sc {
+    min-width: 0;
+}
+
+
+/* =========================================================
+   09. VALIDATION ET ERREURS
+   ========================================================= */
+
+.gp-settings .fi-fo-field-wrp-error-message {
+    color: var(--gp-danger);
+
+    font-size: 13px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+.gp-settings-error {
+    padding: 14px 16px;
+    margin-bottom: 16px;
+
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    border-radius: 12px;
+
+    background: rgba(220, 38, 38, 0.06);
+    color: var(--gp-danger);
+
+    font-size: 14px;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================================
+   10. ONGLETS NATIFS FILAMENT
+   ========================================================= */
+
+.gp-settings .fi-sc-tabs {
+    width: 100%;
+    min-width: 0;
+}
+
+.gp-settings .fi-tabs {
+    gap: 6px;
+    padding: 8px;
+
+    background: var(--gp-card);
+
+    border: 1px solid var(--gp-border);
+    border-radius: 16px;
+}
+
+.gp-settings .fi-tabs-item {
+    min-height: 44px;
+
+    border-radius: 10px;
+
+    transition:
+        background 150ms ease,
+        color 150ms ease;
+}
+
+.gp-settings .fi-tabs-item:hover {
+    background: var(--gp-hover);
+}
+
+.gp-settings .fi-tabs-item.fi-active,
+.gp-settings .fi-tabs-item[aria-selected="true"] {
+    background: var(--gp-accent-soft);
+    color: var(--gp-accent);
+}
+
+.gp-settings .fi-tabs-item-label {
+    font-weight: 550;
+}
+
+.gp-settings .fi-sc-tabs-tab {
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* =========================================================
+   11. BARRE D'ENREGISTREMENT
+   ========================================================= */
+
+.gp-settings-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+
+    margin-top: 24px;
+    padding: 16px;
+
+    background: var(--gp-card);
+
+    border: 1px solid var(--gp-border);
+    border-radius: 16px;
+
+    box-shadow: var(--gp-shadow);
+}
+
+.gp-settings-save-bar .fi-btn {
+    min-height: 44px;
+
+    padding-inline: 20px;
+
+    border-radius: 10px;
+
+    font-weight: 600;
+}
+
+.gp-settings-save-bar .fi-btn:disabled,
+.gp-settings-save-bar .fi-btn[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.gp-settings-unsaved {
+    margin-inline-end: auto;
+
+    color: var(--gp-muted);
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================================
+   12. BOUTON RETOUR MOBILE
+   ========================================================= */
+
+.gp-settings-back {
+    display: none;
+}
+
+.gp-settings-back svg {
+    width: 20px;
+    height: 20px;
+}
+
+
+/* =========================================================
+   13. RESUME DES MODIFICATIONS
+   ========================================================= */
+
+.gp-settings-summary {
+    margin-top: 24px;
+    padding: 18px;
+
+    background: var(--gp-card);
+
+    border: 1px solid var(--gp-border);
+    border-radius: 16px;
+
+    box-shadow: var(--gp-shadow);
+}
+
+.gp-settings-summary-title {
+    color: var(--gp-accent);
+
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.gp-settings-summary-description {
+    margin-top: 6px;
+
+    color: var(--gp-muted);
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.gp-settings-summary-row {
+    padding: 12px 0;
+
+    border-bottom: 1px solid var(--gp-border);
+
+    overflow-wrap: anywhere;
+}
+
+.gp-settings-summary-row:last-child {
+    border-bottom: 0;
+}
+
+.gp-settings-summary-label {
+    margin-bottom: 8px;
+
+    color: var(--gp-text);
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.gp-settings-summary-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.gp-settings-summary-old {
+    padding: 10px;
+
+    background: var(--gp-hover);
+    color: var(--gp-muted);
+
+    border-radius: 8px;
+
+    font-size: 13px;
+
+    overflow-wrap: anywhere;
+}
+
+.gp-settings-summary-new {
+    padding: 10px;
+
+    background: var(--gp-accent-soft);
+    color: var(--gp-accent);
+
+    border-radius: 8px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.gp-settings-summary-meta {
+    margin-top: 14px;
+
+    color: var(--gp-muted);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   14. VERSION ORDINATEUR
+   ========================================================= */
+
+@media (min-width: 1024px) {
+
+    .gp-settings .fi-sc-tabs {
+        display: grid;
+
+        grid-template-columns: 245px minmax(0, 1fr);
+
+        align-items: start;
+
+        gap: 24px;
+    }
+
+    .gp-settings .fi-tabs {
+        display: flex;
+
+        flex-direction: column;
+        align-items: stretch;
+
+        position: sticky;
+        top: 90px;
+
+        width: 100%;
+
+        overflow: visible;
+    }
+
+    .gp-settings .fi-tabs-item {
+        justify-content: flex-start;
+
+        width: 100%;
+        min-height: 48px;
+
+        padding: 12px;
+
+        text-align: start;
+    }
+
+    .gp-settings .fi-tabs-item-label {
+        white-space: normal;
+        text-align: start;
+    }
+}
+
+
+/* =========================================================
+   15. VERSION TABLETTE
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .gp-settings-layout {
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 16px;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+
+    .gp-settings .fi-tabs {
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    .gp-settings .fi-tabs-item {
+        flex-shrink: 0;
+    }
+
+    .gp-settings-title {
+        font-size: 28px;
+    }
+}
+
+
+/* =========================================================
+   16. VERSION MOBILE - IPHONE ET ANDROID
+   ========================================================= */
+
+@media (max-width: 767px) {
+
+    .gp-settings {
+        width: 100%;
+        min-width: 0;
+
+        overflow-wrap: anywhere;
+    }
+
+
+    /* EN-TETE */
+
+    .gp-settings-header {
+        align-items: flex-start;
+        gap: 10px;
+
+        margin-bottom: 20px;
+    }
+
+    .gp-settings-title {
+        font-size: 30px;
+        letter-spacing: -1px;
+    }
+
+    .gp-settings-description {
+        font-size: 13px;
+    }
+
+    .gp-settings-language {
+        padding: 6px 10px;
+        font-size: 11px;
+    }
+
+
+    /* ORGANISATION */
+
+    .gp-settings-layout {
+        display: block;
+    }
+
+    .gp-settings-sidebar {
+        position: static;
+        width: 100%;
+    }
+
+    .gp-settings-content {
+        width: 100%;
+        min-width: 0;
+    }
+
+
+    /* IDENTITE */
+
+    .gp-settings-brand {
+        padding: 16px;
+        border-radius: 18px;
+    }
+
+    .gp-settings-brand-logo {
+        width: 46px;
+        height: 46px;
+    }
+
+
+    /* NAVIGATION */
+
+    .gp-settings-group-card {
+        border-radius: 14px;
+    }
+
+    .gp-settings-nav-item {
+        min-height: 56px;
+        padding: 12px;
+    }
+
+    .gp-settings-nav-label {
+        font-size: 15px;
+    }
+
+
+    /* RETOUR */
+
+    .gp-settings-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+
+        min-height: 44px;
+
+        margin-bottom: 16px;
+
+        color: var(--gp-accent);
+
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+
+    /* ONGLETS FILAMENT */
+
+    .gp-settings .fi-sc-tabs {
+        display: block;
+        width: 100%;
+    }
+
+    .gp-settings .fi-tabs {
+        display: flex;
+
+        flex-direction: column;
+        align-items: stretch;
+
+        width: 100%;
+
+        gap: 0;
+        padding: 0;
+
+        margin-bottom: 20px;
+
+        overflow: hidden;
+
+        border-radius: 14px;
+    }
+
+    .gp-settings .fi-tabs-item {
+        justify-content: flex-start;
+
+        width: 100%;
+        min-height: 54px;
+
+        padding: 12px 16px;
+
+        border-radius: 0;
+
+        text-align: start;
+    }
+
+    .gp-settings .fi-tabs-item + .fi-tabs-item {
+        border-top: 1px solid var(--gp-border);
+    }
+
+    .gp-settings .fi-tabs-item-label {
+        flex: 1;
+
+        font-size: 15px;
+
+        white-space: normal;
+        text-align: start;
+    }
+
+    .gp-settings .fi-tabs-item::after {
+        content: '\203A';
+
+        margin-inline-start: auto;
+
+        color: var(--gp-muted);
+
+        font-size: 24px;
+        line-height: 1;
+    }
+
+
+    /* FORMULAIRES */
+
+    .gp-settings input,
+    .gp-settings textarea,
+    .gp-settings select {
+        font-size: 16px !important;
+    }
+
+    .gp-settings .fi-section {
+        width: 100%;
+        min-width: 0;
+
+        border-radius: 14px;
+    }
+
+    .gp-settings .fi-section-content {
+        min-width: 0;
+    }
+
+    .gp-settings .fi-sc {
+        min-width: 0;
+    }
+
+    .gp-settings .fi-input-wrp {
+        min-height: 44px;
+    }
+
+    .gp-settings .fi-section-header-heading {
+        font-size: 16px;
+    }
+
+    .gp-settings .fi-section-header-description {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+
+    /* ESPACE POUR LE BOUTON FIXE */
+
+    .gp-settings-form {
+        padding-bottom:
+            calc(110px + env(safe-area-inset-bottom, 0px));
+    }
+
+
+    /* BARRE FIXE D'ENREGISTREMENT */
+
+    .gp-settings-save-bar {
+        position: fixed;
+
+        right: 0;
+        bottom: 0;
+        left: 0;
+
+        z-index: 30;
+
+        display: flex;
+        flex-direction: column;
+
+        gap: 8px;
+
+        margin: 0;
+
+        padding:
+            12px
+            16px
+            calc(12px + env(safe-area-inset-bottom, 0px));
+
+        background: var(--gp-card);
+
+        border: 0;
+        border-top: 1px solid var(--gp-border);
+        border-radius: 0;
+
+        box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .gp-settings-save-bar .fi-btn {
+        width: 100%;
+        min-height: 48px;
+
+        border-radius: 12px;
+
+        font-size: 16px;
+    }
+
+    .gp-settings-unsaved {
+        width: 100%;
+        margin: 0;
+
+        font-size: 12px;
+        text-align: center;
+    }
+
+
+    /* RESUME */
+
+    .gp-settings-summary {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .gp-settings-summary-values {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+}
+
+
+/* =========================================================
+   17. PETITS ECRANS
+   ========================================================= */
+
+@media (max-width: 360px) {
+
+    .gp-settings-title {
+        font-size: 26px;
+    }
+
+    .gp-settings-brand {
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .gp-settings-nav-item {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .gp-settings .fi-tabs-item {
+        padding: 10px 12px;
+    }
+
+    .gp-settings-save-bar {
+        padding-inline: 12px;
+    }
+}
+
+
+/* =========================================================
+   18. ACCESSIBILITE - REDUCTION DES ANIMATIONS
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .gp-settings *,
+    .gp-settings *::before,
+    .gp-settings *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}

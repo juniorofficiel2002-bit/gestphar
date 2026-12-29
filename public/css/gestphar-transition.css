@@ -1,0 +1,338 @@
+/* ============================================
+   GESTPHAR - TRANSITIONS GLOBALES
+============================================ */
+
+:root {
+    --gp-transition-duration: 320ms;
+    --gp-transition-easing: cubic-bezier(.4, 0, .2, 1);
+}
+
+/* ============================================
+   ECRAN PRINCIPAL
+============================================ */
+
+.gp-transition {
+    position: fixed;
+    inset: 0;
+
+    z-index: 2147483000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    height: 100%;
+
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            #047857 0%,
+            transparent 65%
+        ),
+        linear-gradient(
+            145deg,
+            #022c22,
+            #064e3b
+        );
+
+    color: #ffffff;
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity var(--gp-transition-duration)
+            var(--gp-transition-easing),
+        visibility var(--gp-transition-duration);
+}
+
+/* ============================================
+   TRANSITION ACTIVE
+============================================ */
+
+.gp-transition.is-active,
+html.gp-transition-enter .gp-transition {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+html.gp-transition-enter .gp-transition {
+    transition: none;
+}
+
+/* ============================================
+   DECORATION
+============================================ */
+
+.gp-transition::before,
+.gp-transition::after {
+    content: "";
+
+    position: absolute;
+
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 50%;
+
+    pointer-events: none;
+}
+
+.gp-transition::before {
+    width: 550px;
+    height: 550px;
+
+    top: -220px;
+    right: -200px;
+}
+
+.gp-transition::after {
+    width: 700px;
+    height: 700px;
+
+    bottom: -350px;
+    left: -250px;
+}
+
+/* ============================================
+   CONTENU
+============================================ */
+
+.gp-transition-content {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: 100%;
+    max-width: 360px;
+
+    padding: 30px;
+
+    text-align: center;
+
+    font-family:
+        Inter,
+        "Segoe UI",
+        Arial,
+        sans-serif;
+
+    opacity: 0;
+
+    transform:
+        translateY(12px)
+        scale(.96);
+
+    transition:
+        opacity 280ms ease,
+        transform 320ms
+            cubic-bezier(.2, .8, .2, 1);
+}
+
+.gp-transition.is-active .gp-transition-content,
+html.gp-transition-enter .gp-transition-content {
+    opacity: 1;
+
+    transform:
+        translateY(0)
+        scale(1);
+}
+
+/* ============================================
+   LOGO
+============================================ */
+
+.gp-transition-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 96px;
+    height: 96px;
+
+    padding: 12px;
+
+    background: #ffffff;
+
+    border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 26px;
+
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, .22);
+}
+
+.gp-transition-logo img {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
+.gp-transition.is-active .gp-transition-logo,
+html.gp-transition-enter .gp-transition-logo {
+    animation:
+        gp-transition-pulse
+        1.8s
+        ease-in-out
+        infinite;
+}
+
+@keyframes gp-transition-pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.045);
+    }
+}
+
+/* ============================================
+   NOM DU LOGICIEL
+============================================ */
+
+.gp-transition-name {
+    margin-top: 24px;
+
+    color: #ffffff;
+
+    font-size: 29px;
+    font-weight: 800;
+
+    letter-spacing: 2px;
+}
+
+.gp-transition-subtitle {
+    margin-top: 10px;
+
+    color: #a7f3d0;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    line-height: 1.5;
+}
+
+/* ============================================
+   CHARGEMENT
+============================================ */
+
+.gp-transition-progress {
+    position: relative;
+
+    width: 190px;
+    height: 4px;
+
+    margin-top: 28px;
+
+    overflow: hidden;
+
+    background: rgba(255, 255, 255, .15);
+
+    border-radius: 30px;
+}
+
+.gp-transition-progress span {
+    position: absolute;
+
+    top: 0;
+    left: -45%;
+
+    width: 45%;
+    height: 100%;
+
+    background:
+        linear-gradient(
+            90deg,
+            #34d399,
+            #ecfdf5
+        );
+
+    border-radius: 30px;
+}
+
+.gp-transition.is-active .gp-transition-progress span,
+html.gp-transition-enter .gp-transition-progress span {
+    animation:
+        gp-transition-progress
+        1.3s
+        ease-in-out
+        infinite;
+}
+
+@keyframes gp-transition-progress {
+    0% {
+        left: -45%;
+    }
+
+    100% {
+        left: 100%;
+    }
+}
+
+/* ============================================
+   MODE SOMBRE
+============================================ */
+
+html.dark .gp-transition {
+    background:
+        radial-gradient(
+            ellipse at 50% 35%,
+            #064e3b,
+            transparent 65%
+        ),
+        #020617;
+}
+
+/* ============================================
+   RESPONSIVE
+============================================ */
+
+@media (max-width: 600px) {
+    .gp-transition-logo {
+        width: 80px;
+        height: 80px;
+
+        border-radius: 22px;
+    }
+
+    .gp-transition-name {
+        font-size: 25px;
+    }
+
+    .gp-transition-progress {
+        width: 160px;
+    }
+}
+
+/* ============================================
+   ACCESSIBILITE
+============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    .gp-transition,
+    .gp-transition-content {
+        transition: none !important;
+    }
+
+    .gp-transition-logo,
+    .gp-transition-progress span {
+        animation: none !important;
+    }
+
+    .gp-transition-content {
+        transform: none !important;
+    }
+}
+/* V20: non-blocking navigation feedback */
+html.gp-loading::after { content: ''; position: fixed; top: 0; left: 0; height: 3px; width: 35%; background: #10b981; z-index: 2147483001; pointer-events: none; animation: gp-bar 1s ease-in-out infinite; }
+@keyframes gp-bar { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+html.gp-page-arrival main { animation: gp-arrival 200ms ease-out; }
+@keyframes gp-arrival { from { opacity: .75; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html.gp-loading::after, html.gp-page-arrival main { animation: none; } .gp-transition { display: none !important; } }

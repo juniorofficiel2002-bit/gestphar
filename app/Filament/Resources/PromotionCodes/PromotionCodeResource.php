@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\PromotionCodes;
 
 use App\Filament\Resources\PromotionCodes\Pages\ManagePromotionCodes;
+use App\Filament\Support\AdminNavigation;
 use App\Models\PromotionCode;
 use BackedEnum;
-use UnitEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -35,22 +35,28 @@ class PromotionCodeResource extends Resource
     protected static string|BackedEnum|null $navigationIcon =
         'heroicon-o-ticket';
 
-    protected static string|UnitEnum|null $navigationGroup =
-        'Marketing';
-
     protected static ?string $recordTitleAttribute = 'code';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 30;
+
+    // ============================================
+    // TRADUCTIONS
+    // ============================================
 
     private static function tr(string $fr, string $en): string
     {
         return app()->getLocale() === 'en' ? $en : $fr;
     }
 
-    private static function isAdmin(): bool
+    // ============================================
+    // NAVIGATION
+    // ============================================
+
+    public static function getNavigationGroup(): ?string
     {
-        return auth()->check()
-            && (bool) auth()->user()->is_admin;
+        return AdminNavigation::label(
+            AdminNavigation::COMMERCE
+        );
     }
 
     public static function getNavigationLabel(): string
@@ -72,6 +78,16 @@ class PromotionCodeResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return static::getNavigationLabel();
+    }
+
+    // ============================================
+    // AUTORISATIONS ADMINISTRATIVES
+    // ============================================
+
+    private static function isAdmin(): bool
+    {
+        return auth()->check()
+            && (bool) auth()->user()->is_admin;
     }
 
     public static function canViewAny(): bool
@@ -104,12 +120,16 @@ class PromotionCodeResource extends Resource
         return false;
     }
 
+    // ============================================
+    // FORMULAIRE
+    // ============================================
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
 
             // ========================================
-            // INFORMATIONS GÉNÉRALES
+            // INFORMATIONS GENERALES
             // ========================================
 
             Section::make(
@@ -153,7 +173,7 @@ class PromotionCodeResource extends Resource
                 ->columnSpanFull(),
 
             // ========================================
-            // CONFIGURATION DE LA RÉDUCTION
+            // CONFIGURATION DE LA REDUCTION
             // ========================================
 
             Section::make(
@@ -170,14 +190,17 @@ class PromotionCodeResource extends Resource
                             'Discount type'
                         ))
                         ->options([
+
                             'percentage' => self::tr(
                                 'Pourcentage',
                                 'Percentage'
                             ),
+
                             'fixed' => self::tr(
                                 'Montant fixe',
                                 'Fixed amount'
                             ),
+
                         ])
                         ->default('percentage')
                         ->required()
@@ -215,8 +238,11 @@ class PromotionCodeResource extends Resource
                             'Applicable currency'
                         ))
                         ->options([
+
                             'CDF' => 'CDF',
+
                             'USD' => 'USD',
+
                         ])
                         ->placeholder(
                             self::tr(
@@ -291,7 +317,7 @@ class PromotionCodeResource extends Resource
                 ->columnSpanFull(),
 
             // ========================================
-            // PROGRAMMATION
+            // PERIODE DE VALIDITE
             // ========================================
 
             Section::make(
@@ -334,7 +360,7 @@ class PromotionCodeResource extends Resource
     }
 
     // ============================================
-    // VALIDATION CÔTÉ SERVEUR
+    // VALIDATION COTE SERVEUR
     // ============================================
 
     public static function validatePromotion(
@@ -351,14 +377,20 @@ class PromotionCodeResource extends Resource
         $validated = Validator::make($data, [
 
             'code' => [
+
                 'required',
+
                 'string',
+
                 'max:50',
+
                 'regex:/^[A-Z0-9_-]+$/D',
+
                 \Illuminate\Validation\Rule::unique(
                     'promotion_codes',
                     'code'
                 )->ignore($record?->id),
+
             ],
 
             'name' => 'required|string|max:150',
@@ -387,6 +419,10 @@ class PromotionCodeResource extends Resource
 
         $value = (float) $validated['value'];
 
+        // ========================================
+        // VALIDATION DU POURCENTAGE
+        // ========================================
+
         if (
             $validated['type'] === 'percentage'
             && (
@@ -396,35 +432,49 @@ class PromotionCodeResource extends Resource
         ) {
 
             throw ValidationException::withMessages([
+
                 'value' => self::tr(
                     'Le pourcentage doit être compris entre 0,01 et 99,99.',
                     'Percentage must be between 0.01 and 99.99.'
                 ),
+
             ]);
         }
+
+        // ========================================
+        // VALIDATION DU MONTANT FIXE
+        // ========================================
 
         if ($validated['type'] === 'fixed') {
 
             if ($value < 1 || floor($value) !== $value) {
 
                 throw ValidationException::withMessages([
+
                     'value' => self::tr(
                         'La réduction fixe doit être un montant entier positif.',
                         'Fixed discount must be a positive integer.'
                     ),
+
                 ]);
             }
 
             if (empty($validated['currency'])) {
 
                 throw ValidationException::withMessages([
+
                     'currency' => self::tr(
                         'Sélectionnez une devise.',
                         'Select a currency.'
                     ),
+
                 ]);
             }
         }
+
+        // ========================================
+        // VALIDATION DU MONTANT MINIMUM
+        // ========================================
 
         if (
             !empty($validated['minimum_amount'])
@@ -432,12 +482,18 @@ class PromotionCodeResource extends Resource
         ) {
 
             throw ValidationException::withMessages([
+
                 'currency' => self::tr(
                     'Une devise est obligatoire pour le montant minimum.',
                     'A currency is required for the minimum amount.'
                 ),
+
             ]);
         }
+
+        // ========================================
+        // VALIDATION DES DATES
+        // ========================================
 
         if (
             !empty($validated['starts_at'])
@@ -452,12 +508,18 @@ class PromotionCodeResource extends Resource
         ) {
 
             throw ValidationException::withMessages([
+
                 'expires_at' => self::tr(
                     'La date d’expiration doit suivre la date de début.',
                     'Expiration must be after the start date.'
                 ),
+
             ]);
         }
+
+        // ========================================
+        // PROTECTION DES PROMOTIONS EXPIREES
+        // ========================================
 
         if (
             !empty($validated['is_active'])
@@ -468,24 +530,33 @@ class PromotionCodeResource extends Resource
         ) {
 
             throw ValidationException::withMessages([
+
                 'expires_at' => self::tr(
                     'Impossible d’activer une promotion expirée.',
                     'An expired promotion cannot be activated.'
                 ),
+
             ]);
         }
 
+        // ========================================
+        // PROTECTION DES PROMOTIONS DEJA UTILISEES
+        // ========================================
+
         if ($record && $record->redemptions()->exists()) {
 
-            // Préserver les conditions des promotions
-            // déjà utilisées ou réservées.
-
             $immutableFields = [
+
                 'code',
+
                 'type',
+
                 'value',
+
                 'currency',
+
                 'minimum_amount',
+
             ];
 
             $record->fill($validated);
@@ -495,10 +566,12 @@ class PromotionCodeResource extends Resource
                 if ($record->isDirty($field)) {
 
                     throw ValidationException::withMessages([
+
                         $field => self::tr(
                             'Ce paramètre ne peut plus être modifié après utilisation.',
                             'This setting cannot be changed after use.'
                         ),
+
                     ]);
                 }
             }
@@ -511,10 +584,12 @@ class PromotionCodeResource extends Resource
             ) {
 
                 throw ValidationException::withMessages([
+
                     'max_uses' => self::tr(
                         'La limite ne peut pas être inférieure aux utilisations et réservations existantes.',
                         'The limit cannot be below existing uses and reservations.'
                     ),
+
                 ]);
             }
         }
@@ -532,15 +607,23 @@ class PromotionCodeResource extends Resource
 
             ->modifyQueryUsing(
                 fn ($query) => $query->withCount([
+
                     'completedRedemptions',
+
                     'reservedRedemptions',
+
                     'activeRedemptions',
+
                 ])
             )
 
             ->defaultSort('created_at', 'desc')
 
             ->columns([
+
+                // ====================================
+                // CODE PROMOTIONNEL
+                // ====================================
 
                 TextColumn::make('code')
                     ->label('Code')
@@ -553,6 +636,10 @@ class PromotionCodeResource extends Resource
                     ->label(self::tr('Nom', 'Name'))
                     ->searchable()
                     ->wrap(),
+
+                // ====================================
+                // REDUCTION
+                // ====================================
 
                 TextColumn::make('value')
                     ->label(self::tr(
@@ -568,15 +655,27 @@ class PromotionCodeResource extends Resource
                     ->badge()
                     ->color('success'),
 
+                // ====================================
+                // ACTIVATION
+                // ====================================
+
                 IconColumn::make('is_active')
                     ->label(self::tr('Active', 'Active'))
                     ->boolean(),
 
+                // ====================================
+                // DISPONIBILITE
+                // ====================================
+
                 TextColumn::make('availability')
-                    ->label(self::tr('Disponibilité', 'Availability'))
+                    ->label(self::tr(
+                        'Disponibilité',
+                        'Availability'
+                    ))
                     ->state(function (PromotionCode $record) {
 
                         if (!$record->is_active) {
+
                             return self::tr(
                                 'Désactivée',
                                 'Disabled'
@@ -584,6 +683,7 @@ class PromotionCodeResource extends Resource
                         }
 
                         if ($record->isExpired()) {
+
                             return self::tr(
                                 'Expirée',
                                 'Expired'
@@ -591,6 +691,7 @@ class PromotionCodeResource extends Resource
                         }
 
                         if (!$record->hasStarted()) {
+
                             return self::tr(
                                 'Programmée',
                                 'Scheduled'
@@ -602,6 +703,7 @@ class PromotionCodeResource extends Resource
                             && $record->active_redemptions_count
                                 >= $record->max_uses
                         ) {
+
                             return self::tr(
                                 'Épuisée',
                                 'Exhausted'
@@ -612,8 +714,13 @@ class PromotionCodeResource extends Resource
                             'Disponible',
                             'Available'
                         );
+
                     })
                     ->badge(),
+
+                // ====================================
+                // UTILISATIONS
+                // ====================================
 
                 TextColumn::make('completed_redemptions_count')
                     ->label(self::tr(
@@ -653,6 +760,10 @@ class PromotionCodeResource extends Resource
                                 )
                     ),
 
+                // ====================================
+                // EXPIRATION
+                // ====================================
+
                 TextColumn::make('expires_at')
                     ->label(self::tr(
                         'Expiration',
@@ -663,6 +774,10 @@ class PromotionCodeResource extends Resource
                     ->placeholder('∞'),
 
             ])
+
+            // ========================================
+            // FILTRES
+            // ========================================
 
             ->filters([
 
@@ -678,33 +793,51 @@ class PromotionCodeResource extends Resource
                         'Discount type'
                     ))
                     ->options([
+
                         'percentage' => self::tr(
                             'Pourcentage',
                             'Percentage'
                         ),
+
                         'fixed' => self::tr(
                             'Montant fixe',
                             'Fixed amount'
                         ),
+
                     ]),
 
                 SelectFilter::make('currency')
                     ->options([
+
                         'CDF' => 'CDF',
+
                         'USD' => 'USD',
+
                     ]),
 
             ])
 
+            // ========================================
+            // ACTIONS ADMINISTRATIVES
+            // ========================================
+
             ->recordActions([
 
+                // ====================================
+                // MODIFICATION
+                // ====================================
+
                 EditAction::make()
+
                     ->using(function (
                         PromotionCode $record,
                         array $data
                     ): PromotionCode {
 
-                        abort_unless(static::isAdmin(), 403);
+                        abort_unless(
+                            static::isAdmin(),
+                            403
+                        );
 
                         return DB::transaction(function () use (
                             $record,
@@ -727,48 +860,82 @@ class PromotionCodeResource extends Resource
                             return $promotion;
 
                         }, 3);
+
                     }),
 
+                // ====================================
+                // DESACTIVATION
+                // ====================================
+
                 Action::make('disable')
+
                     ->label(self::tr(
                         'Désactiver',
                         'Disable'
                     ))
+
                     ->icon('heroicon-o-pause-circle')
+
                     ->color('danger')
+
                     ->requiresConfirmation()
+
                     ->visible(
                         fn (PromotionCode $record) =>
                             $record->is_active
                     )
+
                     ->action(function (PromotionCode $record) {
 
-                        abort_unless(static::isAdmin(), 403);
+                        abort_unless(
+                            static::isAdmin(),
+                            403
+                        );
 
                         $record->update([
+
                             'is_active' => false,
+
                         ]);
 
                         Notification::make()
+
                             ->title(self::tr(
                                 'Promotion désactivée',
                                 'Promotion disabled'
                             ))
+
                             ->success()
+
                             ->send();
+
                     }),
 
             ])
 
+            // ========================================
+            // ACTIONS GROUPEES
+            // ========================================
+
             ->toolbarActions([])
+
+            // ========================================
+            // PAGINATION
+            // ========================================
 
             ->paginated([10, 25, 50]);
     }
 
+    // ============================================
+    // ROUTES
+    // ============================================
+
     public static function getPages(): array
     {
         return [
+
             'index' => ManagePromotionCodes::route('/'),
+
         ];
     }
 }

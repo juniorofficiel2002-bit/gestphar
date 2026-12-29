@@ -19,6 +19,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserResource extends Resource
 {
+
+    protected static ?int $navigationSort = 20;
+
+
+    public static function getNavigationGroup(): ?string
+    {
+        return \App\Filament\Support\AdminNavigation::label(
+            \App\Filament\Support\AdminNavigation::CONFIGURATION
+        );
+    }
+
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon =

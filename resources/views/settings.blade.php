@@ -6,59 +6,102 @@
 
 @php
     $user = Auth::user();
+
     $isFrench = app()->getLocale() !== 'en';
+
+    $tr = fn ($fr, $en) => $isFrench ? $fr : $en;
+
+    // ============================================
+    // PHOTO DE PROFIL - CLOUDFLARE R2
+    // ============================================
 
     $avatarUrl = null;
 
     if ($user->profile_photo_path) {
+
         try {
+
             $avatarUrl = Storage::disk('public')
                 ->url($user->profile_photo_path);
+
         } catch (\Throwable $e) {
+
             $avatarUrl = null;
         }
     }
 
+    // ============================================
+    // PREFERENCES DU CLIENT
+    // ============================================
+
     $marketingConsent = $user->marketing_consent_at !== null;
 
     $navigation = [
+
         [
             'id' => 'profile',
             'label' => __('messages.general'),
             'icon' => 'M4 21v-2a8 8 0 0 1 16 0v2 M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
         ],
+
         [
             'id' => 'profile-photo',
             'label' => __('messages.profile_photo'),
             'icon' => 'M3 3h18v18H3z M3 17l6-6 5 5 3-3 4 4',
         ],
+
         [
             'id' => 'edit-info',
             'label' => __('messages.edit_info'),
             'icon' => 'M15 5l4 4M4 20l4-1L20 7l-4-4L4 15z',
         ],
+
         [
             'id' => 'preferences',
             'label' => __('messages.appearance_language'),
             'icon' => 'M12 2v2m0 16v2M2 12h2m16 0h2M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
         ],
+
+        [
+            'id' => 'notifications',
+            'label' => $tr(
+                'Notifications',
+                'Notifications'
+            ),
+            'icon' => 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+        ],
+
     ];
 
     if (!$user->is_admin) {
+
         $navigation[] = [
+
             'id' => 'marketing',
-            'label' => $isFrench
-                ? 'Communications commerciales'
-                : 'Marketing communications',
+
+            'label' => $tr(
+                'Communications commerciales',
+                'Marketing communications'
+            ),
+
             'icon' => 'M3 5h18v14H3zM3 7l9 6 9-6',
+
         ];
     }
 
     $navigation[] = [
+
         'id' => 'security',
+
         'label' => __('messages.change_password'),
+
         'icon' => 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',
+
     ];
+
+    // ============================================
+    // STYLES COMMUNS
+    // ============================================
 
     $sectionClass = 'bg-white dark:bg-gray-800 rounded-3xl border border-slate-100 dark:border-gray-700 shadow-sm p-6 sm:p-8 scroll-mt-24';
 
@@ -69,38 +112,24 @@
     $labelClass = 'block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2';
 
     $successClass = 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800 rounded-xl p-4 mb-6 text-sm font-medium';
+
 @endphp
 
-<div class="max-w-6xl mx-auto px-4 py-8 sm:py-12 lg:py-16">
+<div class="max-w-6xl mx-auto px-4 py-8 sm:py-12 lg:py-16 gp-wide-shell">
 
-    {{-- EN-TÊTE --}}
+    {{-- ========================================
+         EN-TETE
+    ========================================= --}}
 
     <div class="mb-8">
 
-        <a href="{{ route('dashboard') }}"
-           class="inline-flex items-center gap-2 text-sm font-semibold
-                  text-gray-500 dark:text-gray-400 hover:text-primary
-                  transition mb-5">
-
-            <svg class="w-4 h-4"
-                 fill="none"
-                 viewBox="0 0 24 24"
-                 stroke="currentColor"
-                 stroke-width="2">
-
-                <path stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M19 12H5m7 7-7-7 7-7"/>
-
-            </svg>
-
-            {{ __('messages.dashboard') }}
-
-        </a>
+        
 
         <p class="text-xs font-bold uppercase tracking-widest
                   text-primary mb-2">
+
             GESTPHAR
+
         </p>
 
         <h1 class="text-2xl sm:text-3xl lg:text-4xl
@@ -112,18 +141,21 @@
 
         <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
 
-            {{ $isFrench
-                ? 'Gérez votre compte, vos préférences et votre sécurité.'
-                : 'Manage your account, preferences and security.' }}
+            {{ $tr(
+                'Gérez votre compte, vos préférences et votre sécurité.',
+                'Manage your account, preferences and security.'
+            ) }}
 
         </p>
 
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-4
-                gap-6 lg:gap-8 items-start">
+                gap-6 lg:gap-8 items-start gp-break-content">
 
-        {{-- NAVIGATION LATÉRALE --}}
+        {{-- ====================================
+             NAVIGATION LATERALE
+        ===================================== --}}
 
         <aside class="lg:col-span-1 lg:sticky lg:top-24">
 
@@ -132,7 +164,7 @@
                         shadow-sm p-3">
 
                 <nav class="grid grid-cols-1 sm:grid-cols-2
-                            lg:grid-cols-1 gap-2">
+                            lg:grid-cols-1 gap-2 gp-break-content">
 
                     @foreach($navigation as $item)
 
@@ -169,11 +201,15 @@
 
         </aside>
 
-        {{-- CONTENU PRINCIPAL --}}
+        {{-- ====================================
+             CONTENU PRINCIPAL
+        ===================================== --}}
 
         <div class="lg:col-span-3 space-y-6 min-w-0">
 
-            {{-- PROFIL UTILISATEUR --}}
+            {{-- =================================
+                 PROFIL UTILISATEUR
+            ================================== --}}
 
             <section id="profile"
                      class="relative overflow-hidden bg-white
@@ -189,7 +225,7 @@
                 <div class="relative p-6 sm:p-8">
 
                     <div class="flex flex-col sm:flex-row
-                                items-center sm:items-start gap-6">
+                                items-center sm:items-start gap-6 gp-flex-safe">
 
                         {{-- AVATAR --}}
 
@@ -198,7 +234,7 @@
                                     overflow-hidden shrink-0
                                     flex items-center justify-center
                                     text-3xl font-extrabold
-                                    ring-4 ring-primary/10">
+                                    ring-4 ring-primary/10 gp-flex-safe">
 
                             @if($avatarUrl)
 
@@ -216,7 +252,7 @@
                         </div>
 
                         <div class="flex-1 min-w-0
-                                    text-center sm:text-left">
+                                    text-center sm:text-left gp-flex-safe">
 
                             <h2 class="text-xl sm:text-2xl font-extrabold
                                        text-slate-900 dark:text-white
@@ -233,7 +269,7 @@
 
                             </p>
 
-                            {{-- STATUT DE VÉRIFICATION --}}
+                            {{-- VERIFICATION EMAIL --}}
 
                             <div class="mt-3">
 
@@ -251,9 +287,10 @@
                                                      bg-emerald-500">
                                         </span>
 
-                                        {{ $isFrench
-                                            ? 'Adresse e-mail vérifiée'
-                                            : 'Email verified' }}
+                                        {{ $tr(
+                                            'Adresse e-mail vérifiée',
+                                            'Email verified'
+                                        ) }}
 
                                     </span>
 
@@ -271,9 +308,10 @@
                                                      bg-amber-500">
                                         </span>
 
-                                        {{ $isFrench
-                                            ? 'Adresse e-mail non vérifiée'
-                                            : 'Email not verified' }}
+                                        {{ $tr(
+                                            'Adresse e-mail non vérifiée',
+                                            'Email not verified'
+                                        ) }}
 
                                     </span>
 
@@ -282,7 +320,7 @@
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2
-                                        gap-4 mt-6">
+                                        gap-4 mt-6 gp-break-content">
 
                                 <div class="bg-slate-50 dark:bg-gray-900
                                             rounded-xl p-4">
@@ -335,15 +373,18 @@
 
             </section>
 
-            {{-- PHOTO DE PROFIL CLOUDFLARE R2 --}}
+            {{-- =================================
+                 PHOTO DE PROFIL
+            ================================== --}}
 
-            <section id="profile-photo" class="{{ $sectionClass }}">
-
-                <div class="flex items-center gap-3 mb-6">
+            <section id="profile-photo"
+                     class="{{ $sectionClass }}">
+<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
+<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
-                                justify-center">
+                                justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6"
                              fill="none"
@@ -369,7 +410,9 @@
 
                     </h2>
 
-                </div>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+<div class="pt-6 min-w-0">
+
 
                 <form method="POST"
                       action="{{ route('user-profile-photo.update') }}"
@@ -387,10 +430,10 @@
                         <div class="w-24 h-24 mx-auto mb-5 rounded-2xl
                                     overflow-hidden bg-primary/10
                                     text-primary flex items-center
-                                    justify-center">
+                                    justify-center gp-flex-safe">
 
                             <img id="photo-preview"
-                                 alt="{{ $isFrench ? 'Aperçu' : 'Preview' }}"
+                                 alt="{{ $tr('Aperçu', 'Preview') }}"
                                  class="hidden w-full h-full object-cover">
 
                             <svg id="photo-placeholder"
@@ -435,9 +478,10 @@
                         <p class="text-xs text-gray-500
                                   dark:text-gray-400 mt-4">
 
-                            {{ $isFrench
-                                ? 'Formats JPG, PNG et WEBP. Taille maximale : 2 Mo.'
-                                : 'JPG, PNG and WEBP formats. Maximum size: 2 MB.' }}
+                            {{ $tr(
+                                'Formats JPG, PNG et WEBP. Taille maximale : 2 Mo.',
+                                'JPG, PNG and WEBP formats. Maximum size: 2 MB.'
+                            ) }}
 
                         </p>
 
@@ -450,14 +494,17 @@
                     @error('profile_photo')
 
                         <p class="text-sm text-red-600 dark:text-red-400">
+
                             {{ $message }}
+
                         </p>
 
                     @enderror
 
-                    <div class="flex justify-end">
+                    <div class="flex justify-end gp-flex-safe">
 
-                        <button type="submit" class="{{ $buttonClass }}">
+                        <button type="submit"
+                                class="{{ $buttonClass }}">
 
                             {{ __('messages.upload') }}
 
@@ -467,17 +514,22 @@
 
                 </form>
 
-            </section>
+            
+</div></details>
+</section>
 
-            {{-- MODIFICATION DES INFORMATIONS --}}
+            {{-- =================================
+                 INFORMATIONS PERSONNELLES
+            ================================== --}}
 
-            <section id="edit-info" class="{{ $sectionClass }}">
-
-                <div class="flex items-center gap-3 mb-6">
+            <section id="edit-info"
+                     class="{{ $sectionClass }}">
+<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
+<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
-                                justify-center">
+                                justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6"
                              fill="none"
@@ -501,7 +553,9 @@
 
                     </h2>
 
-                </div>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+<div class="pt-6 min-w-0">
+
 
                 @if(session('status') === 'profile-updated')
 
@@ -518,11 +572,13 @@
                       class="space-y-5">
 
                     @csrf
+
                     @method('PUT')
 
                     <div>
 
-                        <label for="name" class="{{ $labelClass }}">
+                        <label for="name"
+                               class="{{ $labelClass }}">
 
                             {{ __('messages.full_name') }}
 
@@ -540,18 +596,21 @@
                         @error('name')
 
                             <p class="text-sm text-red-600 mt-2">
+
                                 {{ $message }}
+
                             </p>
 
                         @enderror
 
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 gp-break-content">
 
                         <div>
 
-                            <label for="email" class="{{ $labelClass }}">
+                            <label for="email"
+                                   class="{{ $labelClass }}">
 
                                 {{ __('messages.email') }}
 
@@ -569,7 +628,9 @@
                             @error('email')
 
                                 <p class="text-sm text-red-600 mt-2">
+
                                     {{ $message }}
+
                                 </p>
 
                             @enderror
@@ -578,7 +639,8 @@
 
                         <div>
 
-                            <label for="phone" class="{{ $labelClass }}">
+                            <label for="phone"
+                                   class="{{ $labelClass }}">
 
                                 {{ __('messages.phone') }}
 
@@ -596,7 +658,9 @@
                             @error('phone')
 
                                 <p class="text-sm text-red-600 mt-2">
+
                                     {{ $message }}
+
                                 </p>
 
                             @enderror
@@ -619,9 +683,10 @@
                         <p class="text-sm font-semibold text-amber-700
                                   dark:text-amber-400 mb-3">
 
-                            {{ $isFrench
-                                ? 'Confirmez votre identité pour modifier votre adresse e-mail.'
-                                : 'Confirm your identity to change your email address.' }}
+                            {{ $tr(
+                                'Confirmez votre identité pour modifier votre adresse e-mail.',
+                                'Confirm your identity to change your email address.'
+                            ) }}
 
                         </p>
 
@@ -643,9 +708,10 @@
                             <button type="button"
                                     onclick="togglePassword('profile-current-password', this)"
                                     aria-pressed="false"
-                                    aria-label="{{ $isFrench
-                                        ? 'Afficher le mot de passe'
-                                        : 'Show password' }}"
+                                    aria-label="{{ $tr(
+                                        'Afficher ou masquer le mot de passe',
+                                        'Show or hide password'
+                                    ) }}"
                                     class="absolute right-4 top-1/2
                                            -translate-y-1/2 text-gray-400
                                            hover:text-primary">
@@ -671,7 +737,9 @@
                         @error('current_password')
 
                             <p class="text-sm text-red-600 mt-2">
+
                                 {{ $message }}
+
                             </p>
 
                         @enderror
@@ -679,17 +747,19 @@
                         <p class="text-xs text-amber-700
                                   dark:text-amber-400 mt-3">
 
-                            {{ $isFrench
-                                ? 'Le changement d’adresse e-mail réinitialisera sa vérification et votre consentement commercial.'
-                                : 'Changing your email will reset its verification and your marketing consent.' }}
+                            {{ $tr(
+                                'Le changement d’adresse e-mail réinitialisera sa vérification et votre consentement commercial.',
+                                'Changing your email will reset its verification and your marketing consent.'
+                            ) }}
 
                         </p>
 
                     </div>
 
-                    <div class="flex justify-end pt-2">
+                    <div class="flex justify-end pt-2 gp-flex-safe">
 
-                        <button type="submit" class="{{ $buttonClass }}">
+                        <button type="submit"
+                                class="{{ $buttonClass }}">
 
                             {{ __('messages.save') }}
 
@@ -699,17 +769,22 @@
 
                 </form>
 
-            </section>
+            
+</div></details>
+</section>
 
-            {{-- APPARENCE ET LANGUE --}}
+            {{-- =================================
+                 LANGUE ET APPARENCE
+            ================================== --}}
 
-            <section id="preferences" class="{{ $sectionClass }}">
-
-                <div class="flex items-center gap-3 mb-6">
+            <section id="preferences"
+                     class="{{ $sectionClass }}">
+<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
+<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
-                                justify-center">
+                                justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6"
                              fill="none"
@@ -735,7 +810,9 @@
 
                     </h2>
 
-                </div>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+<div class="pt-6 min-w-0">
+
 
                 @if(session('status') === 'preferences-updated')
 
@@ -752,10 +829,22 @@
                       class="space-y-6">
 
                     @csrf
+                    <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+                        <input type="hidden" name="reduce_animations" value="0">
+                        <label class="flex items-center gap-3 cursor-pointer gp-flex-safe">
+                            <input type="checkbox" name="reduce_animations" value="1" @checked(old('reduce_animations', $user->reduce_animations))>
+                            <span>{{ app()->getLocale() === 'en' ? 'Reduce animations' : 'Réduire les animations' }}</span>
+                        </label>
+                        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">{{ app()->getLocale() === 'en' ? 'System accessibility preferences are always respected.' : 'Les préférences d’accessibilité du système restent prioritaires.' }}</p>
+                    </div>
+
+
+                    {{-- LANGUE --}}
 
                     <div>
 
-                        <label for="locale" class="{{ $labelClass }}">
+                        <label for="locale"
+                               class="{{ $labelClass }}">
 
                             {{ __('messages.language') }}
 
@@ -784,14 +873,16 @@
                         @error('locale')
 
                             <p class="text-sm text-red-600 mt-2">
+
                                 {{ $message }}
+
                             </p>
 
                         @enderror
 
                     </div>
 
-                    {{-- CHOIX DU THÈME --}}
+                    {{-- CHOIX DU THEME --}}
 
                     <fieldset>
 
@@ -801,7 +892,7 @@
 
                         </legend>
 
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-2 gap-4 gp-break-content gp-narrow-grid">
 
                             {{-- MODE CLAIR --}}
 
@@ -847,7 +938,7 @@
                                     <div class="flex items-center
                                                 justify-center gap-2
                                                 text-sm font-semibold
-                                                text-gray-700 dark:text-gray-200">
+                                                text-gray-700 dark:text-gray-200 gp-flex-safe">
 
                                         <svg class="w-5 h-5"
                                              fill="none"
@@ -916,7 +1007,7 @@
                                     <div class="flex items-center
                                                 justify-center gap-2
                                                 text-sm font-semibold
-                                                text-gray-700 dark:text-gray-200">
+                                                text-gray-700 dark:text-gray-200 gp-flex-safe">
 
                                         <svg class="w-5 h-5"
                                              fill="none"
@@ -944,16 +1035,189 @@
                         @error('theme')
 
                             <p class="text-sm text-red-600 mt-2">
+
                                 {{ $message }}
+
                             </p>
 
                         @enderror
 
                     </fieldset>
 
-                    <div class="flex justify-end">
+                    {{-- =========================
+                         NOTIFICATIONS DE MISES A JOUR
+                    ========================== --}}
 
-                        <button type="submit" class="{{ $buttonClass }}">
+                    <div id="notifications"
+                         class="border-t border-slate-200
+                                dark:border-gray-700 pt-6
+                                scroll-mt-24">
+
+                        <div class="flex items-center gap-3 mb-5 gp-flex-safe">
+
+                            <div class="w-11 h-11 rounded-xl
+                                        bg-primary/10 text-primary
+                                        flex items-center
+                                        justify-center shrink-0 gp-flex-safe">
+
+                                <svg class="w-6 h-6"
+                                     fill="none"
+                                     viewBox="0 0 24 24"
+                                     stroke="currentColor"
+                                     stroke-width="1.7"
+                                     aria-hidden="true">
+
+                                    <path stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                          d="M18 8a6 6 0 0 0-12 0
+                                             c0 7-3 7-3 9h18
+                                             c0-2-3-2-3-9"/>
+
+                                    <path stroke-linecap="round"
+                                          d="M10 21h4"/>
+
+                                </svg>
+
+                            </div>
+
+                            <div>
+
+                                <h3 class="text-lg font-bold
+                                           text-slate-900 dark:text-white">
+
+                                    Notifications
+
+                                </h3>
+
+                                <p class="text-sm text-gray-500
+                                          dark:text-gray-400 mt-1">
+
+                                    {{ $tr(
+                                        'Gérez vos préférences de notification.',
+                                        'Manage your notification preferences.'
+                                    ) }}
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="rounded-2xl border
+                                    border-slate-200 dark:border-gray-600
+                                    bg-slate-50/50 dark:bg-gray-900/50
+                                    p-5">
+
+                            <input type="hidden"
+                                   name="notifications_updates"
+                                   value="0">
+
+                            <label for="notifications_updates"
+                                   class="flex items-start
+                                          justify-between gap-4
+                                          cursor-pointer gp-flex-safe">
+
+                                <div class="min-w-0">
+
+                                    <span class="block text-sm font-bold
+                                                 text-slate-900 dark:text-white">
+
+                                        {{ $tr(
+                                            'Mises à jour du logiciel',
+                                            'Software updates'
+                                        ) }}
+
+                                    </span>
+
+                                    <span id="notifications_updates_help"
+                                          class="block text-sm
+                                                 text-gray-500 dark:text-gray-400
+                                                 mt-2 leading-relaxed">
+
+                                        {{ $tr(
+                                            'Autoriser les notifications concernant les nouvelles versions et les améliorations de GESTPHAR.',
+                                            'Allow notifications about new GESTPHAR versions and software improvements.'
+                                        ) }}
+
+                                    </span>
+
+                                </div>
+
+                                <div class="relative shrink-0">
+
+                                    <input type="checkbox"
+                                           id="notifications_updates"
+                                           name="notifications_updates"
+                                           value="1"
+                                           aria-describedby="notifications_updates_help"
+                                           class="peer sr-only"
+                                           @checked(
+                                               (bool) old(
+                                                   'notifications_updates',
+                                                   $user->notifications_updates
+                                               )
+                                           )>
+
+                                    <div class="w-12 h-7 rounded-full
+                                                bg-slate-300 dark:bg-gray-700
+                                                peer-checked:bg-emerald-600
+                                                peer-focus-visible:ring-4
+                                                peer-focus-visible:ring-emerald-500/30
+                                                transition-colors
+
+                                                after:content-['']
+                                                after:absolute
+                                                after:top-1
+                                                after:left-1
+                                                after:w-5
+                                                after:h-5
+                                                after:bg-white
+                                                after:rounded-full
+                                                after:shadow-sm
+                                                after:transition-transform
+
+                                                peer-checked:after:translate-x-5">
+
+                                    </div>
+
+                                </div>
+
+                            </label>
+
+                            @error('notifications_updates')
+
+                                <p class="mt-3 text-sm text-red-600
+                                          dark:text-red-400">
+
+                                    {{ $message }}
+
+                                </p>
+
+                            @enderror
+
+                        </div>
+
+                        <div class="mt-4 rounded-xl
+                                    bg-primary/5 dark:bg-primary/10 p-4">
+
+                            <p class="text-xs leading-relaxed
+                                      text-gray-600 dark:text-gray-300">
+
+                                {{ $tr(
+                                    'Cette préférence ne concerne pas les messages indispensables relatifs à vos achats, vos licences ou la sécurité de votre compte.',
+                                    'This preference does not affect essential messages concerning your purchases, licenses or account security.'
+                                ) }}
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="flex justify-end gp-flex-safe">
+
+                        <button type="submit"
+                                class="{{ $buttonClass }}">
 
                             {{ __('messages.update_prefs') }}
 
@@ -963,19 +1227,24 @@
 
                 </form>
 
-            </section>
+            
+</div></details>
+</section>
 
-            {{-- COMMUNICATIONS COMMERCIALES --}}
+            {{-- =================================
+                 COMMUNICATIONS COMMERCIALES
+            ================================== --}}
 
             @unless($user->is_admin)
 
-                <section id="marketing" class="{{ $sectionClass }}">
-
-                    <div class="flex items-center gap-3 mb-6">
+                <section id="marketing"
+                         class="{{ $sectionClass }}">
+<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
+<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
 
                         <div class="w-11 h-11 rounded-xl bg-primary/10
                                     text-primary flex items-center
-                                    justify-center shrink-0">
+                                    justify-center shrink-0 gp-flex-safe">
 
                             <svg class="w-6 h-6"
                                  fill="none"
@@ -997,32 +1266,36 @@
                             <h2 class="text-lg sm:text-xl font-bold
                                        text-slate-900 dark:text-white">
 
-                                {{ $isFrench
-                                    ? 'Communications commerciales'
-                                    : 'Marketing communications' }}
+                                {{ $tr(
+                                    'Communications commerciales',
+                                    'Marketing communications'
+                                ) }}
 
                             </h2>
 
                             <p class="text-sm text-gray-500
                                       dark:text-gray-400 mt-1">
 
-                                {{ $isFrench
-                                    ? 'Gérez les offres et actualités que vous souhaitez recevoir.'
-                                    : 'Manage the offers and news you wish to receive.' }}
+                                {{ $tr(
+                                    'Gérez les offres et actualités que vous souhaitez recevoir.',
+                                    'Manage the offers and news you wish to receive.'
+                                ) }}
 
                             </p>
 
                         </div>
 
-                    </div>
+                    <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+<div class="pt-6 min-w-0">
+@if(session('status') === 'marketing-updated')
 
-                    @if(session('status') === 'marketing-updated')
+                        <div role="status"
+                             class="{{ $successClass }}">
 
-                        <div role="status" class="{{ $successClass }}">
-
-                            {{ $isFrench
-                                ? 'Vos préférences de communication ont été enregistrées.'
-                                : 'Your communication preferences have been saved.' }}
+                            {{ $tr(
+                                'Vos préférences de communication ont été enregistrées.',
+                                'Your communication preferences have been saved.'
+                            ) }}
 
                         </div>
 
@@ -1032,14 +1305,15 @@
 
                     <div class="flex flex-wrap items-center
                                 justify-between gap-4 p-4 mb-6
-                                bg-slate-50 dark:bg-gray-900 rounded-xl">
+                                bg-slate-50 dark:bg-gray-900 rounded-xl gp-flex-safe">
 
                         <span class="text-sm font-semibold
                                      text-slate-700 dark:text-gray-300">
 
-                            {{ $isFrench
-                                ? 'Votre abonnement'
-                                : 'Your subscription' }}
+                            {{ $tr(
+                                'Votre abonnement',
+                                'Your subscription'
+                            ) }}
 
                         </span>
 
@@ -1056,7 +1330,7 @@
                                              bg-emerald-500">
                                 </span>
 
-                                {{ $isFrench ? 'Abonné' : 'Subscribed' }}
+                                {{ $tr('Abonné', 'Subscribed') }}
 
                             </span>
 
@@ -1073,9 +1347,10 @@
                                              bg-gray-400">
                                 </span>
 
-                                {{ $isFrench
-                                    ? 'Non abonné'
-                                    : 'Not subscribed' }}
+                                {{ $tr(
+                                    'Non abonné',
+                                    'Not subscribed'
+                                ) }}
 
                             </span>
 
@@ -1088,9 +1363,10 @@
                         <p class="text-xs text-gray-500
                                   dark:text-gray-400 mb-5">
 
-                            {{ $isFrench
-                                ? 'Consentement enregistré le :'
-                                : 'Consent recorded on:' }}
+                            {{ $tr(
+                                'Consentement enregistré le :',
+                                'Consent recorded on:'
+                            ) }}
 
                             {{ $user->marketing_consent_at->format(
                                 $isFrench ? 'd/m/Y H:i' : 'm/d/Y H:i'
@@ -1100,7 +1376,7 @@
 
                     @endif
 
-                    {{-- INFORMATION SUR LA VÉRIFICATION --}}
+                    {{-- VERIFICATION EMAIL --}}
 
                     @if(!$user->email_verified_at)
 
@@ -1112,18 +1388,20 @@
                             <p class="text-sm font-bold text-amber-700
                                       dark:text-amber-400">
 
-                                {{ $isFrench
-                                    ? 'Vérification de votre adresse e-mail'
-                                    : 'Email verification' }}
+                                {{ $tr(
+                                    'Vérification de votre adresse e-mail',
+                                    'Email verification'
+                                ) }}
 
                             </p>
 
                             <p class="text-sm text-amber-700
                                       dark:text-amber-400 mt-2">
 
-                                {{ $isFrench
-                                    ? 'Votre adresse e-mail doit être vérifiée avant de pouvoir vous abonner aux communications commerciales.'
-                                    : 'Your email address must be verified before subscribing to marketing communications.' }}
+                                {{ $tr(
+                                    'Votre adresse e-mail doit être vérifiée avant de pouvoir vous abonner aux communications commerciales.',
+                                    'Your email address must be verified before subscribing to marketing communications.'
+                                ) }}
 
                             </p>
 
@@ -1140,9 +1418,10 @@
                                                    text-primary
                                                    hover:underline">
 
-                                        {{ $isFrench
-                                            ? 'Envoyer un lien de vérification'
-                                            : 'Send verification link' }}
+                                        {{ $tr(
+                                            'Envoyer un lien de vérification',
+                                            'Send verification link'
+                                        ) }}
 
                                     </button>
 
@@ -1150,15 +1429,19 @@
 
                             @endif
 
+                            @if(session('gestphar_mail_unavailable'))
+                                <p role="alert" class="text-sm text-amber-700 dark:text-amber-400 mt-3">{{ session('gestphar_mail_unavailable') }}</p>
+                            @endif
                             @if(session('status') === 'verification-link-sent')
 
                                 <p class="text-sm font-semibold
                                           text-emerald-700
                                           dark:text-emerald-400 mt-3">
 
-                                    {{ $isFrench
-                                        ? 'Un lien de vérification vous a été envoyé.'
-                                        : 'A verification link has been sent to you.' }}
+                                    {{ $tr(
+                                        'Un lien de vérification vous a été envoyé.',
+                                        'A verification link has been sent to you.'
+                                    ) }}
 
                                 </p>
 
@@ -1186,7 +1469,7 @@
                                       dark:border-gray-600
                                       bg-slate-50/50
                                       dark:bg-gray-900/50
-                                      p-5 cursor-pointer">
+                                      p-5 cursor-pointer gp-flex-safe">
 
                             <input type="checkbox"
                                    name="marketing_consent"
@@ -1203,9 +1486,10 @@
                                 <span class="block text-sm font-bold
                                              text-slate-900 dark:text-white">
 
-                                    {{ $isFrench
-                                        ? 'Recevoir les communications de GESTPHAR'
-                                        : 'Receive GESTPHAR communications' }}
+                                    {{ $tr(
+                                        'Recevoir les communications de GESTPHAR',
+                                        'Receive GESTPHAR communications'
+                                    ) }}
 
                                 </span>
 
@@ -1213,9 +1497,10 @@
                                              dark:text-gray-400 mt-2
                                              leading-relaxed">
 
-                                    {{ $isFrench
-                                        ? 'J’accepte de recevoir par e-mail les offres spéciales, les codes promotionnels, les actualités et les informations commerciales de GESTPHAR.'
-                                        : 'I agree to receive special offers, promotional codes, news and marketing information from GESTPHAR by email.' }}
+                                    {{ $tr(
+                                        'J’accepte de recevoir par e-mail les offres spéciales, les codes promotionnels, les actualités et les informations commerciales de GESTPHAR.',
+                                        'I agree to receive special offers, promotional codes, news and marketing information from GESTPHAR by email.'
+                                    ) }}
 
                                 </span>
 
@@ -1234,12 +1519,12 @@
 
                         @enderror
 
-                        {{-- CONFIDENTIALITÉ --}}
+                        {{-- CONFIDENTIALITE --}}
 
                         <div class="rounded-xl bg-primary/5
                                     dark:bg-primary/10 p-4">
 
-                            <div class="flex items-start gap-3">
+                            <div class="flex items-start gap-3 gp-flex-safe">
 
                                 <svg class="w-5 h-5 shrink-0 text-primary"
                                      fill="none"
@@ -1258,9 +1543,10 @@
                                 <p class="text-xs leading-relaxed
                                           text-gray-600 dark:text-gray-300">
 
-                                    {{ $isFrench
-                                        ? 'Votre consentement est facultatif. Vous pouvez vous désinscrire à tout moment depuis cette page ou depuis le lien présent dans nos e-mails. Les messages indispensables concernant vos achats, licences et la sécurité de votre compte ne sont pas concernés.'
-                                        : 'Your consent is optional. You can unsubscribe at any time from this page or using the link in our emails. Essential messages concerning purchases, licenses and account security are not affected.' }}
+                                    {{ $tr(
+                                        'Votre consentement est facultatif. Vous pouvez vous désinscrire à tout moment depuis cette page ou depuis le lien présent dans nos e-mails. Les messages indispensables concernant vos achats, licences et la sécurité de votre compte ne sont pas concernés.',
+                                        'Your consent is optional. You can unsubscribe at any time from this page or using the link in our emails. Essential messages concerning purchases, licenses and account security are not affected.'
+                                    ) }}
 
                                 </p>
 
@@ -1268,13 +1554,15 @@
 
                         </div>
 
-                        <div class="flex justify-end">
+                        <div class="flex justify-end gp-flex-safe">
 
-                            <button type="submit" class="{{ $buttonClass }}">
+                            <button type="submit"
+                                    class="{{ $buttonClass }}">
 
-                                {{ $isFrench
-                                    ? 'Enregistrer mes préférences'
-                                    : 'Save my preferences' }}
+                                {{ $tr(
+                                    'Enregistrer mes préférences',
+                                    'Save my preferences'
+                                ) }}
 
                             </button>
 
@@ -1282,19 +1570,24 @@
 
                     </form>
 
-                </section>
+                
+</div></details>
+</section>
 
             @endunless
 
-            {{-- SÉCURITÉ ET MOT DE PASSE --}}
+            {{-- =================================
+                 SECURITE ET MOT DE PASSE
+            ================================== --}}
 
-            <section id="security" class="{{ $sectionClass }}">
-
-                <div class="flex items-center gap-3 mb-6">
+            <section id="security"
+                     class="{{ $sectionClass }}">
+<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
+<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
-                                justify-center">
+                                justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6"
                              fill="none"
@@ -1318,7 +1611,9 @@
 
                     </h2>
 
-                </div>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+<div class="pt-6 min-w-0">
+
 
                 @if(session('status') === 'password-updated')
 
@@ -1335,6 +1630,7 @@
                       class="space-y-5">
 
                     @csrf
+
                     @method('PUT')
 
                     @foreach([
@@ -1365,9 +1661,10 @@
 
                                 <button type="button"
                                         onclick="togglePassword('{{ $field }}', this)"
-                                        aria-label="{{ $isFrench
-                                            ? 'Afficher ou masquer le mot de passe'
-                                            : 'Show or hide password' }}"
+                                        aria-label="{{ $tr(
+                                            'Afficher ou masquer le mot de passe',
+                                            'Show or hide password'
+                                        ) }}"
                                         aria-pressed="false"
                                         class="absolute right-4 top-1/2
                                                -translate-y-1/2
@@ -1426,26 +1723,29 @@
                         <p class="text-sm font-semibold
                                   text-slate-700 dark:text-gray-300 mb-2">
 
-                            {{ $isFrench
-                                ? 'Conseils de sécurité'
-                                : 'Security recommendations' }}
+                            {{ $tr(
+                                'Conseils de sécurité',
+                                'Security recommendations'
+                            ) }}
 
                         </p>
 
                         <p class="text-xs text-gray-500
                                   dark:text-gray-400 leading-relaxed">
 
-                            {{ $isFrench
-                                ? 'Utilisez un mot de passe long, unique et difficile à deviner. Ne communiquez jamais votre mot de passe ou vos codes de sécurité à une autre personne.'
-                                : 'Use a long, unique and hard-to-guess password. Never share your password or security codes with another person.' }}
+                            {{ $tr(
+                                'Utilisez un mot de passe long, unique et difficile à deviner. Ne communiquez jamais votre mot de passe ou vos codes de sécurité à une autre personne.',
+                                'Use a long, unique and hard-to-guess password. Never share your password or security codes with another person.'
+                            ) }}
 
                         </p>
 
                     </div>
 
-                    <div class="flex justify-end pt-2">
+                    <div class="flex justify-end pt-2 gp-flex-safe">
 
-                        <button type="submit" class="{{ $buttonClass }}">
+                        <button type="submit"
+                                class="{{ $buttonClass }}">
 
                             {{ __('messages.change_password_btn') }}
 
@@ -1455,7 +1755,9 @@
 
                 </form>
 
-            </section>
+            
+</div></details>
+</section>
 
         </div>
 
@@ -1463,10 +1765,31 @@
 
 </div>
 
+<style>
+.gp-settings-panel > summary::-webkit-details-marker { display:none; }
+.gp-settings-panel > summary:focus-visible { outline:2px solid currentColor; outline-offset:4px; border-radius:8px; }
+.gp-settings-panel[open] > summary .gp-settings-chevron { transform:rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) { .gp-settings-chevron { transition:transform .18s ease; } }
+</style>
 <script>
+    function gpOpenSettingsSection() {
+        const id = location.hash.slice(1);
+        const section = document.getElementById(id);
+        const panel = section && section.querySelector('details.gp-settings-panel');
+        if (panel) panel.open = true;
+    }
+    window.addEventListener('hashchange', gpOpenSettingsSection);
+    document.addEventListener('DOMContentLoaded', gpOpenSettingsSection);
+    document.querySelectorAll('.settings-nav-link').forEach(link => {
+        link.addEventListener('click', () => {
+            const section = document.getElementById(link.hash.slice(1));
+            const panel = section && section.querySelector('details.gp-settings-panel');
+            if (panel) panel.open = true;
+        });
+    });
 
     // ============================================
-    // PRÉVISUALISATION DE LA PHOTO
+    // PREVISUALISATION DE LA PHOTO
     // ============================================
 
     let profilePreviewUrl = null;
@@ -1477,26 +1800,37 @@
 
         const file = input.files[0];
 
-        const preview = document.getElementById('photo-preview');
+        const preview = document.getElementById(
+            'photo-preview'
+        );
 
-        const placeholder = document.getElementById('photo-placeholder');
+        const placeholder = document.getElementById(
+            'photo-placeholder'
+        );
 
-        const error = document.getElementById('photo-validation-error');
+        const error = document.getElementById(
+            'photo-validation-error'
+        );
 
         const isFrench = @json($isFrench);
 
         const allowedTypes = [
+
             'image/jpeg',
+
             'image/png',
+
             'image/webp'
+
         ];
 
         if (profilePreviewUrl) {
 
-            URL.revokeObjectURL(profilePreviewUrl);
+            URL.revokeObjectURL(
+                profilePreviewUrl
+            );
 
             profilePreviewUrl = null;
-
         }
 
         preview.removeAttribute('src');
@@ -1510,45 +1844,57 @@
         error.textContent = '';
 
         if (!file) {
+
             return;
         }
+
+        // ========================================
+        // VALIDATION DU FORMAT
+        // ========================================
 
         if (!allowedTypes.includes(file.type)) {
 
             input.value = '';
 
             error.textContent = isFrench
+
                 ? 'Veuillez sélectionner une image JPG, PNG ou WEBP.'
+
                 : 'Please select a JPG, PNG or WEBP image.';
 
             error.classList.remove('hidden');
 
             return;
-
         }
+
+        // ========================================
+        // VALIDATION DE LA TAILLE
+        // ========================================
 
         if (file.size > 2 * 1024 * 1024) {
 
             input.value = '';
 
             error.textContent = isFrench
+
                 ? 'La taille maximale autorisée est de 2 Mo.'
+
                 : 'The maximum allowed file size is 2 MB.';
 
             error.classList.remove('hidden');
 
             return;
-
         }
 
-        profilePreviewUrl = URL.createObjectURL(file);
+        profilePreviewUrl = URL.createObjectURL(
+            file
+        );
 
         preview.src = profilePreviewUrl;
 
         preview.classList.remove('hidden');
 
         placeholder.classList.add('hidden');
-
     }
 
     // ============================================
@@ -1557,139 +1903,192 @@
 
     function togglePassword(fieldId, button) {
 
-        const field = document.getElementById(fieldId);
+        const field = document.getElementById(
+            fieldId
+        );
 
         if (!field) {
+
             return;
         }
 
         const visible = field.type === 'password';
 
-        field.type = visible ? 'text' : 'password';
+        field.type = visible
+
+            ? 'text'
+
+            : 'password';
 
         button.setAttribute(
+
             'aria-pressed',
+
             String(visible)
+
         );
 
         button.classList.toggle(
-            'text-primary',
-            visible
-        );
 
+            'text-primary',
+
+            visible
+
+        );
     }
 
     // ============================================
-    // PROTECTION DU CHANGEMENT D'EMAIL
+    // INITIALISATION
     // ============================================
 
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener(
+        'DOMContentLoaded',
+        function () {
 
-        const emailInput = document.getElementById('email');
+            // ====================================
+            // PROTECTION DU CHANGEMENT D'EMAIL
+            // ====================================
 
-        const passwordContainer = document.getElementById(
-            'email-password-container'
-        );
-
-        const passwordInput = document.getElementById(
-            'profile-current-password'
-        );
-
-        const originalEmail = @json(strtolower(trim($user->email)));
-
-        if (emailInput && passwordContainer && passwordInput) {
-
-            function checkEmailChange() {
-
-                const currentEmail = emailInput.value
-                    .trim()
-                    .toLowerCase();
-
-                const changed = currentEmail !== originalEmail;
-
-                passwordContainer.classList.toggle(
-                    'hidden',
-                    !changed
-                );
-
-                passwordInput.required = changed;
-
-                passwordInput.disabled = !changed;
-
-                if (!changed) {
-
-                    passwordInput.value = '';
-
-                }
-
-            }
-
-            emailInput.addEventListener(
-                'input',
-                checkEmailChange
+            const emailInput = document.getElementById(
+                'email'
             );
 
-            checkEmailChange();
+            const passwordContainer = document.getElementById(
+                'email-password-container'
+            );
 
-        }
+            const passwordInput = document.getElementById(
+                'profile-current-password'
+            );
 
-        // ========================================
-        // NAVIGATION LATÉRALE
-        // ========================================
+            const originalEmail = @json(
+                strtolower(trim($user->email))
+            );
 
-        const navigationLinks = document.querySelectorAll(
-            '.settings-nav-link'
-        );
+            if (
+                emailInput
 
-        navigationLinks.forEach(function (link) {
+                && passwordContainer
 
-            link.addEventListener('click', function () {
+                && passwordInput
+            ) {
 
-                navigationLinks.forEach(function (item) {
+                function checkEmailChange() {
 
-                    item.classList.remove(
-                        'bg-primary/10',
-                        'text-primary'
+                    const currentEmail = emailInput.value
+
+                        .trim()
+
+                        .toLowerCase();
+
+                    const changed = currentEmail !== originalEmail;
+
+                    passwordContainer.classList.toggle(
+
+                        'hidden',
+
+                        !changed
+
                     );
 
-                    item.classList.add(
-                        'text-gray-600',
-                        'dark:text-gray-300'
-                    );
+                    passwordInput.required = changed;
 
-                });
+                    passwordInput.disabled = !changed;
 
-                link.classList.remove(
-                    'text-gray-600',
-                    'dark:text-gray-300'
+                    if (!changed) {
+
+                        passwordInput.value = '';
+                    }
+                }
+
+                emailInput.addEventListener(
+
+                    'input',
+
+                    checkEmailChange
+
                 );
 
-                link.classList.add(
-                    'bg-primary/10',
-                    'text-primary'
+                checkEmailChange();
+            }
+
+            // ====================================
+            // NAVIGATION LATERALE
+            // ====================================
+
+            const navigationLinks = document.querySelectorAll(
+                '.settings-nav-link'
+            );
+
+            navigationLinks.forEach(function (link) {
+
+                link.addEventListener(
+                    'click',
+                    function () {
+
+                        navigationLinks.forEach(function (item) {
+
+                            item.classList.remove(
+
+                                'bg-primary/10',
+
+                                'text-primary'
+
+                            );
+
+                            item.classList.add(
+
+                                'text-gray-600',
+
+                                'dark:text-gray-300'
+
+                            );
+
+                        });
+
+                        link.classList.remove(
+
+                            'text-gray-600',
+
+                            'dark:text-gray-300'
+
+                        );
+
+                        link.classList.add(
+
+                            'bg-primary/10',
+
+                            'text-primary'
+
+                        );
+
+                    }
                 );
 
             });
 
-        });
-
-    });
+        }
+    );
 
     // ============================================
-    // LIBÉRATION DE LA MÉMOIRE DE PRÉVISUALISATION
+    // LIBERATION DE LA MEMOIRE
     // ============================================
 
-    window.addEventListener('pagehide', function () {
+    window.addEventListener(
+        'pagehide',
+        function () {
 
-        if (profilePreviewUrl) {
+            if (profilePreviewUrl) {
 
-            URL.revokeObjectURL(profilePreviewUrl);
+                URL.revokeObjectURL(
+                    profilePreviewUrl
+                );
 
-            profilePreviewUrl = null;
+                profilePreviewUrl = null;
+            }
 
         }
-
-    });
+    );
 
 </script>
 

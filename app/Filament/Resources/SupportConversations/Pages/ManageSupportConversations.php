@@ -10,6 +10,15 @@ class ManageSupportConversations extends ManageRecords
     protected static string $resource =
         SupportConversationResource::class;
 
+    public function getTitle(): string
+    {
+        return app()->getLocale() === 'en'
+
+            ? 'Messaging'
+
+            : 'Messagerie';
+    }
+
     protected function getHeaderActions(): array
     {
         return [];

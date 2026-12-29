@@ -8,15 +8,15 @@
     $isFrench = app()->getLocale() !== 'en';
 @endphp
 
-<div class="max-w-xl mx-auto px-4 py-12 sm:py-16">
+<div class="max-w-3xl mx-auto px-3 sm:px-6 py-6 sm:py-12 gp-break-content">
 
     <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-xl
                 border border-gray-100 dark:border-gray-700
                 overflow-hidden">
 
-        <div class="bg-primary p-8 text-center text-white">
+        <div class="bg-primary p-5 sm:p-8 text-center text-white">
 
-            <img src="{{ asset('images/logo.png') }}"
+            <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                  alt="GESTPHAR"
                  class="h-16 w-auto mx-auto mb-4">
 
@@ -30,7 +30,7 @@
 
         </div>
 
-        <div class="p-6 sm:p-8">
+        <div class="p-4 sm:p-8">
 
             @if(session('success'))
 

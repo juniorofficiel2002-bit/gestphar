@@ -10,19 +10,73 @@ return [
 
     'lazy_placeholder' => null,
 
+    // ============================================
+    // IMPORTATIONS TEMPORAIRES
+    // ============================================
+
     'temporary_file_upload' => [
-        'disk' => null,
-        'rules' => ['required', 'file', 'max:102400'], // 100 Mo en Ko
-        'directory' => null,
-        'middleware' => 'throttle:60,1',
-        'preview_mimes' => [
-            'png', 'gif', 'bmp', 'svg', 'wav', 'mp4',
-            'mov', 'avi', 'wmv', 'mp3', 'm4a',
-            'jpg', 'jpeg', 'mpga', 'webp', 'wma',
+
+        'disk' => 'local',
+
+        'rules' => [
+
+            'required',
+
+            'file',
+
+            'max:102400',
+
         ],
-        'max_upload_time' => 5,
+
+        'directory' => 'livewire-tmp',
+
+        'middleware' => 'throttle:60,1',
+
+        'preview_mimes' => [
+
+            'png',
+
+            'gif',
+
+            'bmp',
+
+            'svg',
+
+            'wav',
+
+            'mp4',
+
+            'mov',
+
+            'avi',
+
+            'wmv',
+
+            'mp3',
+
+            'm4a',
+
+            'jpg',
+
+            'jpeg',
+
+            'mpga',
+
+            'webp',
+
+            'wma',
+
+        ],
+
+        'max_upload_time' => 15,
+
         'cleanup' => true,
+
     ],
+
+    // ============================================
+    // COMPORTEMENT LIVEWIRE
+    // ============================================
 
     'render_on_redirect' => false,
 
@@ -30,9 +84,16 @@ return [
 
     'inject_assets' => true,
 
+    // ============================================
+    // NAVIGATION
+    // ============================================
+
     'navigate' => [
+
         'show_progress_bar' => true,
+
         'progress_bar_color' => '#2299dd',
+
     ],
 
     'inject_morph_markers' => true,

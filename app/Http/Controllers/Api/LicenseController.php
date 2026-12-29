@@ -3,20 +3,53 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\BlockedMachine;
 use App\Models\License;
 use App\Models\Order;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class LicenseController extends Controller
 {
-    /**
-     * Vérifier et activer une licence GESTPHAR.
-     */
-    public function verify(Request $request)
-    {
+    // ============================================
+    // REPONSE JSON SECURISEE
+    // ============================================
+
+    private function respond(
+        array $data,
+        int $status = 200
+    ): JsonResponse {
+
+        return response()
+
+            ->json($data, $status)
+
+            ->header(
+                'Cache-Control',
+                'private, no-store, max-age=0'
+            )
+
+            ->header(
+                'Pragma',
+                'no-cache'
+            )
+
+            ->header(
+                'X-Content-Type-Options',
+                'nosniff'
+            );
+    }
+
+    // ============================================
+    // VERIFICATION ET ACTIVATION DE LA LICENCE
+    // ============================================
+
+    public function verify(
+        Request $request
+    ): JsonResponse {
+
         $locale = $request->input(
             'locale',
             app()->getLocale()
@@ -24,27 +57,38 @@ class LicenseController extends Controller
 
         $isFrench = $locale !== 'en';
 
-        // ============================================
+        // ========================================
         // VALIDATION DES INFORMATIONS
-        // ============================================
+        // ========================================
 
         $validated = $request->validate([
 
             'code' => [
+
                 'required',
+
                 'string',
+
                 'max:100',
+
             ],
 
             'machineId' => [
+
                 'required',
+
                 'string',
+
                 'max:255',
+
             ],
 
             'locale' => [
+
                 'nullable',
+
                 'in:fr,en',
+
             ],
 
         ]);
@@ -57,14 +101,32 @@ class LicenseController extends Controller
             $validated['machineId']
         );
 
-        if ($code === '' || $machineId === '') {
+        if (
 
-            return response()->json([
+            $code === ''
+
+            || $machineId === ''
+
+            || preg_match(
+                '/[\x00-\x1F\x7F]/',
+                $code
+            )
+
+            || preg_match(
+                '/[\x00-\x1F\x7F]/',
+                $machineId
+            )
+
+        ) {
+
+            return $this->respond([
 
                 'success' => false,
 
                 'message' => $isFrench
+
                     ? 'Informations de licence invalides.'
+
                     : 'Invalid license information.',
 
             ], 422);
@@ -73,156 +135,248 @@ class LicenseController extends Controller
         try {
 
             return DB::transaction(function () use (
+
                 $code,
+
                 $machineId,
+
                 $isFrench
-            ) {
+
+            ): JsonResponse {
 
                 // ====================================
                 // RECHERCHE DE LA LICENCE
                 // ====================================
 
-                $license = License::where(
-                    'license_key',
-                    $code
-                )->first();
+                $license = License::query()
+
+                    ->where(
+                        'license_key',
+                        $code
+                    )
+
+                    ->first();
 
                 if (!$license) {
 
-                    return response()->json([
+                    return $this->respond([
 
                         'success' => false,
 
                         'message' => $isFrench
+
                             ? 'Code de licence introuvable.'
+
                             : 'License key not found.',
 
                     ], 404);
                 }
 
-                // Verrouiller la commande associée.
+                // ====================================
+                // VERROUILLAGE DE LA COMMANDE
+                // ====================================
 
-                $order = Order::whereKey(
-                    $license->order_id
-                )
+                $order = Order::query()
+
+                    ->whereKey(
+                        $license->order_id
+                    )
+
                     ->lockForUpdate()
+
                     ->first();
 
-                // Recharger et verrouiller la licence.
+                if (!$order) {
 
-                $license = License::whereKey(
-                    $license->id
-                )
-                    ->where('license_key', $code)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (!$license || !$order) {
-
-                    return response()->json([
+                    return $this->respond([
 
                         'success' => false,
 
                         'message' => $isFrench
+
                             ? 'Licence invalide.'
+
                             : 'Invalid license.',
 
                     ], 404);
                 }
 
                 // ====================================
-                // VÉRIFICATION DU STATUT
+                // VERROUILLAGE DE LA LICENCE
                 // ====================================
 
-                if ($order->status === 'blocked') {
+                $license = License::query()
 
-                    return response()->json([
+                    ->whereKey(
+                        $license->getKey()
+                    )
+
+                    ->where(
+                        'order_id',
+                        $order->getKey()
+                    )
+
+                    ->where(
+                        'license_key',
+                        $code
+                    )
+
+                    ->lockForUpdate()
+
+                    ->first();
+
+                if (
+
+                    !$license
+
+                    || $license->license_key !== $code
+
+                ) {
+
+                    return $this->respond([
+
+                        'success' => false,
+
+                        'message' => $isFrench
+
+                            ? 'Licence invalide.'
+
+                            : 'Invalid license.',
+
+                    ], 404);
+                }
+
+                // Utiliser la commande deja verrouillee.
+
+                $license->setRelation(
+                    'order',
+                    $order
+                );
+
+                // ====================================
+                // BLOCAGE GLOBAL
+                // ====================================
+
+                if ($license->isBlocked()) {
+
+                    return $this->respond([
 
                         'success' => false,
 
                         'blocked' => true,
 
                         'message' => $isFrench
+
                             ? 'Cette licence est bloquée. Veuillez contacter le support GESTPHAR.'
+
                             : 'This license is blocked. Please contact GESTPHAR support.',
 
                     ], 403);
                 }
 
-                if (!$order->isPaid()) {
+                // ====================================
+                // VERIFICATION DU PAIEMENT
+                // ====================================
 
-                    return response()->json([
+                if ($license->isExpired()) {
+                    return $this->respond(['success' => false, 'message' => $isFrench ? 'Licence expirée.' : 'License expired.'], 403);
+                }
+
+                if (!$license->isActive()) {
+
+                    return $this->respond([
 
                         'success' => false,
 
                         'message' => $isFrench
+
                             ? 'Cette licence ne dispose pas d’un paiement confirmé.'
+
                             : 'This license does not have a confirmed payment.',
 
                     ], 403);
                 }
 
                 // ====================================
-                // VÉRIFICATION DE LA STATION BLOQUÉE
+                // VERIFICATION DE LA STATION
                 // ====================================
 
-                $machineBlocked = BlockedMachine::where(
-                    'license_id',
-                    $license->id
-                )
-                    ->where('machine_id', $machineId)
-                    ->whereNull('unlocked_at')
-                    ->exists();
+                if (
+                    $license->isMachineBlocked(
+                        $machineId
+                    )
+                ) {
 
-                if ($machineBlocked) {
-
-                    return response()->json([
+                    return $this->respond([
 
                         'success' => false,
 
                         'blocked' => true,
 
                         'message' => $isFrench
+
                             ? 'Cette station est bloquée. Veuillez contacter l’administrateur GESTPHAR.'
+
                             : 'This workstation is blocked. Please contact the GESTPHAR administrator.',
 
                     ], 403);
                 }
 
                 // ====================================
-                // PREMIÈRE ACTIVATION
+                // PREMIERE ACTIVATION
                 // ====================================
 
                 if ($license->machine_id === null) {
 
-                    $activated = License::whereKey(
-                        $license->id
-                    )
-                        ->where('license_key', $code)
-                        ->whereNull('machine_id')
+                    $activated = License::query()
+
+                        ->whereKey(
+                            $license->getKey()
+                        )
+
+                        ->where(
+                            'order_id',
+                            $order->getKey()
+                        )
+
+                        ->where(
+                            'license_key',
+                            $code
+                        )
+
+                        ->whereNull(
+                            'machine_id'
+                        )
+
                         ->update([
 
-                            'machine_id' => $machineId,
+                            'machine_id' =>
+                                $machineId,
 
-                            'activated_at' => now(),
+                            'activated_at' =>
+                                now(),
 
                         ]);
 
                     if ($activated === 1) {
 
-                        return response()->json([
+                        return $this->respond([
 
                             'success' => true,
 
                             'message' => $isFrench
+
                                 ? 'Licence activée avec succès sur ce PC.'
+
                                 : 'License successfully activated on this computer.',
 
                             'licence' => [
 
-                                'code' => $license->license_key,
+                                'code' =>
+                                    $license->license_key,
 
-                                'email' => $order->email,
+                                'email' =>
+                                    $order->email,
 
                             ],
 
@@ -233,27 +387,34 @@ class LicenseController extends Controller
                 }
 
                 // ====================================
-                // RÉINSTALLATION SUR LA MÊME STATION
+                // REINSTALLATION SUR LA MEME STATION
                 // ====================================
 
                 if (
-                    $license->machine_id === $machineId &&
-                    $license->license_key === $code
+
+                    $license->machine_id === $machineId
+
+                    && $license->license_key === $code
+
                 ) {
 
-                    return response()->json([
+                    return $this->respond([
 
                         'success' => true,
 
                         'message' => $isFrench
+
                             ? 'Licence déjà active sur ce PC.'
+
                             : 'License already active on this computer.',
 
                         'licence' => [
 
-                            'code' => $license->license_key,
+                            'code' =>
+                                $license->license_key,
 
-                            'email' => $order->email,
+                            'email' =>
+                                $order->email,
 
                         ],
 
@@ -264,36 +425,46 @@ class LicenseController extends Controller
                 // TENTATIVE SUR UNE AUTRE STATION
                 // ====================================
 
-                return response()->json([
+                return $this->respond([
 
                     'success' => false,
 
                     'message' => $isFrench
+
                         ? 'Cette licence est déjà activée sur un autre ordinateur. Veuillez la réinitialiser sur notre site ou contacter le support.'
+
                         : 'This license is already activated on another computer. Please reset it on our website or contact support.',
 
                 ], 403);
 
             }, 3);
 
-        } catch (\Exception $e) {
+        } catch (Throwable $exception) {
 
-            // Ne jamais enregistrer les clés de licence
-            // ou les identifiants des stations dans les logs.
+            // Ne jamais enregistrer les cles
+            // ou les identifiants des stations.
 
             Log::error(
+
                 'GESTPHAR license verification failed',
+
                 [
-                    'exception' => get_class($e),
+
+                    'exception' =>
+                        get_class($exception),
+
                 ]
+
             );
 
-            return response()->json([
+            return $this->respond([
 
                 'success' => false,
 
                 'message' => $isFrench
+
                     ? 'Le service de vérification est temporairement indisponible. Veuillez réessayer.'
+
                     : 'The verification service is temporarily unavailable. Please try again.',
 
             ], 503);

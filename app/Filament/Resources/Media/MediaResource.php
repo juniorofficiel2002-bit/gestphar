@@ -23,6 +23,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class MediaResource extends Resource
 {
+
+    protected static ?int $navigationSort = 10;
+
+
+    public static function getNavigationGroup(): ?string
+    {
+        return \App\Filament\Support\AdminNavigation::label(
+            \App\Filament\Support\AdminNavigation::WEBSITE
+        );
+    }
+
     protected static ?string $model = Media::class;
 
     protected static string|\BackedEnum|null $navigationIcon =
@@ -61,7 +72,10 @@ class MediaResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return static::isAdmin();
+        return \Illuminate\Support\Facades\Gate::allows(
+            'delete',
+            $record
+        );
     }
 
     public static function canDeleteAny(): bool
@@ -89,6 +103,126 @@ class MediaResource extends Resource
                 ->disabledOn('edit'),
 
             FileUpload::make('file_path')
+
+                    // GESTPHAR_MEDIA_SAFE_UPLOAD_C02
+
+                    ->saveUploadedFileUsing(
+                        static function (
+                            \Filament\Forms\Components\BaseFileUpload $component,
+                            \Livewire\Features\SupportFileUploads\TemporaryUploadedFile $file
+                        ): string {
+
+                            $user = \Filament\Facades\Filament::auth()
+                                ->user();
+
+                            if (
+                                !$user instanceof \App\Models\User
+                                || !(bool) $user->is_admin
+                            ) {
+                                throw new
+                                    \Illuminate\Auth\Access\AuthorizationException(
+                                        'GESTPHAR_MEDIA_UPLOAD_ADMIN_REQUIRED'
+                                    );
+                            }
+
+                            $freshUser = $user->fresh();
+
+                            if (
+                                !$freshUser instanceof \App\Models\User
+                                || !(bool) $freshUser->is_admin
+                            ) {
+                                throw new
+                                    \Illuminate\Auth\Access\AuthorizationException(
+                                        'GESTPHAR_MEDIA_UPLOAD_ADMIN_CHANGED'
+                                    );
+                            }
+
+                            $record = $component->getRecord();
+
+                            if ($record === null) {
+
+                                \Illuminate\Support\Facades\Gate::forUser(
+                                    $freshUser
+                                )->authorize(
+                                    'create',
+                                    \App\Models\Media::class
+                                );
+
+                            } else {
+
+                                if (
+                                    !$record instanceof \App\Models\Media
+                                    || !$record->exists
+                                    || $record->trashed()
+                                ) {
+                                    throw new
+                                        \Illuminate\Auth\Access\AuthorizationException(
+                                            'GESTPHAR_MEDIA_UPLOAD_RECORD_INVALID'
+                                        );
+                                }
+
+                                \Illuminate\Support\Facades\Gate::forUser(
+                                    $freshUser
+                                )->authorize(
+                                    'update',
+                                    $record
+                                );
+                            }
+
+                            $directory = $component->getDirectory();
+
+                            $profile = match ($directory) {
+
+                                'media/images' => 'media_image',
+
+                                'media/videos' => 'media_video',
+
+                                default => throw new \RuntimeException(
+                                    'GESTPHAR_MEDIA_UPLOAD_DIRECTORY_DENIED'
+                                ),
+                            };
+
+                            $service = app(
+                                \App\Services\TrashSafeUploadService::class
+                            );
+
+                            $definition = $service->profile(
+                                $profile
+                            );
+
+                            if (
+                                $component->getDiskName()
+                                    !== $definition['disk']
+                                || $directory
+                                    !== $definition['directory']
+                                || $component->getVisibility()
+                                    !== 'public'
+                            ) {
+                                throw new \RuntimeException(
+                                    'GESTPHAR_MEDIA_UPLOAD_CONFIGURATION_MISMATCH'
+                                );
+                            }
+
+                            try {
+
+                                return $service->store(
+                                    $file,
+                                    $profile
+                                );
+
+                            } catch (\RuntimeException $exception) {
+
+                                throw
+                                    \Illuminate\Validation\ValidationException::withMessages([
+                                        $component->getStatePath() =>
+                                            app()->getLocale() === 'fr'
+                                                ? "L'importation du fichier a echoue. L'ancien fichier est conserve. Veuillez reessayer."
+                                                : 'The upload failed. The previous file is preserved. Please try again.',
+                                    ]);
+                            }
+                        }
+                    )
+
                 ->label(self::tr('Fichier', 'File'))
                 ->disk('public')
                 ->directory(fn (Get $get): string =>

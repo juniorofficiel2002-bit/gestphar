@@ -16,6 +16,7 @@ test('reset password link screen can be rendered', function () {
 });
 
 test('reset password link can be requested', function () {
+    config(['gestphar-mail.enabled' => true, 'mail.default' => 'array']);
     Notification::fake();
 
     $user = User::factory()->create();
@@ -26,6 +27,7 @@ test('reset password link can be requested', function () {
 });
 
 test('reset password screen can be rendered', function () {
+    config(['gestphar-mail.enabled' => true, 'mail.default' => 'array']);
     Notification::fake();
 
     $user = User::factory()->create();
@@ -42,6 +44,7 @@ test('reset password screen can be rendered', function () {
 });
 
 test('password can be reset with valid token', function () {
+    config(['gestphar-mail.enabled' => true, 'mail.default' => 'array']);
     Notification::fake();
 
     $user = User::factory()->create();

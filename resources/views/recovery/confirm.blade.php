@@ -20,13 +20,13 @@
 
         <div class="p-6 sm:p-10 text-center">
 
-            <img src="{{ asset('images/logo.png') }}"
+            <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                  alt="GESTPHAR"
                  class="w-16 h-16 object-contain mx-auto mb-6">
 
             <div class="w-20 h-20 rounded-3xl bg-primary/10
                         text-primary flex items-center justify-center
-                        mx-auto mb-6">
+                        mx-auto mb-6 gp-flex-safe">
 
                 <svg class="w-10 h-10" fill="none"
                      stroke="currentColor" viewBox="0 0 24 24"

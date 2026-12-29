@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
       class="scroll-smooth">
@@ -12,7 +13,7 @@
         {{ config('app.name', 'GESTPHAR') }} - @yield('title', __('messages.title'))
     </title>
 
-    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ \App\Models\Setting::portalImage('site_favicon_url') }}">
 
     <!-- Initialisation du thème -->
 
@@ -101,13 +102,54 @@
 
     </style>
 
+    @auth('web')
+    <style>
+      body.gp-portal { background: linear-gradient(135deg,#ecfdf5,#f8fafc 60%); }
+      .dark body.gp-portal { background: linear-gradient(135deg,#052e2b,#111827 65%); }
+      .gp-portal main section { border-radius: 20px; box-shadow: 0 8px 28px rgba(4,120,87,.08); }
+      .gp-portal main h1 { letter-spacing: -.035em; }
+      .gp-portal main a:focus-visible { outline: 3px solid #10b981; outline-offset: 3px; }
+      .gp-portal .gp-nav { display:flex; flex-wrap:wrap; gap:10px; max-width:1200px; margin:20px auto; padding:12px 20px; }
+      .gp-nav a { background:#047857; color:white; padding:10px 16px; border-radius:12px; font-weight:600; }
+    </style>
+    @endauth
     @stack('styles')
 
+    <x-gestphar-transition-assets />
+    @if(auth('web')->user()?->reduce_animations)
+        <style>
+            *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+            #gestphar-transition { display: none !important; }
+        </style>
+    @endif
+    <style id="gp-responsive-v20g">
+        @media (max-width: 767px) {
+            main { min-width: 0; max-width: 100%; }
+            main img, main video { max-width: 100%; height: auto; }
+            main iframe { max-width: 100%; }
+            main input:not([type=checkbox]):not([type=radio]), main select, main textarea { max-width: 100%; min-width: 0; font-size: 16px; }
+            main pre { max-width: 100%; overflow-x: auto; }
+            main p, main h1, main h2, main h3, main td { overflow-wrap: anywhere; }
+            #mobile-menu { max-height: 75vh; max-height: 75dvh; overflow-y: auto; overscroll-behavior: contain; }
+            .gp-auth-content { min-width: 0; overflow-wrap: anywhere; }
+            .gp-auth-panel { padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+        }
+        @media (pointer: coarse) {
+            main button, main input[type=submit] { min-height: 44px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto !important; }
+        }
+    </style>
+
+    <link rel="stylesheet" href="{{ asset('css/gestphar-responsive.css') }}">
 </head>
 
-<body class="relative isolate text-gray-800 dark:text-gray-200
+<body class="{{ auth('web')->check() ? 'gp-portal' : '' }} relative isolate text-gray-800 dark:text-gray-200
              font-sans antialiased flex flex-col min-h-screen
              bg-slate-50 dark:bg-gray-900 transition-colors duration-300">
+    <x-gestphar-transition />
+
 
     @php
 
@@ -144,7 +186,9 @@
         // MESSAGES NON LUS
         // ============================================
 
-        $unreadSupport = $currentUser
+        $isAdmin = (bool) ($currentUser?->is_admin);
+
+        $unreadSupport = $currentUser && !$isAdmin
             ? \App\Models\SupportMessage::where('sender_type', 'admin')
                 ->whereNull('read_at')
                 ->whereHas(
@@ -161,15 +205,29 @@
         // NAVIGATION CLIENT CONNECTÉ
         // ============================================
 
-        $navigationLinks = [
+        $navigationLinks = $isAdmin ? [
+            [
+                'route' => 'home',
+                'label' => $isFrench ? 'Accueil' : 'Home',
+                'active' => 'home',
+                'icon' => 'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
+            ],
+        ] : [
 
             [
                 'route' => 'dashboard',
-                'label' => __('messages.dashboard'),
+                'label' => $isFrench ? 'Mon espace' : 'My account',
                 'active' => 'dashboard',
                 'icon' => 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
             ],
 
+            [
+                'route' => 'client.notifications',
+                'label' => 'Notifications',
+                'active' => 'client.notifications',
+                'badge' => $currentUser && !$isAdmin ? collect(app(\App\Services\ClientNotificationFeed::class)->items($currentUser))->where('read', false)->count() : 0,
+                'icon' => 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+            ],
             [
                 'route' => 'support.index',
                 'label' => $isFrench ? 'Messagerie' : 'Messages',
@@ -185,12 +243,6 @@
                 'icon' => 'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
             ],
 
-            [
-                'route' => 'recovery.index',
-                'label' => $recoveryLabel,
-                'active' => 'recovery.*',
-                'icon' => 'M3 5h18v14H3zM3 7l9 6 9-6',
-            ],
 
             [
                 'route' => 'settings',
@@ -281,7 +333,7 @@
                        class="flex items-center gap-3 shrink-0 group">
 
                         <img
-                            src="{{ asset('images/logo.png') }}"
+                            src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                             alt="GESTPHAR"
                             class="h-9 sm:h-11 w-auto
                                    group-hover:scale-105 transition-transform"
@@ -339,9 +391,9 @@
 
                                     {{ $link['label'] }}
 
-                                    @if(($link['badge'] ?? 0) > 0)
+                                    @if(in_array($link['route'], ['client.notifications', 'support.index'], true) || ($link['badge'] ?? 0) > 0)
 
-                                        <span class="inline-flex items-center
+                                        <span data-gp-count="{{ $link['route'] }}" style="{{ ($link['badge'] ?? 0) > 0 ? '' : 'display:none' }}" class="inline-flex items-center
                                                      justify-center min-w-[20px]
                                                      h-5 px-1.5 rounded-full
                                                      bg-red-500 text-white
@@ -365,8 +417,8 @@
                                         ml-2 pl-4 border-l
                                         border-slate-200 dark:border-gray-700">
 
-                                <a href="{{ route('settings') }}"
-                                   title="{{ __('messages.settings') }}"
+                                <a href="{{ $isAdmin ? url('/admin') : route('settings') }}"
+                                   title="{{ $isAdmin ? ($isFrench ? 'Administration' : 'Admin panel') : __('messages.settings') }}"
                                    class="flex items-center gap-3 group">
 
                                     <div class="w-10 h-10 rounded-xl
@@ -456,7 +508,7 @@
                                 <!-- Déconnexion -->
 
                                 <form method="POST"
-                                      action="{{ route('logout') }}">
+                                      action="{{ route('logout') }}" data-gp-transition-form>
 
                                     @csrf
 
@@ -575,7 +627,8 @@
 
                         @auth
 
-                            <!-- Accès rapide à la messagerie -->
+                            @unless($isAdmin)
+<!-- Accès rapide à la messagerie -->
 
                             <a href="{{ route('support.index') }}"
                                aria-label="{{ $isFrench
@@ -598,9 +651,9 @@
 
                                 </svg>
 
-                                @if($unreadSupport > 0)
+                                @if(true)
 
-                                    <span class="absolute -top-1 -right-1
+                                    <span data-gp-count="support.index" style="{{ $unreadSupport > 0 ? '' : 'display:none' }}" class="absolute -top-1 -right-1
                                                  min-w-[18px] h-[18px]
                                                  flex items-center justify-center
                                                  rounded-full bg-red-500
@@ -617,9 +670,11 @@
 
                             </a>
 
+                            @endunless
+
                             <!-- Avatar mobile -->
 
-                            <a href="{{ route('settings') }}"
+                            <a href="{{ $isAdmin ? url('/admin') : route('settings') }}"
                                class="w-10 h-10 rounded-xl
                                       bg-primary/10 text-primary
                                       overflow-hidden flex items-center
@@ -803,9 +858,9 @@
 
                                 </span>
 
-                                @if(($link['badge'] ?? 0) > 0)
+                                @if(in_array($link['route'], ['client.notifications', 'support.index'], true) || ($link['badge'] ?? 0) > 0)
 
-                                    <span class="bg-red-500 text-white
+                                    <span data-gp-count="{{ $link['route'] }}" style="{{ ($link['badge'] ?? 0) > 0 ? '' : 'display:none' }}" class="bg-red-500 text-white
                                                  px-2.5 py-1 rounded-full
                                                  text-xs font-bold">
 
@@ -859,7 +914,7 @@
                         <!-- Déconnexion mobile -->
 
                         <form method="POST"
-                              action="{{ route('logout') }}"
+                              action="{{ route('logout') }}" data-gp-transition-form
                               class="pt-3 mt-3 border-t
                                      border-gray-100 dark:border-gray-700">
 
@@ -984,6 +1039,11 @@
 
     <main class="flex-grow min-w-0">
 
+
+        @unless(request()->routeIs('home'))
+            @include('partials.gp-client-back')
+        @endunless
+
         @yield('content')
 
     </main>
@@ -992,233 +1052,7 @@
          PIED DE PAGE
     ============================================= -->
 
-    <footer class="mt-auto bg-white/90 dark:bg-gray-800/90
-                   backdrop-blur-xl border-t border-slate-200
-                   dark:border-gray-700 transition-colors duration-300">
-
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8
-                    py-8 sm:py-10">
-
-            <div class="flex flex-col lg:flex-row
-                        items-center lg:items-start
-                        justify-between gap-8">
-
-                <!-- Identité GESTPHAR -->
-
-                <div class="text-center lg:text-left">
-
-                    <a href="{{ route('home') }}"
-                       class="inline-flex items-center gap-3 mb-3">
-
-                        <img
-                            src="{{ asset('images/logo.png') }}"
-                            alt="GESTPHAR"
-                            class="h-9 w-auto"
-                        >
-
-                        <span class="text-xl font-extrabold
-                                     text-dark dark:text-white">
-
-                            GEST<span class="text-primary">PHAR</span>
-
-                        </span>
-
-                    </a>
-
-                    <!-- Localisation -->
-
-                    <div class="flex items-center justify-center
-                                lg:justify-start gap-2 text-sm
-                                text-gray-500 dark:text-gray-400">
-
-                        <svg class="w-4 h-4 text-primary"
-                             fill="none"
-                             viewBox="0 0 24 24"
-                             stroke="currentColor"
-                             stroke-width="1.7"
-                             aria-hidden="true">
-
-                            <path stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M20 10c0 5-8 11-8 11S4 15 4 10
-                                     a8 8 0 1 1 16 0Z"/>
-
-                            <circle cx="12" cy="10" r="2.5"/>
-
-                        </svg>
-
-                        {{ $isFrench
-                            ? 'Kinshasa, RDC'
-                            : 'Kinshasa, DRC' }}
-
-                    </div>
-
-                </div>
-
-                <!-- Liens utiles -->
-
-                <div class="flex flex-wrap items-center
-                            justify-center gap-4 sm:gap-6
-                            text-sm font-medium
-                            text-gray-500 dark:text-gray-400">
-
-                    <!-- Réinitialisation -->
-
-                    <a href="{{ route('reset.index') }}"
-                       class="hover:text-primary transition">
-
-                        {{ __('messages.reset_license') }}
-
-                    </a>
-
-                    <!-- Récupération des achats -->
-
-                    <a href="{{ route('recovery.index') }}"
-                       class="hover:text-primary transition
-                              {{ request()->routeIs('recovery.*')
-                                  ? 'text-primary font-semibold'
-                                  : '' }}">
-
-                        {{ $recoveryLabel }}
-
-                    </a>
-
-                    <!-- Messagerie -->
-
-                    @auth
-
-                        <a href="{{ route('support.index') }}"
-                           class="inline-flex items-center gap-2
-                                  hover:text-primary transition
-                                  {{ request()->routeIs('support.*')
-                                      ? 'text-primary font-semibold'
-                                      : '' }}">
-
-                            {{ $isFrench
-                                ? 'Assistance'
-                                : 'Support' }}
-
-                            @if($unreadSupport > 0)
-
-                                <span class="bg-red-500 text-white
-                                             rounded-full px-2 py-0.5
-                                             text-[10px] font-bold">
-
-                                    {{ $unreadSupport > 99
-                                        ? '99+'
-                                        : $unreadSupport }}
-
-                                </span>
-
-                            @endif
-
-                        </a>
-
-                    @endauth
-
-                    <!-- Mentions légales -->
-
-                    <a href="#"
-                       class="hover:text-primary transition">
-
-                        {{ __('messages.legal') }}
-
-                    </a>
-
-                </div>
-
-                <!-- Sélection de la langue -->
-
-                @guest
-
-                    <div class="inline-flex items-center gap-1
-                                bg-slate-100 dark:bg-gray-900
-                                rounded-xl p-1">
-
-                        <a href="{{ route('locale.switch', 'fr') }}"
-                           lang="fr"
-                           aria-label="Français"
-                           class="px-4 py-2 rounded-lg
-                                  text-xs font-bold transition
-                                  {{ app()->getLocale() === 'fr'
-                                      ? 'bg-white dark:bg-gray-700 text-primary shadow-sm'
-                                      : 'text-gray-500 dark:text-gray-400 hover:text-primary' }}">
-
-                            FR
-
-                        </a>
-
-                        <a href="{{ route('locale.switch', 'en') }}"
-                           lang="en"
-                           aria-label="English"
-                           class="px-4 py-2 rounded-lg
-                                  text-xs font-bold transition
-                                  {{ app()->getLocale() === 'en'
-                                      ? 'bg-white dark:bg-gray-700 text-primary shadow-sm'
-                                      : 'text-gray-500 dark:text-gray-400 hover:text-primary' }}">
-
-                            EN
-
-                        </a>
-
-                    </div>
-
-                @endguest
-
-            </div>
-
-            <!-- Copyright -->
-
-            <div class="mt-8 pt-6 border-t
-                        border-slate-100 dark:border-gray-700
-                        flex flex-col sm:flex-row items-center
-                        justify-between gap-4">
-
-                <p class="text-xs sm:text-sm text-gray-500
-                          dark:text-gray-400">
-
-                    &copy; {{ date('Y') }} GESTPHAR.
-
-                    {{ $isFrench
-                        ? 'Tous droits réservés.'
-                        : 'All rights reserved.' }}
-
-                </p>
-
-                <!-- Retour en haut -->
-
-                <a href="#"
-                   class="inline-flex items-center gap-2
-                          text-xs font-semibold text-gray-400
-                          hover:text-primary transition"
-                   aria-label="{{ $isFrench
-                       ? 'Retour en haut'
-                       : 'Back to top' }}">
-
-                    {{ $isFrench
-                        ? 'Retour en haut'
-                        : 'Back to top' }}
-
-                    <svg class="w-4 h-4"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         aria-hidden="true">
-
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M12 19V5m-6 6 6-6 6 6"/>
-
-                    </svg>
-
-                </a>
-
-            </div>
-
-        </div>
-
-    </footer>
+    @include('components.gp-footer')
 
     <!-- ============================================
          GESTION DU MENU MOBILE
@@ -1330,6 +1164,31 @@
 
     @stack('scripts')
 
+@include('components.gp-idle', ['gpGuard' => 'web'])
+@if($currentUser && !$isAdmin)
+<script>
+(() => {
+    let busy = false;
+    const timer = setInterval(async () => {
+        if (busy || document.hidden) return;
+        busy = true;
+        try {
+            const r = await fetch(@json(route('gp.client.counts')), {headers:{Accept:'application/json'},cache:'no-store',redirect:'error'});
+            if ([401,403,419].includes(r.status)) { clearInterval(timer); return; }
+            if (!r.ok) return;
+            const counts = await r.json();
+            document.querySelectorAll('[data-gp-count]').forEach(el => {
+                const n = counts[el.dataset.gpCount];
+                if (!Number.isInteger(n) || n < 0) return;
+                el.textContent = n > 99 ? '99+' : String(n);
+                el.style.display = n ? '' : 'none';
+            });
+        } catch (e) {} finally { busy = false; }
+    }, 15000);
+    window.addEventListener('pagehide', () => clearInterval(timer), {once:true});
+})();
+</script>
+@endif
 </body>
 
 </html>

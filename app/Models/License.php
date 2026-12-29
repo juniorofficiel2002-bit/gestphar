@@ -16,6 +16,7 @@ class License extends Model
         'max_resets',
         'last_reset_at',
         'activated_at',
+        'expires_at',
     ];
 
     protected $casts = [
@@ -23,53 +24,137 @@ class License extends Model
         'max_resets' => 'integer',
         'last_reset_at' => 'datetime',
         'activated_at' => 'datetime',
+        'expires_at' => 'datetime',
     ];
+
+    // ============================================
+    // COMMANDE
+    // ============================================
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    // ============================================
+    // REINITIALISATIONS
+    // ============================================
+
     public function resetLogs(): HasMany
     {
         return $this->hasMany(ResetLog::class);
     }
+
+    // ============================================
+    // STATIONS BLOQUEES
+    // ============================================
 
     public function blockedMachines(): HasMany
     {
         return $this->hasMany(BlockedMachine::class);
     }
 
-    /**
-     * Vérifier si la licence est autorisée.
-     */
-    public function isActive(): bool
+    public function activeBlockedMachines(): HasMany
     {
-        return $this->order?->isPaid() ?? false;
+        return $this->blockedMachines()
+            ->whereNull('unlocked_at');
     }
 
-    /**
-     * Vérifier si la licence est bloquée.
-     */
+    public function unlockedMachines(): HasMany
+    {
+        return $this->blockedMachines()
+            ->whereNotNull('unlocked_at');
+    }
+
+    // ============================================
+    // INSTALLATIONS CLIENTES
+    // ============================================
+
+    public function installations(): HasMany
+    {
+        return $this->hasMany(
+            ClientInstallation::class
+        );
+    }
+
+    public function enabledInstallations(): HasMany
+    {
+        return $this->installations()
+            ->enabled();
+    }
+
+    public function disabledInstallations(): HasMany
+    {
+        return $this->installations()
+            ->disabled();
+    }
+
+    public function onlineInstallations(): HasMany
+    {
+        return $this->installations()
+            ->online();
+    }
+
+    public function offlineInstallations(): HasMany
+    {
+        return $this->installations()
+            ->offline();
+    }
+
+    // ============================================
+    // INCIDENTS TECHNIQUES
+    // ============================================
+
+    public function applicationErrors(): HasMany
+    {
+        return $this->hasMany(
+            ApplicationError::class
+        );
+    }
+
+    public function unresolvedApplicationErrors(): HasMany
+    {
+        return $this->applicationErrors()
+            ->unresolved();
+    }
+
+    // ============================================
+    // AUTORISATION DE LA LICENCE
+    // ============================================
+
+    public function isActive(): bool
+    {
+        return ($this->order?->isPaid() ?? false) && !$this->isExpired();
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->lte(now());
+    }
+
     public function isBlocked(): bool
     {
         return $this->order?->status === 'blocked';
     }
 
-    /**
-     * Vérifier si une station est associée.
-     */
     public function hasMachine(): bool
     {
         return filled($this->machine_id);
     }
 
-    /**
-     * Vérifier le blocage d'une station.
-     */
+    public function isActivated(): bool
+    {
+        return $this->activated_at !== null;
+    }
+
+    // ============================================
+    // BLOCAGE DES STATIONS
+    // ============================================
+
     public function isMachineBlocked(
         ?string $machineId = null
     ): bool {
+
         $machineId = $machineId ?? $this->machine_id;
 
         if (blank($machineId)) {
@@ -82,9 +167,10 @@ class License extends Model
             ->exists();
     }
 
-    /**
-     * Nombre de réinitialisations restantes.
-     */
+    // ============================================
+    // REINITIALISATION DE LICENCE
+    // ============================================
+
     public function remainingResets(): int
     {
         return max(
@@ -93,9 +179,6 @@ class License extends Model
         );
     }
 
-    /**
-     * Vérifier si le client peut réinitialiser sa licence.
-     */
     public function canReset(): bool
     {
         if (!$this->isActive()) {

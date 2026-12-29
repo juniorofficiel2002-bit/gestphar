@@ -1,0 +1,783 @@
+/* ============================================
+   GESTPHAR - AUTHENTIFICATION
+============================================ */
+
+:root {
+    color-scheme: light;
+
+    --auth-primary: #047857;
+    --auth-accent: #059669;
+    --auth-hover: #065f46;
+
+    --auth-background: #f1f5f9;
+    --auth-surface: #ffffff;
+    --auth-input: #f8fafc;
+
+    --auth-text: #0f172a;
+    --auth-muted: #64748b;
+    --auth-border: #dbe3eb;
+
+    --auth-danger: #b91c1c;
+    --auth-danger-bg: #fef2f2;
+
+    --auth-success: #047857;
+    --auth-success-bg: #ecfdf5;
+
+    --auth-shadow: rgba(15, 23, 42, .08);
+}
+
+html.dark {
+    color-scheme: dark;
+
+    --auth-primary: #34d399;
+    --auth-accent: #10b981;
+
+    --auth-background: #020617;
+    --auth-surface: #0f172a;
+    --auth-input: #1e293b;
+
+    --auth-text: #f8fafc;
+    --auth-muted: #94a3b8;
+    --auth-border: #334155;
+
+    --auth-danger: #fca5a5;
+    --auth-danger-bg: #450a0a;
+
+    --auth-success: #6ee7b7;
+    --auth-success-bg: #052e25;
+
+    --auth-shadow: rgba(0, 0, 0, .25);
+}
+
+.gestphar-auth *,
+.gestphar-auth *::before,
+.gestphar-auth *::after {
+    box-sizing: border-box;
+}
+
+body.gestphar-auth {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--auth-background);
+    color: var(--auth-text);
+
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+
+    -webkit-font-smoothing: antialiased;
+}
+
+.gestphar-auth button,
+.gestphar-auth input {
+    font: inherit;
+}
+
+.gestphar-auth a {
+    color: var(--auth-primary);
+    text-decoration: none;
+}
+
+.gestphar-auth a:hover {
+    text-decoration: underline;
+}
+
+.gestphar-auth button:focus-visible,
+.gestphar-auth a:focus-visible {
+    outline: 3px solid #34d399;
+    outline-offset: 3px;
+}
+
+/* ============================================
+   STRUCTURE
+============================================ */
+
+.gp-auth-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.gp-auth-brand {
+    position: relative;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    padding: clamp(30px, 4vw, 65px);
+
+    color: #ffffff;
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(2, 44, 34, .96),
+            rgba(4, 120, 87, .88)
+        ),
+        url('../images/background.jpg')
+        center / cover no-repeat;
+}
+
+.gp-auth-brand::before {
+    content: "";
+    position: absolute;
+
+    width: 480px;
+    height: 480px;
+
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 50%;
+
+    top: -220px;
+    right: -180px;
+
+    pointer-events: none;
+}
+
+.gp-auth-brand::after {
+    content: "";
+    position: absolute;
+
+    width: 580px;
+    height: 580px;
+
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 50%;
+
+    bottom: -350px;
+    left: -250px;
+
+    pointer-events: none;
+}
+
+/* ============================================
+   IDENTITE VISUELLE
+============================================ */
+
+.gp-brand-logo {
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+
+    width: fit-content;
+}
+
+.gestphar-auth .gp-brand-logo {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.gp-logo-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 58px;
+    height: 58px;
+
+    padding: 8px;
+
+    background: #ffffff;
+    border-radius: 16px;
+}
+
+.gp-logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.gp-brand-name {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.8px;
+}
+
+.gp-brand-content {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    margin: 60px auto;
+}
+
+.gp-brand-badge {
+    display: inline-flex;
+
+    padding: 9px 16px;
+
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 30px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.gp-brand-content h2 {
+    margin: 25px 0;
+
+    font-size: clamp(36px, 4.5vw, 64px);
+    font-weight: 800;
+
+    line-height: 1.1;
+    letter-spacing: -2px;
+}
+
+.gp-brand-content p {
+    color: #d1fae5;
+
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.gp-brand-features {
+    display: grid;
+    gap: 18px;
+
+    margin-top: 32px;
+}
+
+.gp-brand-feature {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.gp-feature-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    background: rgba(255, 255, 255, .13);
+    border-radius: 10px;
+}
+
+.gp-brand-footer {
+    position: relative;
+
+    color: #a7f3d0;
+    font-size: 13px;
+}
+
+/* ============================================
+   PANNEAU FORMULAIRE
+============================================ */
+
+.gp-auth-panel {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+
+    padding: 30px 40px;
+
+    background: var(--auth-surface);
+}
+
+.gp-auth-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+}
+
+.gestphar-auth .gp-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    color: var(--auth-muted);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.gp-auth-preferences {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.gp-language-switch {
+    display: flex;
+    gap: 3px;
+
+    padding: 4px;
+
+    background: var(--auth-input);
+    border: 1px solid var(--auth-border);
+    border-radius: 11px;
+}
+
+.gestphar-auth .gp-language-switch a {
+    padding: 8px 11px;
+
+    color: var(--auth-muted);
+
+    border-radius: 7px;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.gestphar-auth .gp-language-switch a.active {
+    background: var(--auth-surface);
+    color: var(--auth-primary);
+
+    box-shadow: 0 2px 5px var(--auth-shadow);
+}
+
+.gp-theme-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    background: var(--auth-input);
+    color: var(--auth-text);
+
+    border: 1px solid var(--auth-border);
+    border-radius: 11px;
+
+    cursor: pointer;
+}
+
+.gp-theme-button svg {
+    width: 20px;
+    height: 20px;
+}
+
+.gp-sun-icon {
+    display: none;
+}
+
+html.dark .gp-sun-icon {
+    display: block;
+}
+
+html.dark .gp-moon-icon {
+    display: none;
+}
+
+/* ============================================
+   CONTENU
+============================================ */
+
+.gp-auth-content {
+    width: 100%;
+    max-width: 430px;
+
+    margin: auto;
+    padding: 45px 0;
+}
+
+.gp-mobile-logo {
+    display: none;
+}
+
+.gp-auth-eyebrow {
+    color: var(--auth-primary);
+
+    font-size: 12px;
+    font-weight: 800;
+
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+
+.gp-auth-title {
+    margin: 12px 0;
+
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.2;
+
+    letter-spacing: -1.2px;
+}
+
+.gp-auth-subtitle {
+    margin: 0 0 28px;
+
+    color: var(--auth-muted);
+
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* ============================================
+   CHAMPS
+============================================ */
+
+.gp-field {
+    margin-bottom: 20px;
+}
+
+.gp-label {
+    display: block;
+
+    margin-bottom: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.gp-input-wrapper {
+    position: relative;
+}
+
+.gp-input-icon {
+    position: absolute;
+
+    top: 50%;
+    left: 15px;
+
+    width: 20px;
+    height: 20px;
+
+    transform: translateY(-50%);
+
+    color: var(--auth-muted);
+
+    pointer-events: none;
+}
+
+.gp-input {
+    display: block;
+
+    width: 100%;
+    height: 54px;
+
+    padding: 0 15px;
+
+    background: var(--auth-input);
+    color: var(--auth-text);
+
+    border: 1px solid var(--auth-border);
+    border-radius: 12px;
+
+    outline: none;
+
+    font-size: 15px;
+
+    transition:
+        border-color .2s,
+        box-shadow .2s;
+}
+
+.gp-input.has-icon {
+    padding-left: 45px;
+}
+
+.gp-input.has-toggle {
+    padding-right: 85px;
+}
+
+.gp-input:focus {
+    border-color: var(--auth-accent);
+
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, .12);
+}
+
+.gp-input::placeholder {
+    color: var(--auth-muted);
+}
+
+.gp-input.invalid {
+    border-color: var(--auth-danger);
+}
+
+.gp-password-toggle {
+    position: absolute;
+
+    right: 8px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    padding: 9px;
+
+    background: transparent;
+    color: var(--auth-muted);
+
+    border: none;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.gp-field-error {
+    display: block;
+
+    margin-top: 7px;
+
+    color: var(--auth-danger);
+    font-size: 13px;
+}
+
+/* ============================================
+   OPTIONS
+============================================ */
+
+.gp-form-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 14px;
+
+    margin: 5px 0 25px;
+
+    font-size: 13px;
+}
+
+.gp-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+
+    cursor: pointer;
+}
+
+.gp-checkbox input {
+    width: 17px;
+    height: 17px;
+
+    accent-color: var(--auth-accent);
+}
+
+/* ============================================
+   BOUTONS
+============================================ */
+
+.gp-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    width: 100%;
+    min-height: 54px;
+
+    padding: 12px 18px;
+
+    border-radius: 12px;
+
+    font-size: 15px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        background .2s,
+        border-color .2s;
+}
+
+.gp-button-primary {
+    background: #047857;
+    color: #ffffff;
+
+    border: 1px solid transparent;
+
+    box-shadow: 0 8px 20px rgba(5, 150, 105, .16);
+}
+
+.gp-button-primary:hover {
+    background: #065f46;
+}
+
+.gestphar-auth .gp-button-secondary {
+    background: transparent;
+    color: var(--auth-text);
+
+    border: 1px solid var(--auth-border);
+}
+
+.gestphar-auth .gp-button-secondary:hover {
+    background: var(--auth-input);
+    border-color: var(--auth-accent);
+    text-decoration: none;
+}
+
+.gp-button:disabled {
+    opacity: .7;
+    cursor: wait;
+}
+
+.gp-spinner {
+    display: none;
+
+    width: 18px;
+    height: 18px;
+
+    border: 2px solid rgba(255, 255, 255, .4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+
+    animation: gp-spin .7s linear infinite;
+}
+
+.gp-button.loading .gp-spinner {
+    display: block;
+}
+
+@keyframes gp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ============================================
+   ALERTES
+============================================ */
+
+.gp-alert {
+    margin-bottom: 20px;
+    padding: 14px 16px;
+
+    border-radius: 11px;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.gp-alert-error {
+    background: var(--auth-danger-bg);
+    color: var(--auth-danger);
+}
+
+.gp-alert-success {
+    background: var(--auth-success-bg);
+    color: var(--auth-success);
+}
+
+.gp-alert ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.gp-separator {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    margin: 26px 0;
+
+    color: var(--auth-muted);
+    font-size: 12px;
+}
+
+.gp-separator::before,
+.gp-separator::after {
+    content: "";
+
+    flex: 1;
+    height: 1px;
+
+    background: var(--auth-border);
+}
+
+/* ============================================
+   PIED DE PAGE
+============================================ */
+
+.gp-auth-footer {
+    color: var(--auth-muted);
+
+    font-size: 12px;
+    text-align: center;
+}
+
+/* ============================================
+   RESPONSIVE
+============================================ */
+
+@media (max-width: 950px) {
+
+    .gp-auth-layout {
+        grid-template-columns: .85fr 1fr;
+    }
+
+    .gp-auth-brand,
+    .gp-auth-panel {
+        padding: 28px;
+    }
+}
+
+@media (max-width: 760px) {
+
+    .gp-auth-layout {
+        display: block;
+    }
+
+    .gp-auth-brand {
+        display: none;
+    }
+
+    .gp-auth-panel {
+        min-height: 100vh;
+        min-height: 100dvh;
+
+        padding: 22px;
+    }
+
+    .gp-mobile-logo {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        margin-bottom: 30px;
+
+        font-size: 25px;
+        font-weight: 800;
+    }
+
+    .gp-mobile-logo img {
+        width: 48px;
+        height: 48px;
+
+        object-fit: contain;
+    }
+
+    .gp-auth-title {
+        font-size: 31px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    .gp-auth-panel {
+        padding: 16px;
+    }
+
+    .gp-auth-preferences {
+        gap: 5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .gestphar-auth *,
+    .gestphar-auth *::before,
+    .gestphar-auth *::after {
+        animation-duration: .01ms !important;
+        transition: none !important;
+    }
+}

@@ -16,7 +16,7 @@
         {{ $isFrench ? 'Maintenance en cours' : 'Maintenance in progress' }} - GESTPHAR
     </title>
 
-    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ \App\Models\Setting::portalImage('site_favicon_url') }}">
 
     <script>
         if (@json(auth()->user()?->theme === 'dark')) {
@@ -81,7 +81,7 @@
             <div class="flex items-center gap-3">
 
                 <img
-                    src="{{ asset('images/logo.png') }}"
+                    src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                     alt="GESTPHAR"
                     class="h-10 sm:h-12 w-auto"
                 >

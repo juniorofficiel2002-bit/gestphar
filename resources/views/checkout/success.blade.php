@@ -87,9 +87,9 @@
          IDENTITÉ GESTPHAR
     ============================================= --}}
 
-    <div class="flex items-center justify-center gap-3 mb-8">
+    <div class="flex items-center justify-center gap-3 mb-8 gp-flex-safe">
 
-        <img src="{{ asset('images/logo.png') }}"
+        <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
              alt="GESTPHAR"
              class="w-12 h-12 object-contain">
 
@@ -362,7 +362,7 @@
                     {{-- RÉFÉRENCE --}}
 
                     <div class="flex flex-wrap items-center
-                                justify-between gap-3">
+                                justify-between gap-3 gp-flex-safe">
 
                         <span class="{{ $mutedClass }}">
 
@@ -383,7 +383,7 @@
                     {{-- DATE --}}
 
                     <div class="flex items-center
-                                justify-between gap-3">
+                                justify-between gap-3 gp-flex-safe">
 
                         <span class="{{ $mutedClass }}">
 
@@ -404,7 +404,7 @@
                     {{-- PRODUIT --}}
 
                     <div class="flex items-center
-                                justify-between gap-3">
+                                justify-between gap-3 gp-flex-safe">
 
                         <span class="{{ $mutedClass }}">
 
@@ -423,7 +423,7 @@
                     {{-- STATUT --}}
 
                     <div class="flex items-center
-                                justify-between gap-3">
+                                justify-between gap-3 gp-flex-safe">
 
                         <span class="{{ $mutedClass }}">
 
@@ -464,7 +464,7 @@
                                         dark:border-emerald-800
                                         p-4 mb-5">
 
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center gap-3 gp-flex-safe">
 
                                     <svg class="w-6 h-6 shrink-0
                                                 text-emerald-600
@@ -530,7 +530,7 @@
                                 {{-- PRIX INITIAL --}}
 
                                 <div class="flex items-center
-                                            justify-between gap-3">
+                                            justify-between gap-3 gp-flex-safe">
 
                                     <span class="{{ $mutedClass }}">
 
@@ -556,7 +556,7 @@
                                 {{-- CODE PROMOTIONNEL --}}
 
                                 <div class="flex flex-wrap items-center
-                                            justify-between gap-3">
+                                            justify-between gap-3 gp-flex-safe">
 
                                     <span class="{{ $mutedClass }}">
 
@@ -583,7 +583,7 @@
                                 {{-- MONTANT DE LA RÉDUCTION --}}
 
                                 <div class="flex items-center
-                                            justify-between gap-3">
+                                            justify-between gap-3 gp-flex-safe">
 
                                     <span class="{{ $mutedClass }}">
 
@@ -619,7 +619,7 @@
                                 border-slate-200
                                 dark:border-gray-700
                                 flex items-center
-                                justify-between gap-4">
+                                justify-between gap-4 gp-flex-safe">
 
                         <span class="text-sm font-semibold
                                      text-gray-600
@@ -751,7 +751,7 @@
                             dark:border-emerald-800
                             p-5 sm:p-6">
 
-                    <div class="flex items-center gap-3 mb-5">
+                    <div class="flex items-center gap-3 mb-5 gp-flex-safe">
 
                         <div class="w-10 h-10 rounded-xl
                                     bg-emerald-100
@@ -759,7 +759,7 @@
                                     text-emerald-600
                                     dark:text-emerald-400
                                     flex items-center
-                                    justify-center">
+                                    justify-center gp-flex-safe">
 
                             <svg class="w-6 h-6"
                                  fill="none"
@@ -818,7 +818,7 @@
 
                     {{-- AFFICHER ET COPIER --}}
 
-                    <div class="grid grid-cols-2 gap-3 mt-4">
+                    <div class="grid grid-cols-2 gap-3 mt-4 gp-break-content gp-narrow-grid">
 
                         <button type="button"
                                 id="toggle-license-btn"
@@ -959,7 +959,7 @@
                             border border-red-200
                             dark:border-red-800 p-5 sm:p-6">
 
-                    <div class="flex items-start gap-3">
+                    <div class="flex items-start gap-3 gp-flex-safe">
 
                         <svg class="w-6 h-6 shrink-0
                                     text-red-600 dark:text-red-400"
@@ -1119,7 +1119,7 @@
                             dark:border-amber-800
                             p-5 sm:p-6">
 
-                    <div class="flex items-start gap-3">
+                    <div class="flex items-start gap-3 gp-flex-safe">
 
                         <svg class="w-6 h-6 shrink-0
                                     text-amber-600
@@ -1184,7 +1184,7 @@
                      class="mt-6 flex items-center
                             justify-center gap-3
                             text-sm text-gray-500
-                            dark:text-gray-400"
+                            dark:text-gray-400 gp-flex-safe"
                      role="status"
                      aria-live="polite">
 
@@ -1339,7 +1339,7 @@
                             border border-slate-100
                             dark:border-gray-700 p-5">
 
-                    <div class="flex items-start gap-3">
+                    <div class="flex items-start gap-3 gp-flex-safe">
 
                         <svg class="w-6 h-6 shrink-0 text-primary"
                              fill="none"
@@ -1407,33 +1407,9 @@
                         border-t border-slate-100
                         dark:border-gray-700
                         flex flex-wrap items-center
-                        justify-center gap-5">
+                        justify-center gap-5 gp-flex-safe">
 
-                <a href="{{ route('home') }}"
-                   class="inline-flex items-center gap-2
-                          text-sm font-semibold
-                          text-gray-500 dark:text-gray-400
-                          hover:text-primary transition">
-
-                    <svg class="w-4 h-4"
-                         fill="none"
-                         viewBox="0 0 24 24"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         aria-hidden="true">
-
-                        <path stroke-linecap="round"
-                              stroke-linejoin="round"
-                              d="M19 12H5m7 7-7-7 7-7"/>
-
-                    </svg>
-
-                    {{ $tr(
-                        'Retour à l’accueil',
-                        'Back to homepage'
-                    ) }}
-
-                </a>
+                
 
                 @auth
 
@@ -1460,7 +1436,7 @@
     <div class="mt-6 flex items-center
                 justify-center gap-2
                 text-xs text-gray-500
-                dark:text-gray-400">
+                dark:text-gray-400 gp-flex-safe">
 
         <svg class="w-4 h-4 shrink-0 text-primary"
              fill="none"

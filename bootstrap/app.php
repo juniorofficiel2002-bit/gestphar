@@ -1,22 +1,35 @@
 <?php
 
+use App\Http\Middleware\CheckMaintenance;
+use App\Http\Middleware\SetLocale;
+use App\Services\ApplicationErrorService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
+
+    // ============================================
+    // ROUTES DE L'APPLICATION
+    // ============================================
+
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+
+    // ============================================
+    // MIDDLEWARES
+    // ============================================
+
     ->withMiddleware(function (Middleware $middleware): void {
 
-        // ========================================
-        // MAINTENANCE NATIF LARAVEL
-        // ========================================
+        $middleware->prepend(\App\Http\Middleware\GestpharSecurityHeaders::class);
+
+        // Maintenance native Laravel.
 
         $middleware->preventRequestsDuringMaintenance(
             except: [
@@ -26,17 +39,82 @@ return Application::configure(basePath: dirname(__DIR__))
             ]
         );
 
-        // ========================================
-        // MIDDLEWARE PERSONNALISÉS
-        // ========================================
+        // Middlewares personnalisés GESTPHAR.
 
         $middleware->web(append: [
-            \App\Http\Middleware\SetLocale::class,
-            \App\Http\Middleware\CheckMaintenance::class,
+            \App\Http\Middleware\GestpharIdle::class,
+            SetLocale::class,
+            CheckMaintenance::class,
         ]);
 
     })
+
+    // ============================================
+    // GESTION DES EXCEPTIONS
+    // ============================================
+
     ->withExceptions(function (Exceptions $exceptions): void {
+
+        // Éviter de signaler plusieurs fois
+        // la même instance d'une exception.
+
+        $exceptions->dontReportDuplicates();
+
+        // GB03 V15: do not expose SMTP transport errors to the visitor.
+        $exceptions->render(function (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception, Request $request) {
+            if (!$request->routeIs('password.email')) {
+                return null;
+            }
+
+            return redirect()->route('password.request')->withErrors([
+                'email' => app()->getLocale() === 'en'
+                    ? 'The password recovery service is not yet operational. Please try again later.'
+                    : 'Le service de récupération du mot de passe reste à implémenter. Veuillez réessayer ultérieurement.',
+            ]);
+        });
+
+        // ========================================
+        // CENTRE DE LOGS GESTPHAR
+        // ========================================
+
+        $exceptions->report(function (\Throwable $exception): void {
+
+            static $collecting = false;
+
+            // Empêcher une boucle récursive.
+
+            if ($collecting) {
+                return;
+            }
+
+            $collecting = true;
+
+            try {
+
+                app(ApplicationErrorService::class)
+                    ->captureException($exception);
+
+            } catch (\Throwable $collectorException) {
+
+                // Ne jamais interrompre l'application
+                // si le centre de logs est indisponible.
+
+                error_log(
+                    '[GESTPHAR] Error collector failed: '
+                    . get_class($collectorException)
+                );
+
+            } finally {
+
+                $collecting = false;
+
+            }
+
+        });
+
+        // ========================================
+        // RÉPONSES JSON POUR LES API
+        // ========================================
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) =>
@@ -45,4 +123,5 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
     })
+
     ->create();

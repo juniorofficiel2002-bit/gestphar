@@ -1,0 +1,1546 @@
+/* =========================================================
+   GESTPHAR - CORBEILLE GENERALE
+   Interface responsive inspiree d'iOS
+   ========================================================= */
+
+.gp-trash {
+    --gp-bg: #f2f2f7;
+    --gp-card: #ffffff;
+    --gp-text: #111827;
+    --gp-muted: #6b7280;
+    --gp-border: #e5e7eb;
+    --gp-hover: #f3f4f6;
+    --gp-primary: #059669;
+    --gp-primary-soft: #ecfdf5;
+    --gp-danger: #dc2626;
+    --gp-shadow: 0 4px 20px rgba(15, 23, 42, .05);
+
+    width: 100%;
+    min-width: 0;
+    color: var(--gp-text);
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.dark .gp-trash {
+    --gp-bg: #111827;
+    --gp-card: #1f2937;
+    --gp-text: #f9fafb;
+    --gp-muted: #9ca3af;
+    --gp-border: #374151;
+    --gp-hover: #273449;
+    --gp-primary: #34d399;
+    --gp-primary-soft: rgba(16, 185, 129, .12);
+    --gp-danger: #f87171;
+    --gp-shadow: 0 4px 20px rgba(0, 0, 0, .16);
+}
+
+.gp-trash *,
+.gp-trash *::before,
+.gp-trash *::after {
+    box-sizing: border-box;
+}
+
+.gp-trash button,
+.gp-trash input,
+.gp-trash select {
+    font: inherit;
+}
+
+.gp-trash button {
+    cursor: pointer;
+}
+
+.gp-trash button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+}
+
+.gp-trash button:focus-visible,
+.gp-trash input:focus-visible,
+.gp-trash select:focus-visible {
+    outline: 2px solid var(--gp-primary);
+    outline-offset: 3px;
+}
+
+.gp-trash svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.gp-trash-muted {
+    color: var(--gp-muted);
+    font-size: 13px;
+}
+
+/* =========================================================
+   EN-TETE
+   ========================================================= */
+
+.gp-trash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.gp-trash-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.gp-trash-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    background: var(--gp-primary-soft);
+    color: var(--gp-primary);
+}
+
+.gp-trash-heading-icon svg {
+    width: 29px;
+    height: 29px;
+}
+
+.gp-trash-title {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 750;
+    letter-spacing: -.7px;
+}
+
+.gp-trash-subtitle {
+    margin: 6px 0 0;
+    color: var(--gp-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =========================================================
+   BOUTONS
+   ========================================================= */
+
+.gp-trash-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 15px;
+    border: 1px solid var(--gp-border);
+    border-radius: 12px;
+    background: var(--gp-card);
+    color: var(--gp-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    transition: background .18s, border-color .18s;
+}
+
+.gp-trash-button:hover:not(:disabled) {
+    background: var(--gp-hover);
+}
+
+.gp-trash-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.gp-button-primary {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+}
+
+.gp-button-primary:hover:not(:disabled) {
+    background: #047857;
+    border-color: #047857;
+}
+
+/* =========================================================
+   STATISTIQUES
+   ========================================================= */
+
+.gp-trash-stats {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.gp-trash-stat {
+    --stat-color: #059669;
+    --stat-bg: rgba(5, 150, 105, .12);
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding: 18px;
+    text-align: left;
+    border: 1px solid var(--gp-border);
+    border-radius: 19px;
+    background: var(--gp-card);
+    box-shadow: var(--gp-shadow);
+    transition: border-color .2s, transform .2s;
+}
+
+.gp-trash-stat:hover {
+    border-color: var(--stat-color);
+    transform: translateY(-2px);
+}
+
+.gp-trash-stat-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: var(--stat-color);
+    background: var(--stat-bg);
+}
+
+.gp-trash-stat-value {
+    font-size: 30px;
+    font-weight: 750;
+    line-height: 1.2;
+    color: var(--gp-text);
+}
+
+.gp-trash-stat-label {
+    color: var(--gp-muted);
+    font-size: 12px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+.gp-stat-amber {
+    --stat-color: #d97706;
+    --stat-bg: rgba(217, 119, 6, .12);
+}
+
+.gp-stat-blue {
+    --stat-color: #2563eb;
+    --stat-bg: rgba(37, 99, 235, .12);
+}
+
+.gp-stat-green {
+    --stat-color: #16a34a;
+    --stat-bg: rgba(22, 163, 74, .12);
+}
+
+.gp-stat-orange {
+    --stat-color: #ea580c;
+    --stat-bg: rgba(234, 88, 12, .12);
+}
+
+.gp-stat-red {
+    --stat-color: #dc2626;
+    --stat-bg: rgba(220, 38, 38, .12);
+}
+
+.dark .gp-stat-amber {
+    --stat-color: #fbbf24;
+}
+
+.dark .gp-stat-blue {
+    --stat-color: #60a5fa;
+}
+
+.dark .gp-stat-green,
+.dark .gp-stat-primary {
+    --stat-color: #34d399;
+}
+
+.dark .gp-stat-orange {
+    --stat-color: #fb923c;
+}
+
+.dark .gp-stat-red {
+    --stat-color: #f87171;
+}
+
+/* =========================================================
+   CONSERVATION
+   ========================================================= */
+
+.gp-trash-retention {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 22px;
+    border: 1px solid var(--gp-border);
+    border-radius: 20px;
+    background: var(--gp-card);
+    box-shadow: var(--gp-shadow);
+}
+
+.gp-trash-retention-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 15px;
+    color: var(--gp-primary);
+    background: var(--gp-primary-soft);
+}
+
+.gp-trash-retention-icon svg {
+    width: 25px;
+    height: 25px;
+}
+
+.gp-trash-retention-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.gp-trash-retention-content strong {
+    font-size: 14px;
+}
+
+.gp-trash-retention-content p {
+    margin: 5px 0;
+    color: var(--gp-muted);
+    font-size: 12px;
+}
+
+.gp-trash-cleanup-status {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--gp-muted);
+}
+
+.gp-trash-retention-days {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    color: var(--gp-primary);
+}
+
+.gp-trash-retention-days strong {
+    font-size: 32px;
+    line-height: 1;
+    font-weight: 750;
+}
+
+.gp-trash-retention-days span {
+    margin-top: 5px;
+    font-size: 12px;
+}
+
+/* =========================================================
+   RECHERCHE ET FILTRES
+   ========================================================= */
+
+.gp-trash-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--gp-border);
+    border-radius: 20px;
+    background: var(--gp-card);
+    box-shadow: var(--gp-shadow);
+}
+
+.gp-trash-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 14px;
+    border: 1px solid var(--gp-border);
+    border-radius: 12px;
+    background: var(--gp-bg);
+    color: var(--gp-muted);
+}
+
+.gp-trash-search:focus-within {
+    border-color: var(--gp-primary);
+}
+
+.gp-trash-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--gp-text);
+    box-shadow: none;
+    font-size: 14px;
+}
+
+.gp-trash-search input::placeholder {
+    color: var(--gp-muted);
+}
+
+.gp-trash-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gp-trash-filter {
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: 22px;
+    background: var(--gp-bg);
+    color: var(--gp-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.gp-trash-filter.is-active {
+    background: var(--gp-primary-soft);
+    color: var(--gp-primary);
+    border-color: var(--gp-primary);
+}
+
+.gp-trash-toolbar-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.gp-trash-select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 10px 34px 10px 12px;
+    border: 1px solid var(--gp-border);
+    border-radius: 12px;
+    background-color: var(--gp-card);
+    color: var(--gp-text);
+    font-size: 13px;
+}
+
+/* =========================================================
+   SELECTION GROUPEE
+   ========================================================= */
+
+.gp-trash-selection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 15px;
+    border: 1px solid var(--gp-primary);
+    border-radius: 16px;
+    background: var(--gp-primary-soft);
+}
+
+.gp-trash-selection strong {
+    font-size: 13px;
+    color: var(--gp-primary);
+}
+
+.gp-trash-selection-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.gp-trash-checkbox {
+    width: 22px;
+    height: 22px;
+    accent-color: #059669;
+    cursor: pointer;
+}
+
+/* =========================================================
+   CHARGEMENT ET RESULTATS
+   ========================================================= */
+
+.gp-trash-loading {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    color: var(--gp-primary);
+    background: var(--gp-primary-soft);
+    font-size: 13px;
+}
+
+.gp-trash-results {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 22px 0 12px;
+    color: var(--gp-muted);
+    font-size: 13px;
+}
+
+/* =========================================================
+   ETAT VIDE
+   ========================================================= */
+
+.gp-trash-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 310px;
+    padding: 32px 20px;
+    text-align: center;
+    border: 1px solid var(--gp-border);
+    border-radius: 24px;
+    background: var(--gp-card);
+}
+
+.gp-trash-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    margin-bottom: 8px;
+    border-radius: 28px;
+    background: var(--gp-bg);
+    color: var(--gp-muted);
+}
+
+.gp-trash-empty-icon svg {
+    width: 40px;
+    height: 40px;
+}
+
+.gp-trash-empty h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.gp-trash-empty p {
+    max-width: 340px;
+    margin: 0;
+    color: var(--gp-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =========================================================
+   CARTES
+   ========================================================= */
+
+.gp-trash-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.gp-trash-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--gp-border);
+    border-radius: 21px;
+    background: var(--gp-card);
+    box-shadow: var(--gp-shadow);
+}
+
+.gp-trash-card.is-selected {
+    border-color: var(--gp-primary);
+    box-shadow: 0 0 0 2px var(--gp-primary-soft);
+}
+
+.gp-trash-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+}
+
+.gp-trash-module {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--gp-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.gp-trash-module svg {
+    width: 17px;
+    height: 17px;
+}
+
+.gp-trash-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 180px;
+    margin: 0 14px;
+    overflow: hidden;
+    border-radius: 15px;
+    background: var(--gp-bg);
+    color: var(--gp-muted);
+}
+
+.gp-trash-preview img,
+.gp-trash-preview video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.gp-trash-preview > svg {
+    width: 45px;
+    height: 45px;
+}
+
+.gp-trash-card-body {
+    flex: 1;
+    padding: 17px;
+}
+
+.gp-trash-card-body h3 {
+    margin: 0;
+    color: var(--gp-text);
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.gp-trash-card-description {
+    min-height: 40px;
+    margin: 9px 0 14px;
+    color: var(--gp-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.gp-trash-rating {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    color: #d97706;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.gp-trash-dates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 12px 0;
+    border-top: 1px solid var(--gp-border);
+    font-size: 11px;
+}
+
+.gp-trash-dates span {
+    color: var(--gp-muted);
+}
+
+.gp-trash-dates strong {
+    color: var(--gp-text);
+    font-weight: 550;
+    text-align: right;
+}
+
+.gp-trash-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.gp-trash-badge svg {
+    width: 15px;
+    height: 15px;
+}
+
+.gp-badge-success {
+    background: rgba(16, 185, 129, .13);
+    color: #047857;
+}
+
+.gp-badge-info {
+    background: rgba(59, 130, 246, .13);
+    color: #2563eb;
+}
+
+.gp-badge-warning {
+    background: rgba(245, 158, 11, .14);
+    color: #b45309;
+}
+
+.gp-badge-orange {
+    background: rgba(249, 115, 22, .14);
+    color: #c2410c;
+}
+
+.gp-badge-danger {
+    background: rgba(239, 68, 68, .13);
+    color: #dc2626;
+}
+
+.dark .gp-badge-success {
+    color: #6ee7b7;
+}
+
+.dark .gp-badge-info {
+    color: #93c5fd;
+}
+
+.dark .gp-badge-warning {
+    color: #fcd34d;
+}
+
+.dark .gp-badge-orange {
+    color: #fdba74;
+}
+
+.dark .gp-badge-danger {
+    color: #fca5a5;
+}
+
+.gp-trash-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 14px;
+    border-top: 1px solid var(--gp-border);
+}
+
+/* =========================================================
+   PAGINATION
+   ========================================================= */
+
+.gp-trash-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.gp-trash-pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--gp-muted);
+}
+
+/* =========================================================
+   PANNEAU LATERAL
+   ========================================================= */
+
+.gp-trash-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+}
+
+.gp-trash-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, .48);
+    backdrop-filter: blur(3px);
+}
+
+.gp-trash-details {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 520px);
+    height: 100%;
+    height: 100dvh;
+    background: var(--gp-card);
+    color: var(--gp-text);
+    box-shadow: -10px 0 45px rgba(0, 0, 0, .16);
+    animation: gp-trash-slide-in .22s ease-out;
+}
+
+@keyframes gp-trash-slide-in {
+    from {
+        transform: translateX(100%);
+    }
+
+    to {
+        transform: translateX(0);
+    }
+}
+
+.gp-trash-details-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 22px;
+    border-bottom: 1px solid var(--gp-border);
+}
+
+.gp-trash-details-header h2 {
+    margin: 4px 0 0;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.gp-trash-details-content {
+    flex: 1;
+    min-height: 0;
+    padding: 22px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.gp-trash-details-content h3 {
+    margin: 18px 0 10px;
+    font-size: 22px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.gp-trash-details-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--gp-bg);
+}
+
+.gp-trash-details-preview img,
+.gp-trash-details-preview video {
+    display: block;
+    width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+}
+
+.gp-trash-full-description {
+    color: var(--gp-muted);
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.gp-trash-detail-list {
+    margin-top: 24px;
+    overflow: hidden;
+    border: 1px solid var(--gp-border);
+    border-radius: 16px;
+}
+
+.gp-trash-detail-list > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 15px;
+    border-bottom: 1px solid var(--gp-border);
+}
+
+.gp-trash-detail-list > div:last-child {
+    border-bottom: 0;
+}
+
+.gp-trash-detail-list dt {
+    color: var(--gp-muted);
+    font-size: 12px;
+}
+
+.gp-trash-detail-list dd {
+    margin: 0;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.gp-trash-details-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 22px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--gp-border);
+    background: var(--gp-card);
+}
+
+/* =========================================================
+   TABLETTES
+   ========================================================= */
+
+@media (max-width: 1400px) {
+
+    .gp-trash-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 1100px) {
+
+    .gp-trash-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+/* =========================================================
+   IPHONE ET ANDROID
+   ========================================================= */
+
+@media (max-width: 640px) {
+
+    .gp-trash-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
+    .gp-trash-heading {
+        gap: 12px;
+    }
+
+    .gp-trash-heading-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 15px;
+    }
+
+    .gp-trash-heading-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .gp-trash-title {
+        font-size: 22px;
+    }
+
+    .gp-trash-subtitle {
+        font-size: 12px;
+    }
+
+    .gp-trash-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .gp-trash-stat {
+        padding: 14px;
+        border-radius: 17px;
+    }
+
+    .gp-trash-stat-value {
+        font-size: 26px;
+    }
+
+    .gp-trash-stat-label {
+        font-size: 11px;
+    }
+
+    .gp-trash-stat-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .gp-trash-retention {
+        gap: 10px;
+        padding: 14px;
+        border-radius: 17px;
+    }
+
+    .gp-trash-retention-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+    }
+
+    .gp-trash-retention-content strong {
+        font-size: 12px;
+    }
+
+    .gp-trash-retention-content p {
+        font-size: 11px;
+    }
+
+    .gp-trash-retention-days {
+        padding: 5px;
+    }
+
+    .gp-trash-retention-days strong {
+        font-size: 26px;
+    }
+
+    .gp-trash-toolbar {
+        padding: 13px;
+        border-radius: 17px;
+    }
+
+    .gp-trash-search input,
+    .gp-trash-select {
+        font-size: 16px;
+    }
+
+    .gp-trash-filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .gp-trash-filter {
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .gp-trash-toolbar-bottom {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .gp-trash-toolbar-bottom .gp-trash-select {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .gp-trash-toolbar-bottom .gp-trash-button {
+        padding: 10px 7px;
+        font-size: 12px;
+    }
+
+    .gp-trash-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .gp-trash-card {
+        border-radius: 19px;
+    }
+
+    .gp-trash-preview {
+        height: 200px;
+    }
+
+    .gp-trash-selection {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .gp-trash-selection-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gp-trash-selection-actions .gp-button-primary {
+        grid-column: 1 / -1;
+    }
+
+    .gp-trash-pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .gp-trash-pagination-actions {
+        gap: 9px;
+    }
+
+    .gp-trash-details {
+        width: 100%;
+        padding-top: env(safe-area-inset-top);
+    }
+
+    .gp-trash-details-header {
+        padding: 16px;
+    }
+
+    .gp-trash-details-content {
+        padding: 16px;
+    }
+
+    .gp-trash-details-footer {
+        padding: 14px 16px;
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+
+    .gp-trash-empty {
+        min-height: 270px;
+        padding: 24px 15px;
+    }
+
+}
+
+/* =========================================================
+   PETITS ECRANS
+   ========================================================= */
+
+@media (max-width: 360px) {
+
+    .gp-trash-stat {
+        padding: 11px;
+    }
+
+    .gp-trash-title {
+        font-size: 20px;
+    }
+
+    .gp-trash-card-actions .gp-trash-button {
+        padding: 9px 5px;
+        font-size: 12px;
+    }
+
+    .gp-trash-dates {
+        font-size: 10px;
+    }
+
+}
+
+/* =========================================================
+   ACCESSIBILITE
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .gp-trash *,
+    .gp-trash *::before,
+    .gp-trash *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+}
+
+
+/* =========================================================
+   GESTPHAR_DELETE_BUTTONS_E01_E02
+   ========================================================= */
+
+.gp-trash .gp-button-danger {
+    min-width: 0;
+    min-height: 44px;
+    border-color: rgba(220, 38, 38, .25);
+    background: rgba(220, 38, 38, .07);
+    color: var(--gp-danger, #dc2626);
+    font-weight: 650;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.gp-trash .gp-button-danger:hover:not(:disabled) {
+    background: rgba(220, 38, 38, .13);
+    border-color: var(--gp-danger, #dc2626);
+}
+
+.gp-trash .gp-button-danger:focus-visible {
+    outline: 2px solid var(--gp-danger, #dc2626);
+    outline-offset: 3px;
+}
+
+.gp-trash .gp-button-danger:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.dark .gp-trash .gp-button-danger {
+    background: rgba(248, 113, 113, .10);
+    border-color: rgba(248, 113, 113, .30);
+    color: #fca5a5;
+}
+
+.dark .gp-trash .gp-button-danger:hover:not(:disabled) {
+    background: rgba(248, 113, 113, .17);
+    border-color: #f87171;
+}
+
+.gp-trash .gp-trash-delete-card {
+    grid-column: 1 / -1;
+    width: 100%;
+}
+
+.gp-trash .gp-trash-delete-bulk {
+    max-width: 100%;
+}
+
+.gp-trash .gp-trash-delete-limit {
+    flex-basis: 100%;
+    grid-column: 1 / -1;
+    margin: 3px 0 0;
+    color: var(--gp-danger, #dc2626);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+
+    .gp-trash .gp-trash-delete-bulk {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .gp-trash .gp-trash-delete-card {
+        min-height: 46px;
+        padding: 10px 12px;
+    }
+
+    .gp-trash .gp-button-danger {
+        font-size: 13px;
+    }
+}
+
+
+/* =========================================================
+   GESTPHAR_DELETE_MODAL_E03_E08
+   ========================================================= */
+
+.gp-delete-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, .55);
+    backdrop-filter: blur(7px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.gp-delete-dialog {
+    width: 100%;
+    max-width: 460px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    padding: 26px;
+    border-radius: 26px;
+    background: #ffffff;
+    color: #172033;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
+}
+
+.gp-delete-dialog [x-cloak] {
+    display: none !important;
+}
+
+.gp-delete-icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 22px;
+    color: #dc2626;
+    background: #fee2e2;
+}
+
+.gp-delete-icon svg {
+    width: 30px;
+    height: 30px;
+}
+
+.gp-delete-dialog h2 {
+    margin: 0 0 10px;
+    text-align: center;
+    font-size: 21px;
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.gp-delete-target {
+    margin-bottom: 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.gp-delete-warning {
+    padding: 14px;
+    margin: 0 0 22px;
+    border-radius: 14px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.gp-delete-dialog fieldset {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.gp-delete-dialog label {
+    display: block;
+    margin: 16px 0 8px;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.gp-delete-dialog input {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 13px;
+    background: #f8fafc;
+    color: inherit;
+    font-size: 16px;
+}
+
+.gp-delete-dialog input:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.gp-delete-password-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gp-delete-password-wrapper input {
+    flex: 1;
+}
+
+.gp-delete-password-toggle {
+    min-height: 44px;
+    padding: 8px;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.gp-delete-error {
+    margin: 7px 0;
+    color: #b91c1c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.gp-delete-storage-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0;
+    padding: 12px;
+    border-radius: 13px;
+    background: #ecfdf5;
+    color: #166534;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.gp-delete-storage-note svg {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+}
+
+.gp-delete-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.gp-delete-actions button {
+    min-height: 48px;
+    padding: 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.gp-delete-cancel {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+.gp-delete-submit {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.gp-delete-submit:hover:not(:disabled) {
+    background: #b91c1c;
+}
+
+.gp-delete-actions button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.gp-delete-progress {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 12px;
+}
+
+.dark .gp-delete-dialog {
+    background: #18181b;
+    color: #f4f4f5;
+    border-color: #3f3f46;
+}
+
+.dark .gp-delete-dialog input {
+    background: #27272a;
+    border-color: #52525b;
+}
+
+.dark .gp-delete-icon,
+.dark .gp-delete-warning {
+    background: rgba(220, 38, 38, .14);
+    color: #fca5a5;
+}
+
+.dark .gp-delete-error {
+    color: #fca5a5;
+}
+
+.dark .gp-delete-password-toggle {
+    color: #93c5fd;
+}
+
+.dark .gp-delete-storage-note {
+    background: rgba(22, 163, 74, .12);
+    color: #86efac;
+}
+
+.dark .gp-delete-cancel {
+    background: #3f3f46;
+    color: #f4f4f5;
+}
+
+@media (max-width: 640px) {
+
+    .gp-delete-overlay {
+        align-items: flex-end;
+        padding: 10px;
+    }
+
+    .gp-delete-dialog {
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        padding: 20px;
+        border-radius: 26px;
+        padding-bottom: max(20px, env(safe-area-inset-bottom));
+    }
+
+    .gp-delete-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .gp-delete-submit {
+        grid-row: 1;
+    }
+
+    .gp-delete-dialog h2 {
+        font-size: 19px;
+    }
+}
+
+
+/* GESTPHAR_LOCKOUT_UI_F04 */
+
+.gp-delete-rate-status {
+    margin: 12px 0 16px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.gp-delete-attempts {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.gp-delete-lockout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 15px;
+    border: 1px solid #fecaca;
+    border-radius: 15px;
+    background: #fef2f2;
+    color: #991b1b;
+    text-align: center;
+}
+
+.gp-delete-countdown {
+    font-size: 30px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+}
+
+.gp-delete-lockout button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-weight: 650;
+}
+
+.gp-delete-dialog input:disabled,
+.gp-delete-password-toggle:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.dark .gp-delete-attempts {
+    background: rgba(37, 99, 235, .15);
+    color: #93c5fd;
+}
+
+.dark .gp-delete-lockout {
+    background: rgba(220, 38, 38, .12);
+    border-color: rgba(248, 113, 113, .30);
+    color: #fca5a5;
+}
+
+.dark .gp-delete-lockout button {
+    background: rgba(220, 38, 38, .20);
+    color: #fca5a5;
+}
+
+@media (max-width: 640px) {
+
+    .gp-delete-countdown {
+        font-size: 27px;
+    }
+
+    .gp-delete-lockout {
+        padding: 12px;
+    }
+}

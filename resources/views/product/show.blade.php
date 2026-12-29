@@ -43,7 +43,7 @@
     $isFrench = app()->getLocale() === 'fr';
 @endphp
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 gp-wide-shell">
 
     <!-- Navigation -->
     <div class="mb-8">
@@ -71,7 +71,7 @@
 
     <!-- Présentation principale -->
     <div class="grid grid-cols-1 lg:grid-cols-2
-                gap-8 lg:gap-12 items-start">
+                gap-8 lg:gap-12 items-start gp-break-content">
 
         <!-- Galerie multimédia -->
         <section class="space-y-6 min-w-0">
@@ -82,13 +82,13 @@
                         dark:border-gray-700 shadow-sm overflow-hidden">
 
                 <div class="flex items-center justify-between
-                            gap-3 p-5 sm:p-6">
+                            gap-3 p-5 sm:p-6 gp-flex-safe">
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 gp-flex-safe">
 
                         <div class="w-11 h-11 rounded-xl
                                     bg-primary/10 text-primary
-                                    flex items-center justify-center">
+                                    flex items-center justify-center gp-flex-safe">
 
                             <svg class="w-6 h-6" fill="none"
                                  viewBox="0 0 24 24"
@@ -159,11 +159,11 @@
                     <div class="aspect-video bg-slate-50
                                 dark:bg-gray-900 flex flex-col
                                 items-center justify-center
-                                text-center p-6">
+                                text-center p-6 gp-flex-safe">
 
                         <div class="w-20 h-20 rounded-3xl
                                     bg-primary/10 text-primary
-                                    flex items-center justify-center mb-5">
+                                    flex items-center justify-center mb-5 gp-flex-safe">
 
                             <svg class="w-10 h-10" fill="none"
                                  viewBox="0 0 24 24"
@@ -206,7 +206,7 @@
                         dark:border-gray-700 shadow-sm p-5 sm:p-6">
 
                 <div class="flex items-center justify-between
-                            gap-3 mb-5">
+                            gap-3 mb-5 gp-flex-safe">
 
                     <h2 class="text-base font-bold
                                text-slate-900 dark:text-white">
@@ -226,7 +226,7 @@
 
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 gp-break-content gp-narrow-grid">
 
                     @forelse($images as $image)
 
@@ -263,7 +263,7 @@
                                              w-9 h-9 rounded-xl
                                              bg-black/50 text-white
                                              flex items-center justify-center
-                                             backdrop-blur-sm">
+                                             backdrop-blur-sm gp-flex-safe">
 
                                     <svg class="w-5 h-5" fill="none"
                                          viewBox="0 0 24 24"
@@ -294,7 +294,7 @@
                                         bg-slate-50 dark:bg-gray-900
                                         flex flex-col items-center
                                         justify-center gap-2
-                                        text-gray-400">
+                                        text-gray-400 gp-flex-safe">
 
                                 <svg class="w-8 h-8" fill="none"
                                      viewBox="0 0 24 24"
@@ -333,7 +333,7 @@
         <section class="space-y-6 min-w-0">
 
             <!-- Version et évaluation -->
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3 gp-flex-safe">
 
                 <span class="inline-flex items-center gap-2
                              bg-primary/10 text-primary
@@ -384,10 +384,10 @@
             <!-- Titre et description -->
             <div>
 
-                <div class="flex items-center gap-3 mb-5">
+                <div class="flex items-center gap-3 mb-5 gp-flex-safe">
 
                     <img
-                        src="{{ asset('images/logo.png') }}"
+                        src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                         alt="GESTPHAR"
                         class="w-12 h-12 object-contain"
                     >
@@ -440,39 +440,31 @@
 
                     </p>
 
-                    <div class="flex flex-wrap items-baseline
-                                gap-2 mb-2">
-
-                        <span class="text-4xl sm:text-5xl
-                                     font-extrabold tracking-tight
-                                     text-slate-900 dark:text-white">
-
-                            {{ number_format(
-                                (int) $priceCdf,
-                                0,
-                                $isFrench ? ',' : '.',
-                                $isFrench ? ' ' : ','
-                            ) }}
-
-                        </span>
-
-                        <span class="text-xl font-bold text-gray-500
-                                     dark:text-gray-400">
-
-                            CDF
-
-                        </span>
-
-                    </div>
-
-                    <p class="text-sm text-gray-500
-                              dark:text-gray-400 mb-6">
-
-                        {{ number_format((float) $priceUsd, 2) }} USD
-
-                    </p>
-
-                    <a href="{{ route('checkout.index') }}"
+                    @php($gpPlans = \App\Services\LicensePricing::plans())
+                    @php($gpDefault = isset($gpPlans['year']) ? 'year' : array_key_first($gpPlans))
+                    @if($gpDefault !== null)
+                    <label for="gp-plan" class="block mb-2 font-semibold">{{ $isFrench ? 'Durée de la licence' : 'License duration' }}</label>
+                    <select id="gp-plan" class="w-full rounded-xl border p-3 mb-4 dark:bg-gray-800">
+                    @foreach($gpPlans as $key=>$plan)
+                        <option value="{{ $key }}" @selected($key===$gpDefault)>{{ ['week'=>$isFrench?'Une semaine':'One week','month'=>$isFrench?'Un mois':'One month','year'=>$isFrench?'Une année':'One year'][$key] }} — {{ $plan['days'] }} {{ $isFrench ? 'jours' : 'days' }}</option>
+                    @endforeach
+                    </select>
+                    <p id="gp-plan-price" aria-live="polite" class="text-4xl font-bold mb-4">{{ number_format($gpPlans[$gpDefault]['CDF'],0) }} CDF</p>
+                    <p id="gp-plan-usd" class="mb-6">{{ $gpPlans[$gpDefault]['USD'] }} USD</p>
+                    <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const plans = @json($gpPlans);
+                        const select = document.getElementById('gp-plan');
+                        const link = document.getElementById('gp-buy-plan');
+                        select.addEventListener('change', () => {
+                            const plan = plans[select.value];
+                            document.getElementById('gp-plan-price').textContent = new Intl.NumberFormat().format(plan.CDF) + ' CDF';
+                            document.getElementById('gp-plan-usd').textContent = plan.USD + ' USD';
+                            const url = new URL(link.href); url.searchParams.set('plan', select.value); link.href = url.toString();
+                        });
+                    });
+                    </script>
+                    <a id="gp-buy-plan" href="{{ route('checkout.index', ['plan'=>$gpDefault]) }}"
                        class="group w-full inline-flex items-center
                               justify-center gap-3 bg-primary
                               text-white px-6 py-4 rounded-2xl
@@ -513,6 +505,7 @@
                         </svg>
 
                     </a>
+                    @else <p>{{ $isFrench ? 'Tarifs indisponibles' : 'Prices unavailable' }}</p> @endif
 
                 </div>
 
@@ -523,11 +516,11 @@
                         rounded-3xl border border-slate-200
                         dark:border-gray-700 shadow-sm p-6 sm:p-8">
 
-                <div class="flex items-center gap-3 mb-6">
+                <div class="flex items-center gap-3 mb-6 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl
                                 bg-primary/10 text-primary
-                                flex items-center justify-center">
+                                flex items-center justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6" fill="none"
                              viewBox="0 0 24 24"
@@ -560,12 +553,12 @@
 
                         <li class="flex items-start gap-3
                                    p-3 rounded-xl
-                                   bg-slate-50 dark:bg-gray-900/60">
+                                   bg-slate-50 dark:bg-gray-900/60 gp-flex-safe">
 
                             <span class="w-7 h-7 shrink-0
                                          rounded-full bg-primary/10
                                          text-primary flex items-center
-                                         justify-center">
+                                         justify-center gp-flex-safe">
 
                                 <svg class="w-4 h-4" fill="none"
                                      viewBox="0 0 24 24"
@@ -609,13 +602,13 @@
         <!-- En-tête de la section -->
         <div class="flex flex-col sm:flex-row
                     sm:items-center justify-between
-                    gap-5 mb-8">
+                    gap-5 mb-8 gp-flex-safe">
 
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-4 gp-flex-safe">
 
                 <div class="w-14 h-14 rounded-2xl
                             bg-primary/10 text-primary
-                            flex items-center justify-center">
+                            flex items-center justify-center gp-flex-safe">
 
                     <svg class="w-7 h-7" fill="none"
                          viewBox="0 0 24 24"
@@ -704,7 +697,7 @@
                 <div class="w-20 h-20 rounded-3xl
                             bg-primary/10 text-primary
                             flex items-center justify-center
-                            mx-auto mb-5">
+                            mx-auto mb-5 gp-flex-safe">
 
                     <svg class="w-10 h-10" fill="none"
                          viewBox="0 0 24 24"
@@ -735,7 +728,7 @@
 
             <!-- Liste commune -->
             <div class="grid grid-cols-1 md:grid-cols-2
-                        xl:grid-cols-3 gap-5 sm:gap-6">
+                        xl:grid-cols-3 gap-5 sm:gap-6 gp-break-content">
 
                 @foreach($feedback as $item)
 
@@ -759,16 +752,16 @@
                                     dark:border-gray-700
                                     rounded-3xl p-6 shadow-sm
                                     hover:border-primary/30
-                                    transition-colors">
+                                    transition-colors gp-flex-safe">
 
                         <!-- Identité du client -->
-                        <div class="flex items-center gap-3 mb-5">
+                        <div class="flex items-center gap-3 mb-5 gp-flex-safe">
 
                             <div class="w-12 h-12 shrink-0
                                         rounded-2xl overflow-hidden
                                         bg-primary/10 text-primary
                                         flex items-center justify-center
-                                        font-bold">
+                                        font-bold gp-flex-safe">
 
                                 @if(!$isReview && $record->photo_path)
 
@@ -787,7 +780,7 @@
 
                             </div>
 
-                            <div class="min-w-0 flex-1">
+                            <div class="min-w-0 flex-1 gp-flex-safe">
 
                                 <h3 class="text-sm font-bold
                                            text-slate-900
@@ -828,7 +821,7 @@
                         <!-- Note pour les avis uniquement -->
                         @if($isReview)
 
-                            <div class="flex items-center gap-1 mb-4"
+                            <div class="flex items-center gap-1 mb-4 gp-flex-safe"
                                  aria-label="{{ __('messages.review_rating') }} : {{ $record->rating }}/5">
 
                                 @for($star = 1; $star <= 5; $star++)
@@ -909,7 +902,7 @@
                    w-11 h-11 rounded-xl
                    bg-white/20 text-white
                    flex items-center justify-center
-                   hover:bg-white/30 transition"
+                   hover:bg-white/30 transition gp-flex-safe"
         >
 
             <svg class="w-6 h-6" fill="none"

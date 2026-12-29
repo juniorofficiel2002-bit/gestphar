@@ -3,10 +3,10 @@
 namespace App\Filament\Resources\Campaigns;
 
 use App\Filament\Resources\Campaigns\Pages\ManageCampaigns;
+use App\Filament\Support\AdminNavigation;
 use App\Models\Campaign;
 use App\Models\Setting;
 use BackedEnum;
-use UnitEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -32,8 +32,6 @@ class CampaignResource extends Resource
     protected static string|BackedEnum|null $navigationIcon =
         'heroicon-o-megaphone';
 
-    protected static string|UnitEnum|null $navigationGroup =
-        'Marketing';
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -44,11 +42,18 @@ class CampaignResource extends Resource
         return app()->getLocale() === 'en' ? $en : $fr;
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return AdminNavigation::label(
+            AdminNavigation::COMMUNICATION
+        );
+    }
+
     public static function getNavigationLabel(): string
     {
         return self::tr(
-            'Campagnes de communication',
-            'Communication campaigns'
+            'Campagnes',
+            'Campaigns'
         );
     }
 

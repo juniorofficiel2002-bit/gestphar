@@ -10,7 +10,7 @@ test('security settings page can be rendered', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)
-        ->get(route('security.edit'));
+        ->get(route('settings'));
 
     $response->assertOk();
 });
@@ -21,9 +21,9 @@ test('security settings page renders without two factor when feature is disabled
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->get(route('security.edit'))
+        ->get(route('settings'))
         ->assertOk()
-        ->assertSee('Update password')
+        ->assertSee('Changer le mot de passe')
         ->assertDontSee('Manage your passkeys for passwordless sign-in')
         ->assertDontSee('Add a passkey to sign in without a password')
         ->assertDontSee('Two-factor authentication');

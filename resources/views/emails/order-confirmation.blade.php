@@ -1,69 +1,37 @@
 <!DOCTYPE html>
-<html lang="{{ ($mailLocale ?? 'fr') === 'en' ? 'en' : 'fr' }}">
+<html lang="{{ $mailLocale }}">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     @php
-        $mailLocale = ($mailLocale ?? 'fr') === 'en' ? 'en' : 'fr';
 
-        $isFrench = $mailLocale === 'fr';
+        $tr = fn ($fr, $en) => $isFrench
+            ? $fr
+            : $en;
 
-        $tr = fn ($fr, $en) => $isFrench ? $fr : $en;
+        $dateFormat = $isFrench
+            ? 'd/m/Y H:i'
+            : 'm/d/Y H:i';
 
-        $siteName = \App\Models\Setting::get(
-            'site_name',
-            'GESTPHAR'
-        );
+        $labelStyle = '
+            padding: 10px 18px;
+            font-size: 13px;
+            color: #64748b;
+        ';
 
-        $supportEmail = \App\Models\Setting::get(
-            'support_email',
-            'support@gestphar.com'
-        );
+        $valueStyle = '
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #0f172a;
+            word-break: break-word;
+        ';
 
-        $supportPhone = \App\Models\Setting::get(
-            'support_phone',
-            ''
-        );
-
-        $isPaid = $order->isPaid();
-
-        $hasPromotion = $order->hasPromotion();
-
-        $originalAmount = $order->original_amount
-            ?? $order->amount;
-
-        $discountAmount = $order->discount_amount ?? 0;
-
-        $discountPercentage = $order->getDiscountPercentage();
-
-        $formatAmount = function ($amount) use ($isFrench, $order) {
-
-            $decimals = $order->currency === 'USD'
-                || floor((float) $amount) !== (float) $amount
-                    ? 2
-                    : 0;
-
-            return number_format(
-                (float) $amount,
-                $decimals,
-                $isFrench ? ',' : '.',
-                $isFrench ? ' ' : ','
-            );
-        };
-
-        $formattedAmount = $formatAmount($order->amount);
-
-        $formattedOriginal = $formatAmount($originalAmount);
-
-        $formattedDiscount = $formatAmount($discountAmount);
-
-        $logoPath = public_path('images/logo.png');
-
-        $labelStyle = 'padding: 10px 18px; font-size: 13px; color: #64748b;';
-
-        $valueStyle = 'padding: 10px 18px; font-size: 13px; font-weight: bold; color: #0f172a; word-break: break-word;';
     @endphp
 
     <title>
@@ -85,9 +53,7 @@
     -webkit-text-size-adjust: 100%;
 ">
 
-    {{-- ============================================
-         APERÇU DANS LA BOÎTE DE RÉCEPTION
-    ============================================= --}}
+    {{-- APERCU DE L'E-MAIL --}}
 
     <div style="
         display: none;
@@ -97,15 +63,10 @@
         mso-hide: all;
     ">
 
-        {{ $isPaid
-            ? $tr(
-                'Votre paiement GESTPHAR est confirmé. Retrouvez votre commande et votre licence.',
-                'Your GESTPHAR payment is confirmed. Access your order and license.'
-            )
-            : $tr(
-                'Consultez les informations de votre commande GESTPHAR.',
-                'View your GESTPHAR order information.'
-            ) }}
+        {{ $tr(
+            'Votre commande GESTPHAR est confirmée. Votre licence est disponible.',
+            'Your GESTPHAR order is confirmed. Your license is available.'
+        ) }}
 
     </div>
 
@@ -134,7 +95,7 @@
                            overflow: hidden;
                        ">
 
-                    {{-- BORDURE SUPÉRIEURE --}}
+                    {{-- BORDURE SUPERIEURE --}}
 
                     <tr>
 
@@ -145,31 +106,34 @@
 
                     </tr>
 
-                    {{-- ====================================
-                         IDENTITÉ GESTPHAR
-                    ===================================== --}}
+                    {{-- IDENTITE VISUELLE --}}
 
                     <tr>
 
                         <td align="center"
-                            style="padding: 30px 25px 20px;">
+                            style="padding: 32px 25px 20px;">
 
-                            @if(isset($message) && is_readable($logoPath))
+                            @if(
+                                isset($message)
+                                && is_readable($logoPath)
+                            )
 
-                                <img src="{{ $message->embed($logoPath) }}"
-                                     alt="GESTPHAR"
-                                     width="65"
-                                     style="
-                                         display: block;
-                                         width: 65px;
-                                         height: auto;
-                                         margin: 0 auto 12px;
-                                     ">
+                                <img
+                                    src="{{ $message->embed($logoPath) }}"
+                                    alt="GESTPHAR"
+                                    width="72"
+                                    style="
+                                        display: block;
+                                        width: 72px;
+                                        height: auto;
+                                        margin: 0 auto 15px;
+                                    "
+                                >
 
                             @endif
 
                             <div style="
-                                font-size: 28px;
+                                font-size: 30px;
                                 font-weight: bold;
                                 color: #137752;
                                 letter-spacing: -1px;
@@ -196,118 +160,85 @@
 
                     </tr>
 
-                    {{-- ====================================
-                         CONFIRMATION DE PAIEMENT
-                    ===================================== --}}
+                    {{-- CONFIRMATION --}}
 
                     <tr>
 
                         <td align="center"
-                            style="padding: 15px 30px 30px;">
+                            style="padding: 15px 25px 30px;">
 
-                            @if($isPaid)
+                            <div style="
+                                display: inline-block;
+                                background-color: #d1fae5;
+                                color: #047857;
+                                padding: 10px 20px;
+                                border-radius: 30px;
+                                font-size: 12px;
+                                font-weight: bold;
+                            ">
 
-                                <div style="
-                                    display: inline-block;
-                                    padding: 10px 18px;
-                                    background-color: #d1fae5;
-                                    color: #047857;
-                                    border-radius: 30px;
-                                    font-size: 12px;
-                                    font-weight: bold;
-                                ">
+                                &#10003;
 
-                                    &#10003;
+                                {{ $tr(
+                                    'COMMANDE CONFIRMÉE',
+                                    'ORDER CONFIRMED'
+                                ) }}
 
-                                    {{ $tr(
-                                        'Paiement confirmé',
-                                        'Payment confirmed'
-                                    ) }}
+                            </div>
 
-                                </div>
+                            <h1 style="
+                                font-size: 27px;
+                                color: #0f172a;
+                                margin: 20px 0 15px;
+                            ">
 
-                                <h1 style="
-                                    font-size: 27px;
-                                    line-height: 1.3;
-                                    color: #0f172a;
-                                    margin: 20px 0 12px;
-                                ">
+                                {{ $tr(
+                                    'Merci pour votre confiance !',
+                                    'Thank you for your trust!'
+                                ) }}
 
-                                    {{ $tr(
-                                        'Merci pour votre achat !',
-                                        'Thank you for your purchase!'
-                                    ) }}
+                            </h1>
 
-                                </h1>
+                            <p style="
+                                font-size: 14px;
+                                color: #334155;
+                                line-height: 1.8;
+                            ">
 
-                                <p style="
-                                    font-size: 14px;
-                                    line-height: 1.8;
-                                    color: #64748b;
-                                    margin: 0;
-                                ">
+                                {{ $tr(
+                                    'Bonjour',
+                                    'Hello'
+                                ) }}
 
-                                    {{ $tr(
-                                        'Votre paiement a été confirmé. Vous pouvez maintenant accéder à votre commande et retrouver votre licence GESTPHAR.',
-                                        'Your payment has been confirmed. You can now access your order and retrieve your GESTPHAR license.'
-                                    ) }}
+                                @if(filled($customerName))
 
-                                </p>
+                                    {{ $customerName }}
 
-                            @else
+                                @endif
 
-                                <div style="
-                                    display: inline-block;
-                                    padding: 10px 18px;
-                                    background-color: #fef3c7;
-                                    color: #92400e;
-                                    border-radius: 30px;
-                                    font-size: 12px;
-                                    font-weight: bold;
-                                ">
+                                ,
 
-                                    {{ $tr(
-                                        'Commande à vérifier',
-                                        'Order under review'
-                                    ) }}
+                            </p>
 
-                                </div>
+                            <p style="
+                                font-size: 14px;
+                                line-height: 1.8;
+                                color: #64748b;
+                                margin: 0;
+                            ">
 
-                                <h1 style="
-                                    font-size: 25px;
-                                    color: #0f172a;
-                                    margin: 20px 0 12px;
-                                ">
+                                {{ $tr(
+                                    'Votre commande a été confirmée. Votre licence GESTPHAR est désormais disponible et vous pouvez procéder à l’installation et à l’activation du logiciel.',
+                                    'Your order has been confirmed. Your GESTPHAR license is now available and you can proceed with software installation and activation.'
+                                ) }}
 
-                                    {{ $tr(
-                                        'Votre commande GESTPHAR',
-                                        'Your GESTPHAR order'
-                                    ) }}
-
-                                </h1>
-
-                                <p style="
-                                    font-size: 14px;
-                                    line-height: 1.8;
-                                    color: #64748b;
-                                ">
-
-                                    {{ $tr(
-                                        'Consultez le statut de votre commande avant toute nouvelle tentative de paiement.',
-                                        'Check your order status before attempting another payment.'
-                                    ) }}
-
-                                </p>
-
-                            @endif
+                            </p>
 
                         </td>
 
                     </tr>
 
-                    {{-- ====================================
-                         RÉCAPITULATIF DE COMMANDE
-                    ===================================== --}}
+                    {{-- RECAPITULATIF --}}
 
                     <tr>
 
@@ -328,7 +259,7 @@
 
                                     <td colspan="2"
                                         style="
-                                            padding: 20px 18px 12px;
+                                            padding: 20px 18px;
                                             font-size: 16px;
                                             font-weight: bold;
                                             color: #0f172a;
@@ -343,45 +274,45 @@
 
                                 </tr>
 
-                                {{-- RÉFÉRENCE --}}
-
                                 <tr>
 
                                     <td style="{{ $labelStyle }}">
 
-                                        {{ __('messages.ref', [], $mailLocale) }}
+                                        {{ $tr(
+                                            'Référence',
+                                            'Reference'
+                                        ) }}
 
                                     </td>
 
                                     <td align="right"
                                         style="{{ $valueStyle }}">
 
-                                        {{ $order->reference }}
+                                        {{ $orderReference }}
 
                                     </td>
 
                                 </tr>
 
-                                {{-- PRODUIT --}}
-
                                 <tr>
 
                                     <td style="{{ $labelStyle }}">
 
-                                        {{ $tr('Produit', 'Product') }}
+                                        {{ $tr(
+                                            'Produit',
+                                            'Product'
+                                        ) }}
 
                                     </td>
 
                                     <td align="right"
                                         style="{{ $valueStyle }}">
 
-                                        {{ $siteName }}
+                                        GESTPHAR Desktop
 
                                     </td>
 
                                 </tr>
-
-                                {{-- DATE --}}
 
                                 <tr>
 
@@ -397,71 +328,70 @@
                                     <td align="right"
                                         style="{{ $valueStyle }}">
 
-                                        {{ $order->created_at?->format(
-                                            $isFrench
-                                                ? 'd/m/Y'
-                                                : 'm/d/Y'
+                                        {{ $orderDate?->format(
+                                            $dateFormat
                                         ) }}
 
                                     </td>
 
                                 </tr>
 
-                                {{-- RÉFÉRENCE DE TRANSACTION --}}
-
-                                @if(filled($order->simplypaye_order_number))
-
-                                    <tr>
-
-                                        <td style="{{ $labelStyle }}">
-
-                                            {{ $tr(
-                                                'Référence de transaction',
-                                                'Transaction reference'
-                                            ) }}
-
-                                        </td>
-
-                                        <td align="right"
-                                            style="{{ $valueStyle }}">
-
-                                            {{ $order->simplypaye_order_number }}
-
-                                        </td>
-
-                                    </tr>
-
-                                @endif
-
-                                {{-- DEVISE --}}
-
                                 <tr>
 
                                     <td style="{{ $labelStyle }}">
 
-                                        {{ $tr('Devise', 'Currency') }}
+                                        {{ $tr(
+                                            'Date de confirmation',
+                                            'Confirmation date'
+                                        ) }}
 
                                     </td>
 
                                     <td align="right"
                                         style="{{ $valueStyle }}">
 
-                                        {{ $order->currency }}
+                                        {{ $confirmationDate?->format(
+                                            $dateFormat
+                                        ) }}
 
                                     </td>
 
                                 </tr>
 
-                                {{-- =================================
-                                     INFORMATIONS PROMOTIONNELLES
-                                ================================== --}}
+                                <tr>
+
+                                    <td style="{{ $labelStyle }}">
+
+                                        {{ $tr(
+                                            'Statut',
+                                            'Status'
+                                        ) }}
+
+                                    </td>
+
+                                    <td align="right"
+                                        style="
+                                            {{ $valueStyle }}
+                                            color: #047857;
+                                        ">
+
+                                        {{ $tr(
+                                            'Payée',
+                                            'Paid'
+                                        ) }}
+
+                                    </td>
+
+                                </tr>
+
+                                {{-- PROMOTIONS --}}
 
                                 @if($hasPromotion)
 
                                     <tr>
 
                                         <td colspan="2"
-                                            style="padding: 10px 18px;">
+                                            style="padding: 12px 18px;">
 
                                             <div style="
                                                 background-color: #ecfdf5;
@@ -473,17 +403,14 @@
                                                 font-weight: bold;
                                             ">
 
-                                                {{ $isPaid
-                                                    ? $tr(
-                                                        'Promotion appliquée',
-                                                        'Promotion applied'
-                                                    )
-                                                    : $tr(
-                                                        'Réduction enregistrée',
-                                                        'Discount recorded'
-                                                    ) }}
+                                                {{ $tr(
+                                                    'Promotion appliquée',
+                                                    'Promotion applied'
+                                                ) }}
 
-                                                : {{ number_format(
+                                                :
+
+                                                {{ number_format(
                                                     $discountPercentage,
                                                     2,
                                                     $isFrench ? ',' : '.',
@@ -495,8 +422,6 @@
                                         </td>
 
                                     </tr>
-
-                                    {{-- PRIX INITIAL --}}
 
                                     <tr>
 
@@ -512,18 +437,14 @@
                                         <td align="right"
                                             style="
                                                 {{ $valueStyle }}
-                                                color: #64748b;
                                                 text-decoration: line-through;
                                             ">
 
                                             {{ $formattedOriginal }}
-                                            {{ $order->currency }}
 
                                         </td>
 
                                     </tr>
-
-                                    {{-- CODE PROMOTIONNEL --}}
 
                                     <tr>
 
@@ -540,16 +461,13 @@
                                             style="
                                                 {{ $valueStyle }}
                                                 color: #047857;
-                                                font-family: monospace;
                                             ">
 
-                                            {{ $order->promotion_code }}
+                                            {{ $promotionCode }}
 
                                         </td>
 
                                     </tr>
-
-                                    {{-- RÉDUCTION --}}
 
                                     <tr>
 
@@ -569,7 +487,6 @@
                                             ">
 
                                             -{{ $formattedDiscount }}
-                                            {{ $order->currency }}
 
                                         </td>
 
@@ -577,74 +494,39 @@
 
                                 @endif
 
-                                {{-- =================================
-                                     MONTANT FINAL
-                                ================================== --}}
+                                {{-- TOTAL --}}
 
                                 <tr>
 
                                     <td style="
-                                        padding: 18px;
+                                        padding: 20px 18px;
                                         border-top: 1px solid #e2e8f0;
-                                        font-size: 14px;
+                                        font-size: 15px;
                                         font-weight: bold;
                                         color: #137752;
                                     ">
 
-                                        {{ $isPaid
-                                            ? $tr(
-                                                'Total payé',
-                                                'Total paid'
-                                            )
-                                            : $tr(
-                                                'Total de la commande',
-                                                'Order total'
-                                            ) }}
+                                        {{ $tr(
+                                            'Montant de votre achat',
+                                            'Purchase amount'
+                                        ) }}
 
                                     </td>
 
                                     <td align="right"
                                         style="
-                                            padding: 18px;
+                                            padding: 20px 18px;
                                             border-top: 1px solid #e2e8f0;
-                                            font-size: 22px;
+                                            font-size: 23px;
                                             font-weight: bold;
                                             color: #137752;
                                         ">
 
                                         {{ $formattedAmount }}
-                                        {{ $order->currency }}
 
                                     </td>
 
                                 </tr>
-
-                                @if($hasPromotion && $isPaid)
-
-                                    <tr>
-
-                                        <td colspan="2"
-                                            align="right"
-                                            style="
-                                                padding: 0 18px 18px;
-                                                color: #059669;
-                                                font-size: 12px;
-                                                font-weight: bold;
-                                            ">
-
-                                            {{ $tr(
-                                                'Vous avez économisé',
-                                                'You saved'
-                                            ) }}
-
-                                            {{ $formattedDiscount }}
-                                            {{ $order->currency }}
-
-                                        </td>
-
-                                    </tr>
-
-                                @endif
 
                             </table>
 
@@ -652,24 +534,178 @@
 
                     </tr>
 
-                    {{-- ====================================
-                         ACCÈS SÉCURISÉ À LA COMMANDE
-                    ===================================== --}}
+                    {{-- LICENCE GESTPHAR --}}
+
+                    <tr>
+
+                        <td style="padding: 0 25px 25px;">
+
+                            <table role="presentation"
+                                   width="100%"
+                                   cellspacing="0"
+                                   cellpadding="0"
+                                   border="0"
+                                   style="
+                                       background-color: #ecfdf5;
+                                       border: 1px solid #a7f3d0;
+                                       border-radius: 12px;
+                                   ">
+
+                                <tr>
+
+                                    <td align="center"
+                                        style="padding: 25px 15px;">
+
+                                        <div style="
+                                            font-size: 12px;
+                                            font-weight: bold;
+                                            color: #047857;
+                                            letter-spacing: 1px;
+                                        ">
+
+                                            {{ $tr(
+                                                'VOTRE CLÉ DE LICENCE',
+                                                'YOUR LICENSE KEY'
+                                            ) }}
+
+                                        </div>
+
+                                        <div style="
+                                            margin: 18px 0;
+                                            padding: 20px 10px;
+                                            background-color: #ffffff;
+                                            border: 1px dashed #10b981;
+                                            border-radius: 8px;
+                                            font-family: monospace;
+                                            font-size: 23px;
+                                            font-weight: bold;
+                                            color: #065f46;
+                                            word-break: break-all;
+                                        ">
+
+                                            {{ $licenseKey }}
+
+                                        </div>
+
+                                        <p style="
+                                            margin: 0;
+                                            font-size: 12px;
+                                            line-height: 1.8;
+                                            color: #047857;
+                                        ">
+
+                                            {{ $tr(
+                                                'Conservez cette clé dans un endroit sécurisé. Elle est nécessaire pour activer GESTPHAR Desktop.',
+                                                'Keep this key in a secure place. It is required to activate GESTPHAR Desktop.'
+                                            ) }}
+
+                                        </p>
+
+                                    </td>
+
+                                </tr>
+
+                            </table>
+
+                        </td>
+
+                    </tr>
+
+                    {{-- FIDELISATION --}}
+
+                    @if($loyaltyPoints > 0)
+
+                        <tr>
+
+                            <td style="padding: 0 25px 25px;">
+
+                                <table role="presentation"
+                                       width="100%"
+                                       cellspacing="0"
+                                       cellpadding="0"
+                                       border="0"
+                                       style="
+                                           background-color: #fffbeb;
+                                           border: 1px solid #fde68a;
+                                           border-radius: 12px;
+                                       ">
+
+                                    <tr>
+
+                                        <td align="center"
+                                            style="padding: 22px;">
+
+                                            <div style="
+                                                font-size: 13px;
+                                                font-weight: bold;
+                                                color: #92400e;
+                                            ">
+
+                                                {{ $tr(
+                                                    'PROGRAMME DE FIDÉLITÉ',
+                                                    'LOYALTY PROGRAM'
+                                                ) }}
+
+                                            </div>
+
+                                            <div style="
+                                                margin: 12px 0;
+                                                font-size: 30px;
+                                                font-weight: bold;
+                                                color: #b45309;
+                                            ">
+
+                                                +{{ $loyaltyPoints }}
+
+                                                {{ $tr(
+                                                    'points',
+                                                    'points'
+                                                ) }}
+
+                                            </div>
+
+                                            <p style="
+                                                margin: 0;
+                                                font-size: 13px;
+                                                line-height: 1.8;
+                                                color: #92400e;
+                                            ">
+
+                                                {{ $tr(
+                                                    'Ces points ont été crédités sur votre compte de fidélité.',
+                                                    'These points have been credited to your loyalty account.'
+                                                ) }}
+
+                                            </p>
+
+                                        </td>
+
+                                    </tr>
+
+                                </table>
+
+                            </td>
+
+                        </tr>
+
+                    @endif
+
+                    {{-- ACCES A LA COMMANDE --}}
 
                     <tr>
 
                         <td align="center"
-                            style="padding: 5px 25px 30px;">
+                            style="padding: 10px 25px 30px;">
 
                             <h2 style="
                                 font-size: 19px;
                                 color: #0f172a;
-                                margin: 0 0 12px;
+                                margin: 0 0 15px;
                             ">
 
                                 {{ $tr(
-                                    'Accéder à votre achat',
-                                    'Access your purchase'
+                                    'Votre logiciel est disponible',
+                                    'Your software is available'
                                 ) }}
 
                             </h2>
@@ -678,112 +714,114 @@
                                 font-size: 13px;
                                 line-height: 1.8;
                                 color: #64748b;
-                                margin: 0 0 22px;
+                                margin: 0 0 20px;
                             ">
 
                                 {{ $tr(
-                                    'Depuis votre commande, vous pourrez consulter son statut et, lorsque votre licence est disponible, télécharger GESTPHAR et récupérer votre reçu PDF.',
-                                    'From your order page, you can check its status and, when your license is available, download GESTPHAR and retrieve your PDF receipt.'
+                                    'Accédez à votre commande pour télécharger GESTPHAR, consulter votre licence et récupérer votre reçu.',
+                                    'Access your order to download GESTPHAR, view your license and retrieve your receipt.'
                                 ) }}
 
                             </p>
 
-                            @if(!empty($secureOrderUrl))
+                            <table role="presentation"
+                                   cellspacing="0"
+                                   cellpadding="0"
+                                   border="0">
 
-                                <table role="presentation"
-                                       cellspacing="0"
-                                       cellpadding="0"
-                                       border="0">
+                                <tr>
 
-                                    <tr>
+                                    <td align="center"
+                                        bgcolor="#137752"
+                                        style="border-radius: 10px;">
 
-                                        <td align="center"
-                                            bgcolor="#137752"
-                                            style="border-radius: 10px;">
+                                        <a href="{{ $secureOrderUrl }}"
+                                           style="
+                                               display: inline-block;
+                                               padding: 17px 25px;
+                                               color: #ffffff;
+                                               font-size: 14px;
+                                               font-weight: bold;
+                                               text-decoration: none;
+                                           ">
 
-                                            <a href="{{ $secureOrderUrl }}"
-                                               style="
-                                                   display: inline-block;
-                                                   padding: 16px 26px;
-                                                   color: #ffffff;
-                                                   font-size: 15px;
-                                                   font-weight: bold;
-                                                   text-decoration: none;
-                                               ">
+                                            {{ $tr(
+                                                'ACCÉDER À MON ACHAT',
+                                                'ACCESS MY PURCHASE'
+                                            ) }}
 
-                                                {{ $tr(
-                                                    'Accéder à ma commande',
-                                                    'Access my order'
-                                                ) }}
+                                        </a>
 
-                                            </a>
+                                    </td>
 
-                                        </td>
+                                </tr>
 
-                                    </tr>
+                            </table>
 
-                                </table>
+                            @if($dashboardUrl)
 
-                                @if(isset($linkExpiresAt))
+                                <p style="margin: 18px 0;">
 
-                                    <p style="
-                                        margin: 18px 0 0;
-                                        font-size: 11px;
-                                        line-height: 1.7;
-                                        color: #64748b;
-                                    ">
-
-                                        {{ $tr(
-                                            'Ce lien est personnel et temporaire.',
-                                            'This link is personal and temporary.'
-                                        ) }}
-
-                                    </p>
-
-                                    <p style="
-                                        font-size: 11px;
-                                        color: #64748b;
-                                    ">
+                                    <a href="{{ $dashboardUrl }}"
+                                       style="
+                                           color: #137752;
+                                           font-size: 13px;
+                                           font-weight: bold;
+                                       ">
 
                                         {{ $tr(
-                                            'Date d’expiration :',
-                                            'Expiration date:'
+                                            'Accéder à mon espace client',
+                                            'Access my customer account'
                                         ) }}
 
-                                        {{ $linkExpiresAt->format(
-                                            $isFrench
-                                                ? 'd/m/Y H:i'
-                                                : 'm/d/Y H:i'
-                                        ) }}
+                                    </a>
 
-                                    </p>
-
-                                @endif
+                                </p>
 
                             @endif
 
-                            {{-- RÉCUPÉRATION APRÈS EXPIRATION --}}
+                            <p style="
+                                font-size: 11px;
+                                color: #64748b;
+                                line-height: 1.7;
+                                margin-top: 18px;
+                            ">
 
-                            @if(\Illuminate\Support\Facades\Route::has('recovery.index'))
+                                {{ $tr(
+                                    'Votre lien est temporaire. Ne le partagez pas.',
+                                    'Your link is temporary. Do not share it.'
+                                ) }}
+
+                                <br>
+
+                                {{ $tr(
+                                    'Expiration :',
+                                    'Expires:'
+                                ) }}
+
+                                {{ $linkExpiresAt->format(
+                                    $dateFormat
+                                ) }}
+
+                            </p>
+
+                            @if($recoveryUrl)
 
                                 <p style="
-                                    margin: 20px 0 0;
                                     font-size: 12px;
-                                    line-height: 1.8;
                                     color: #64748b;
+                                    line-height: 1.8;
                                 ">
 
                                     {{ $tr(
-                                        'Si votre lien a expiré ou est indisponible, utilisez notre service sécurisé de récupération des achats.',
-                                        'If your link has expired or is unavailable, use our secure purchase recovery service.'
+                                        'Si votre lien a expiré, utilisez le service de récupération des achats.',
+                                        'If your link has expired, use the purchase recovery service.'
                                     ) }}
 
                                 </p>
 
-                                <a href="{{ route('recovery.index') }}"
+                                <a href="{{ $recoveryUrl }}"
                                    style="
-                                       display: inline-block;
-                                       margin-top: 10px;
                                        color: #137752;
                                        font-size: 13px;
                                        font-weight: bold;
@@ -802,132 +840,131 @@
 
                     </tr>
 
-                    {{-- ====================================
-                         INSTRUCTIONS D'INSTALLATION
-                    ===================================== --}}
+                    {{-- INSTALLATION --}}
 
-                    @if($isPaid)
+                    <tr>
 
-                        <tr>
+                        <td style="padding: 0 25px 25px;">
 
-                            <td style="padding: 0 25px 25px;">
+                            <div style="
+                                border-top: 1px solid #e2e8f0;
+                                padding-top: 22px;
+                            ">
 
-                                <div style="
-                                    border-top: 1px solid #e2e8f0;
-                                    padding-top: 25px;
+                                <h2 style="
+                                    font-size: 18px;
+                                    color: #0f172a;
                                 ">
 
-                                    <h2 style="
-                                        font-size: 18px;
-                                        color: #0f172a;
-                                        margin: 0 0 15px;
-                                    ">
+                                    {{ $tr(
+                                        'Installation et activation',
+                                        'Installation and activation'
+                                    ) }}
 
-                                        {{ $tr(
-                                            'Comment démarrer ?',
-                                            'Getting started'
-                                        ) }}
+                                </h2>
 
-                                    </h2>
-
-                                    <ol style="
-                                        padding-left: 22px;
-                                        font-size: 13px;
-                                        line-height: 2;
-                                        color: #475569;
-                                    ">
-
-                                        <li>
-
-                                            {{ $tr(
-                                                'Accédez à votre commande depuis le bouton ci-dessus.',
-                                                'Access your order using the button above.'
-                                            ) }}
-
-                                        </li>
-
-                                        <li>
-
-                                            {{ $tr(
-                                                'Téléchargez l’installateur officiel de GESTPHAR.',
-                                                'Download the official GESTPHAR installer.'
-                                            ) }}
-
-                                        </li>
-
-                                        <li>
-
-                                            {{ $tr(
-                                                'Installez le logiciel sur votre ordinateur.',
-                                                'Install the software on your computer.'
-                                            ) }}
-
-                                        </li>
-
-                                        <li>
-
-                                            {{ $tr(
-                                                'Récupérez votre clé de licence depuis votre commande et activez GESTPHAR.',
-                                                'Retrieve your license key from your order and activate GESTPHAR.'
-                                            ) }}
-
-                                        </li>
-
-                                    </ol>
-
-                                </div>
-
-                            </td>
-
-                        </tr>
-
-                    @endif
-
-                    {{-- ====================================
-                         CHANGEMENT DE STATION
-                    ===================================== --}}
-
-                    @if($isPaid)
-
-                        <tr>
-
-                            <td style="padding: 0 25px 25px;">
-
-                                <div style="
-                                    background-color: #ecfdf5;
-                                    border: 1px solid #a7f3d0;
-                                    border-radius: 10px;
-                                    padding: 20px;
+                                <ol style="
+                                    padding-left: 22px;
+                                    font-size: 13px;
+                                    line-height: 2;
+                                    color: #475569;
                                 ">
 
-                                    <h3 style="
-                                        font-size: 15px;
-                                        color: #047857;
-                                        margin: 0 0 10px;
-                                    ">
+                                    <li>
 
                                         {{ $tr(
-                                            'Vous changez d’ordinateur ?',
-                                            'Changing your computer?'
+                                            'Accédez à votre achat.',
+                                            'Access your purchase.'
                                         ) }}
 
-                                    </h3>
+                                    </li>
 
-                                    <p style="
-                                        font-size: 13px;
-                                        line-height: 1.8;
-                                        color: #065f46;
-                                        margin: 0 0 12px;
-                                    ">
+                                    <li>
 
                                         {{ $tr(
-                                            'Vous pouvez réinitialiser votre licence selon les conditions prévues ou contacter notre support pour un changement de station autorisé. Aucun nouvel achat n’est nécessaire pour un transfert autorisé.',
-                                            'You can reset your license under the applicable conditions or contact our support team for an authorized workstation transfer. No additional purchase is required for an authorized transfer.'
+                                            'Téléchargez l’installateur officiel de GESTPHAR.',
+                                            'Download the official GESTPHAR installer.'
                                         ) }}
 
-                                    </p>
+                                    </li>
 
-                                    <a href="{{ route('reset.index') }}"
+                                    <li>
+
+                                        {{ $tr(
+                                            'Installez le logiciel sur votre ordinateur.',
+                                            'Install the software on your computer.'
+                                        ) }}
+
+                                    </li>
+
+                                    <li>
+
+                                        {{ $tr(
+                                            'Lancez GESTPHAR et saisissez votre clé de licence.',
+                                            'Launch GESTPHAR and enter your license key.'
+                                        ) }}
+
+                                    </li>
+
+                                    <li>
+
+                                        {{ $tr(
+                                            'Suivez les instructions d’activation.',
+                                            'Follow the activation instructions.'
+                                        ) }}
+
+                                    </li>
+
+                                </ol>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {{-- CHANGEMENT DE STATION --}}
+
+                    <tr>
+
+                        <td style="padding: 0 25px 25px;">
+
+                            <div style="
+                                background-color: #ecfdf5;
+                                border: 1px solid #a7f3d0;
+                                border-radius: 10px;
+                                padding: 20px;
+                            ">
+
+                                <h3 style="
+                                    margin: 0 0 12px;
+                                    color: #047857;
+                                    font-size: 15px;
+                                ">
+
+                                    {{ $tr(
+                                        'Vous changez d’ordinateur ?',
+                                        'Changing your computer?'
+                                    ) }}
+
+                                </h3>
+
+                                <p style="
+                                    color: #065f46;
+                                    font-size: 13px;
+                                    line-height: 1.8;
+                                ">
+
+                                    {{ $tr(
+                                        'Vous pouvez réinitialiser votre licence selon les conditions applicables ou contacter notre assistance pour un transfert autorisé.',
+                                        'You can reset your license under the applicable conditions or contact our support team for an authorized transfer.'
+                                    ) }}
+
+                                </p>
+
+                                @if($resetUrl)
+
+                                    <a href="{{ $resetUrl }}"
                                        style="
                                            color: #047857;
                                            font-size: 13px;
@@ -941,17 +978,15 @@
 
                                     </a>
 
-                                </div>
+                                @endif
 
-                            </td>
+                            </div>
 
-                        </tr>
+                        </td>
 
-                    @endif
+                    </tr>
 
-                    {{-- ====================================
-                         CONSEILS DE SÉCURITÉ
-                    ===================================== --}}
+                    {{-- SECURITE --}}
 
                     <tr>
 
@@ -965,9 +1000,9 @@
                             ">
 
                                 <h3 style="
+                                    margin: 0 0 12px;
                                     font-size: 15px;
                                     color: #92400e;
-                                    margin: 0 0 10px;
                                 ">
 
                                     {{ $tr(
@@ -978,11 +1013,11 @@
                                 </h3>
 
                                 <ul style="
-                                    font-size: 12px;
-                                    line-height: 1.9;
-                                    color: #92400e;
                                     padding-left: 18px;
                                     margin: 0;
+                                    color: #92400e;
+                                    font-size: 12px;
+                                    line-height: 1.9;
                                 ">
 
                                     <li>
@@ -1015,7 +1050,7 @@
                                     <li>
 
                                         {{ $tr(
-                                            'Ne communiquez jamais votre mot de passe ni votre code PIN Mobile Money.',
+                                            'Ne communiquez jamais votre mot de passe ou votre code PIN Mobile Money.',
                                             'Never disclose your password or Mobile Money PIN.'
                                         ) }}
 
@@ -1033,7 +1068,7 @@
                                     <li>
 
                                         {{ $tr(
-                                            'Contactez notre support si vous constatez une activité inhabituelle.',
+                                            'Contactez notre assistance en cas d’activité inhabituelle.',
                                             'Contact our support team if you notice unusual activity.'
                                         ) }}
 
@@ -1047,9 +1082,7 @@
 
                     </tr>
 
-                    {{-- ====================================
-                         ASSISTANCE CLIENT
-                    ===================================== --}}
+                    {{-- ASSISTANCE CLIENT --}}
 
                     <tr>
 
@@ -1057,9 +1090,8 @@
                             style="padding: 10px 25px 30px;">
 
                             <h2 style="
-                                font-size: 18px;
+                                font-size: 19px;
                                 color: #0f172a;
-                                margin: 0 0 12px;
                             ">
 
                                 {{ $tr(
@@ -1076,19 +1108,19 @@
                             ">
 
                                 {{ $tr(
-                                    'Notre équipe est disponible pour vous accompagner dans l’installation, l’activation et l’utilisation de GESTPHAR.',
-                                    'Our team is available to assist you with installing, activating and using GESTPHAR.'
+                                    'Notre équipe vous accompagne dans l’installation, l’activation et l’utilisation de GESTPHAR.',
+                                    'Our team can assist you with installing, activating and using GESTPHAR.'
                                 ) }}
 
                             </p>
 
-                            @if(\Illuminate\Support\Facades\Route::has('support.index'))
+                            @if($supportUrl)
 
                                 <table role="presentation"
                                        cellspacing="0"
                                        cellpadding="0"
                                        border="0"
-                                       style="margin: 18px auto;">
+                                       style="margin: 20px auto;">
 
                                     <tr>
 
@@ -1099,10 +1131,10 @@
                                                 border-radius: 10px;
                                             ">
 
-                                            <a href="{{ route('support.index') }}"
+                                            <a href="{{ $supportUrl }}"
                                                style="
                                                    display: inline-block;
-                                                   padding: 13px 22px;
+                                                   padding: 14px 22px;
                                                    color: #137752;
                                                    font-size: 13px;
                                                    font-weight: bold;
@@ -1110,7 +1142,7 @@
                                                ">
 
                                                 {{ $tr(
-                                                    'Contacter le support',
+                                                    'Contacter l’assistance',
                                                     'Contact support'
                                                 ) }}
 
@@ -1124,9 +1156,9 @@
 
                             @endif
 
-                            @if(filled($supportEmail))
+                            @if($supportEmail)
 
-                                <p style="margin: 8px 0;">
+                                <p style="margin: 10px 0;">
 
                                     <a href="mailto:{{ $supportEmail }}"
                                        style="
@@ -1146,9 +1178,8 @@
                             @if(filled($supportPhone))
 
                                 <p style="
-                                    color: #475569;
                                     font-size: 13px;
-                                    margin: 8px 0;
+                                    color: #475569;
                                 ">
 
                                     {{ $supportPhone }}
@@ -1161,24 +1192,21 @@
 
                     </tr>
 
-                    {{-- ====================================
-                         PIED DE PAGE
-                    ===================================== --}}
+                    {{-- PIED DE PAGE --}}
 
                     <tr>
 
                         <td align="center"
                             style="
-                                padding: 25px;
+                                padding: 28px 25px;
                                 background-color: #0f172a;
                                 color: #94a3b8;
                             ">
 
                             <div style="
                                 color: #ffffff;
-                                font-size: 20px;
+                                font-size: 22px;
                                 font-weight: bold;
-                                margin-bottom: 10px;
                             ">
 
                                 {{ $siteName }}
@@ -1188,7 +1216,6 @@
                             <p style="
                                 font-size: 12px;
                                 line-height: 1.8;
-                                margin: 0 0 10px;
                             ">
 
                                 {{ $tr(
@@ -1198,18 +1225,22 @@
 
                             </p>
 
-                            <a href="{{ route('home') }}"
-                               style="
-                                   color: #6ee7b7;
-                                   font-size: 12px;
-                               ">
+                            @if($homeUrl)
 
-                                {{ $tr(
-                                    'Visiter notre site officiel',
-                                    'Visit our official website'
-                                ) }}
+                                <a href="{{ $homeUrl }}"
+                                   style="
+                                       color: #6ee7b7;
+                                       font-size: 12px;
+                                   ">
 
-                            </a>
+                                    {{ $tr(
+                                        'Visiter notre site officiel',
+                                        'Visit our official website'
+                                    ) }}
+
+                                </a>
+
+                            @endif
 
                             <p style="
                                 margin: 20px 0 0;
@@ -1217,7 +1248,9 @@
                                 line-height: 1.7;
                             ">
 
-                                &copy; {{ date('Y') }} {{ $siteName }}.
+                                &copy; {{ date('Y') }}
+
+                                {{ $siteName }}.
 
                                 {{ $tr(
                                     'Tous droits réservés.',
@@ -1227,28 +1260,14 @@
                             </p>
 
                             <p style="
+                                margin: 12px 0 0;
                                 font-size: 10px;
-                                line-height: 1.7;
-                                margin: 10px 0 0;
+                                line-height: 1.8;
                             ">
 
                                 {{ $tr(
-                                    'Cet e-mail est envoyé automatiquement à la suite de votre commande.',
-                                    'This email was automatically sent following your order.'
-                                ) }}
-
-                            </p>
-
-                            <p style="
-                                font-size: 10px;
-                                line-height: 1.7;
-                                margin: 10px 0 0;
-                                color: #94a3b8;
-                            ">
-
-                                {{ $tr(
-                                    'Ce message transactionnel concerne votre achat et ne constitue pas une communication commerciale.',
-                                    'This transactional message concerns your purchase and is not a marketing communication.'
+                                    'Cet e-mail transactionnel est envoyé automatiquement à la suite de votre commande.',
+                                    'This transactional email was automatically sent following your order.'
                                 ) }}
 
                             </p>

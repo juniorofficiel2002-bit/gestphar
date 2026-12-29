@@ -7,18 +7,18 @@
 @php
     $features = [
         [
-            'title' => __('messages.feat_offline_title'),
-            'description' => __('messages.feat_offline_desc'),
+            'title' => \App\Models\Setting::localized('home_feat_offline_title', __('messages.feat_offline_title')),
+            'description' => \App\Models\Setting::localized('home_feat_offline_desc', __('messages.feat_offline_desc')),
             'icon' => 'M13 2 3 14h9l-1 8 10-12h-9l1-8z',
         ],
         [
-            'title' => __('messages.feat_secure_title'),
-            'description' => __('messages.feat_secure_desc'),
+            'title' => \App\Models\Setting::localized('home_feat_secure_title', __('messages.feat_secure_title')),
+            'description' => \App\Models\Setting::localized('home_feat_secure_desc', __('messages.feat_secure_desc')),
             'icon' => 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4',
         ],
         [
-            'title' => __('messages.feat_complete_title'),
-            'description' => __('messages.feat_complete_desc'),
+            'title' => \App\Models\Setting::localized('home_feat_complete_title', __('messages.feat_complete_title')),
+            'description' => \App\Models\Setting::localized('home_feat_complete_desc', __('messages.feat_complete_desc')),
             'icon' => 'M3 3v18h18 M8 16v-4 M13 16V8 M18 16V4',
         ],
     ];
@@ -59,7 +59,7 @@
                         shadow-sm backdrop-blur-md">
 
                 <img
-                    src="{{ asset('images/logo.png') }}"
+                    src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                     alt="GESTPHAR"
                     class="w-6 h-6 object-contain"
                 >
@@ -79,7 +79,7 @@
                 <span class="text-xs sm:text-sm font-semibold
                              text-primary">
 
-                    {{ __('messages.feat_offline_title') }}
+                    {{ \App\Models\Setting::localized('home_feat_offline_title', __('messages.feat_offline_title')) }}
 
                 </span>
 
@@ -117,7 +117,7 @@
 
             <!-- Bouton principal -->
             <div class="flex flex-col sm:flex-row items-center
-                        justify-center gap-4 mt-9 sm:mt-12">
+                        justify-center gap-4 mt-9 sm:mt-12 gp-flex-safe">
 
                 <a href="{{ route('product.show') }}"
                    class="group w-full sm:w-auto inline-flex
@@ -135,7 +135,7 @@
                           dark:focus-visible:ring-offset-gray-900
                           transition duration-300">
 
-                    {{ __('messages.hero_btn') }}
+                    {{ \App\Models\Setting::localized('home_hero_btn', __('messages.hero_btn')) }}
 
                     <svg
                         class="w-5 h-5 sm:w-6 sm:h-6
@@ -162,7 +162,7 @@
             <div class="flex flex-wrap items-center justify-center
                         gap-x-6 gap-y-3 mt-8 sm:mt-10
                         text-xs sm:text-sm font-medium
-                        text-gray-500 dark:text-gray-400">
+                        text-gray-500 dark:text-gray-400 gp-flex-safe">
 
                 @foreach($features as $feature)
 
@@ -193,7 +193,7 @@
 
         <!-- Séparateur décoratif -->
         <div class="flex items-center justify-center
-                    gap-2 mt-16 sm:mt-20"
+                    gap-2 mt-16 sm:mt-20 gp-flex-safe"
              aria-hidden="true">
 
             <span class="w-12 h-px bg-slate-200
@@ -212,7 +212,7 @@
         <!-- Avantages du logiciel -->
         <section class="grid grid-cols-1 md:grid-cols-3
                         gap-5 sm:gap-6 lg:gap-8
-                        mt-10 sm:mt-14">
+                        mt-10 sm:mt-14 gp-break-content">
 
             @foreach($features as $feature)
 
@@ -249,7 +249,7 @@
                                     mb-6
                                     group-hover:bg-primary
                                     group-hover:text-white
-                                    transition duration-300">
+                                    transition duration-300 gp-flex-safe">
 
                             <svg
                                 class="w-7 h-7 sm:w-8 sm:h-8"

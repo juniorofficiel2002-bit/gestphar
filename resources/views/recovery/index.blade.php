@@ -12,19 +12,7 @@
 
 <div class="max-w-xl mx-auto px-4 sm:px-6 py-10 sm:py-20">
 
-    <a href="{{ route('home') }}"
-       class="inline-flex items-center gap-2 mb-6 text-sm font-semibold
-              text-gray-500 dark:text-gray-400 hover:text-primary transition">
-
-        <svg class="w-4 h-4" fill="none" stroke="currentColor"
-             viewBox="0 0 24 24" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M19 12H5m7 7-7-7 7-7"/>
-        </svg>
-
-        {{ $isFrench ? 'Retour à l’accueil' : 'Back to homepage' }}
-
-    </a>
+    
 
     <section class="bg-white dark:bg-gray-800 rounded-3xl
                     border border-slate-200 dark:border-gray-700
@@ -38,13 +26,13 @@
 
             <div class="text-center mb-8">
 
-                <img src="{{ asset('images/logo.png') }}"
+                <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                      alt="GESTPHAR"
                      class="w-16 h-16 object-contain mx-auto mb-5">
 
                 <div class="w-16 h-16 rounded-2xl bg-primary/10
                             text-primary flex items-center justify-center
-                            mx-auto mb-5">
+                            mx-auto mb-5 gp-flex-safe">
 
                     <svg class="w-8 h-8" fill="none"
                          stroke="currentColor" viewBox="0 0 24 24"
@@ -159,7 +147,7 @@
                         dark:bg-gray-900/60 border border-slate-100
                         dark:border-gray-700">
 
-                <div class="flex items-start gap-3">
+                <div class="flex items-start gap-3 gp-flex-safe">
 
                     <svg class="w-5 h-5 shrink-0 text-primary"
                          fill="none" stroke="currentColor"

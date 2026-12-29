@@ -7,138 +7,362 @@ use App\Models\Release;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class DownloadController extends Controller
 {
-    private function tr(string $fr, string $en): string
-    {
+    // ============================================
+    // CONFIGURATION
+    // ============================================
+
+    private const DOWNLOAD_DISK = 'r2';
+
+    private const DOWNLOAD_URL_MINUTES = 10;
+
+    // ============================================
+    // TRADUCTIONS
+    // ============================================
+
+    private function tr(
+        string $fr,
+        string $en
+    ): string {
+
         return app()->getLocale() === 'en'
             ? $en
             : $fr;
     }
 
-    public function show(Request $request, string $reference)
-    {
-        // Utiliser uniquement la commande autorisée
-        // par le middleware EnsureOrderAccess.
+    // ============================================
+    // TELECHARGEMENTS AUTORISES
+    // ============================================
+
+    public function show(
+        Request $request,
+        string $reference
+    ) {
+
+        // ========================================
+        // 01. AUTORISATION DE LA COMMANDE
+        // ========================================
 
         $authorizedOrder = $request->attributes->get(
             'authorizedOrder'
         );
 
         abort_unless(
+
             $authorizedOrder instanceof Order
+
             && $authorizedOrder->reference === $reference,
+
             403
+
         );
 
-        $order = $authorizedOrder->fresh('license');
+        // ========================================
+        // 02. ACTUALISATION DES DONNEES
+        // ========================================
 
-        abort_unless($order instanceof Order, 404);
+        $order = $authorizedOrder->fresh(
+            'license'
+        );
 
         abort_unless(
+
+            $order instanceof Order,
+
+            404
+
+        );
+
+        // ========================================
+        // 03. VERIFICATION DU PAIEMENT
+        // ========================================
+
+        abort_unless(
+
             $order->isPaid(),
+
             403,
+
             $this->tr(
+
                 'Cette commande ne permet pas le téléchargement.',
+
                 'This order does not allow downloads.'
+
             )
+
+        );
+
+        // ========================================
+        // 04. VERIFICATION DE LA LICENCE
+        // ========================================
+
+        $license = $order->license;
+
+        abort_unless(
+
+            $license !== null,
+
+            403,
+
+            $this->tr(
+
+                'Aucune licence disponible pour cette commande.',
+
+                'No license available for this order.'
+
+            )
+
         );
 
         abort_unless(
-            $order->license !== null,
+
+            $license->isActive()
+
+            && !$license->isBlocked(),
+
             403,
+
             $this->tr(
-                'Aucune licence disponible pour cette commande.',
-                'No license available for this order.'
+
+                'Cette licence ne permet pas le téléchargement.',
+
+                'This license does not allow downloads.'
+
             )
+
         );
 
-        $releases = Release::available()
+        // ========================================
+        // 05. VERIFICATION DE LA STATION
+        // ========================================
+
+        abort_if(
+
+            $license->isMachineBlocked(),
+
+            403,
+
+            $this->tr(
+
+                'Votre station est bloquée. Contactez le support GESTPHAR.',
+
+                'Your workstation is blocked. Contact GESTPHAR support.'
+
+            )
+
+        );
+
+        // ========================================
+        // 06. VERSIONS DISPONIBLES
+        // ========================================
+
+        $releases = Release::query()
+
+            ->available()
+
             ->orderByDesc('published_at')
+
             ->orderByDesc('created_at')
+
             ->get();
 
         $downloadUrls = [];
 
+        // ========================================
+        // 07. GENERATION DES LIENS TEMPORAIRES
+        // ========================================
+
         foreach ($releases as $release) {
 
-            $downloadUrls[$release->id] = '#';
+            $downloadUrls[$release->id] =
 
-            try {
-
-                $path = $release->r2_file_path;
-
-                if (
-                    !str_starts_with($path, 'releases/')
-                    || str_contains($path, '..')
-                    || strtolower(pathinfo(
-                        $path,
-                        PATHINFO_EXTENSION
-                    )) !== 'exe'
-                ) {
-                    continue;
-                }
-
-                $disk = Storage::disk('r2');
-
-                if (!$disk->exists($path)) {
-
-                    Log::warning(
-                        'GESTPHAR release file unavailable',
-                        [
-                            'release_id' => $release->id,
-                        ]
-                    );
-
-                    continue;
-                }
-
-                // Validité maximale du lien : 10 minutes.
-
-                $expiresAt = now()->addMinutes(10);
-
-                if (
-                    $release->available_until
-                    && $release->available_until->lessThan($expiresAt)
-                ) {
-                    $expiresAt = $release->available_until;
-                }
-
-                if (!$expiresAt->isFuture()) {
-                    continue;
-                }
-
-                $downloadUrls[$release->id] =
-                    $disk->temporaryUrl(
-                        $path,
-                        $expiresAt,
-                        [
-                            'ResponseContentDisposition' =>
-                                'attachment',
-                        ]
-                    );
-
-            } catch (\Exception $e) {
-
-                Log::warning(
-                    'GESTPHAR download URL generation failed',
-                    [
-                        'release_id' => $release->id,
-                        'exception' => get_class($e),
-                    ]
-                );
-            }
+                $this->generateDownloadUrl(
+                    $release,
+                    $license->expires_at
+                ) ?? '#';
         }
 
+        // ========================================
+        // 08. REPONSE SECURISEE
+        // ========================================
+
         return response()
+
             ->view('download.show', [
+
                 'order' => $order,
+
                 'releases' => $releases,
+
                 'downloadUrls' => $downloadUrls,
+
             ])
-            ->header('Cache-Control', 'private, no-store')
-            ->header('Referrer-Policy', 'no-referrer')
-            ->header('X-Robots-Tag', 'noindex, nofollow');
+
+            ->header(
+
+                'Cache-Control',
+
+                'private, no-store, max-age=0'
+
+            )
+
+            ->header(
+
+                'Referrer-Policy',
+
+                'no-referrer'
+
+            )
+
+            ->header(
+
+                'X-Robots-Tag',
+
+                'noindex, nofollow'
+
+            );
+    }
+
+    // ============================================
+    // GENERATION SECURISEE DU LIEN R2
+    // ============================================
+
+    private function generateDownloadUrl(
+        Release $release,
+        ?\DateTimeInterface $licenseExpiresAt
+    ): ?string {
+
+        try {
+
+            // ====================================
+            // DISPONIBILITE DE LA VERSION
+            // ====================================
+
+            if (!$release->isAvailable()) {
+
+                return null;
+            }
+
+            // ====================================
+            // VALIDATION CENTRALISEE DU CHEMIN
+            // ====================================
+
+            if (!$release->hasValidInstallerPath()) {
+
+                Log::warning(
+
+                    'GESTPHAR: invalid release file path.',
+
+                    [
+
+                        'release_id' => $release->id,
+
+                    ]
+
+                );
+
+                return null;
+            }
+
+            $path = $release->r2_file_path;
+
+            // ====================================
+            // STOCKAGE PRIVE CLOUDFLARE R2
+            // ====================================
+
+            $disk = Storage::disk(
+                self::DOWNLOAD_DISK
+            );
+
+            if (!$disk->exists($path)) {
+
+                Log::warning(
+
+                    'GESTPHAR: release file unavailable.',
+
+                    [
+
+                        'release_id' => $release->id,
+
+                    ]
+
+                );
+
+                return null;
+            }
+
+            // ====================================
+            // EXPIRATION DU LIEN
+            // ====================================
+
+            $expiresAt = now()->addMinutes(
+                self::DOWNLOAD_URL_MINUTES
+            );
+
+            if (
+
+                $release->available_until !== null
+
+                && $release->available_until
+                    ->lessThan($expiresAt)
+
+            ) {
+
+                $expiresAt =
+                    $release->available_until;
+            }
+
+            // Never issue a URL beyond the licensed period.
+            if ($licenseExpiresAt !== null && $licenseExpiresAt < $expiresAt) {
+                $expiresAt = \Illuminate\Support\Carbon::instance($licenseExpiresAt);
+            }
+
+            if (!$expiresAt->isFuture()) {
+
+                return null;
+            }
+
+            // ====================================
+            // GENERATION DU LIEN TEMPORAIRE
+            // ====================================
+
+            return $disk->temporaryUrl(
+
+                $path,
+
+                $expiresAt,
+
+                [
+
+                    'ResponseContentDisposition' =>
+                        'attachment',
+
+                ]
+
+            );
+
+        } catch (Throwable $exception) {
+
+            Log::warning(
+
+                'GESTPHAR: download URL generation failed.',
+
+                [
+
+                    'release_id' => $release->id,
+
+                    'exception' =>
+                        get_class($exception),
+
+                ]
+
+            );
+
+            return null;
+        }
     }
 }

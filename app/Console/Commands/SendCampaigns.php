@@ -32,6 +32,8 @@ class SendCampaigns extends Command
 
     public function handle(): int
     {
+        if (config('gestphar-mail.enabled', false) !== true) { $this->warn('GESTPHAR: email service disabled.'); return self::SUCCESS; }
+
         if (!app()->environment('production')) {
 
             $this->warn(

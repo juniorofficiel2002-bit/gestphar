@@ -5,109 +5,247 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use InvalidArgumentException;
 
 class SettingsService
 {
-    private const SENSITIVE_PATTERN =
-        '/password|secret|token|api_key|access_key|private_key|credential/i';
+    // ============================================
+    // PARAMETRES SENSIBLES
+    // ============================================
 
-    /**
-     * Récupérer un paramètre.
-     */
+    private const SENSITIVE_PATTERN =
+        '/password|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|authorization|signature|hmac/i';
+
+    // ============================================
+    // LECTURE DES PARAMETRES
+    // ============================================
+
     public function get(
         string $key,
         mixed $default = null
     ): mixed {
-        return Setting::get($key, $default);
+
+        return Setting::get(
+
+            $key,
+
+            $default
+
+        );
     }
 
-    /**
-     * Récupérer plusieurs paramètres.
-     */
-    public function all(array $keys = []): array
-    {
+    public function all(
+        array $keys = []
+    ): array {
+
         $query = Setting::query();
 
         if ($keys !== []) {
-            $query->whereIn('key', $keys);
+
+            $query->whereIn(
+
+                'key',
+
+                $keys
+
+            );
         }
 
-        return $query->pluck('value', 'key')->all();
+        return $query
+
+            ->pluck('value', 'key')
+
+            ->all();
     }
 
-    /**
-     * Enregistrer un paramètre.
-     */
-    public function set(string $key, mixed $value): void
-    {
+    // ============================================
+    // ENREGISTREMENT INDIVIDUEL
+    // ============================================
+
+    public function set(
+        string $key,
+        mixed $value
+    ): void {
+
         $this->setMany([
+
             $key => $value,
+
         ]);
     }
 
-    /**
-     * Enregistrer plusieurs paramètres avec audit.
-     */
-    public function setMany(array $settings): void
-    {
+    // ============================================
+    // ENREGISTREMENT TRANSACTIONNEL
+    // ============================================
+
+    public function setMany(
+        array $settings
+    ): void {
+
         if ($settings === []) {
+
             return;
         }
 
-        DB::transaction(function () use ($settings) {
+        $normalized = [];
 
-            $changes = [];
+        foreach ($settings as $key => $value) {
 
-            foreach ($settings as $key => $value) {
+            $this->validateKey($key);
 
-                if (
-                    !is_string($key)
-                    || $key === ''
-                    || strlen($key) > 191
+            $normalized[$key] =
+                Setting::normalizeValue($value);
+        }
+
+        // Ordre stable des verrouillages SQL.
+
+        ksort($normalized);
+
+        $connection = (new Setting())
+            ->getConnection();
+
+        $connection->transaction(
+
+            function () use ($normalized): void {
+
+                $changes = [];
+
+                foreach (
+                    $normalized as $key => $newValue
                 ) {
-                    throw new \InvalidArgumentException(
-                        'Invalid setting key.'
+
+                    $record = Setting::query()
+
+                        ->where('key', $key)
+
+                        ->lockForUpdate()
+
+                        ->first();
+
+                    $oldValue =
+                        Setting::normalizeValue(
+                            $record?->value
+                        );
+
+                    // Ne pas reecrire les valeurs
+                    // qui n'ont pas change.
+
+                    if (
+                        $record !== null
+
+                        && $oldValue === $newValue
+                    ) {
+
+                        continue;
+                    }
+
+                    Setting::set(
+
+                        $key,
+
+                        $newValue
+
+                    );
+
+                    // Les valeurs sensibles ne
+                    // doivent pas apparaitre dans
+                    // les journaux administratifs.
+
+                    if ($this->isSensitive($key)) {
+
+                        $changes[$key] = [
+
+                            'sensitive' => true,
+
+                            'changed' => true,
+
+                        ];
+
+                        continue;
+                    }
+
+                    $changes[$key] = [
+
+                        'old' => $oldValue,
+
+                        'new' => $newValue,
+
+                    ];
+                }
+
+                if ($changes !== []) {
+
+                    $this->writeAudit(
+                        $changes
                     );
                 }
 
-                $oldValue = Setting::get($key);
+                // Le modele Setting invalide
+                // les cles concernees apres
+                // validation de la transaction.
 
-                $newValue = $this->normalize($value);
+            },
 
-                $normalizedOld = $oldValue === null
-                    ? null
-                    : $this->normalize($oldValue);
+            3
 
-                if ($normalizedOld === $newValue) {
-                    continue;
-                }
-
-                Setting::set($key, $newValue);
-
-                if (!preg_match(
-                    self::SENSITIVE_PATTERN,
-                    $key
-                )) {
-                    $changes[$key] = [
-                        'old' => $normalizedOld,
-                        'new' => $newValue,
-                    ];
-                }
-            }
-
-            if ($changes !== []) {
-                $this->writeAudit($changes);
-            }
-        });
+        );
     }
 
-    /**
-     * Journaliser les modifications.
-     */
-    private function writeAudit(array $changes): void
-    {
+    // ============================================
+    // VALIDATION DES CLES
+    // ============================================
+
+    private function validateKey(
+        mixed $key
+    ): void {
+
+        if (
+
+            !is_string($key)
+
+            || $key === ''
+
+            || strlen($key) > 191
+
+            || preg_match(
+                '/[\x00-\x1F\x7F]/',
+                $key
+            )
+
+        ) {
+
+            throw new InvalidArgumentException(
+                'Invalid setting key.'
+            );
+        }
+    }
+
+    // ============================================
+    // PROTECTION DES VALEURS SENSIBLES
+    // ============================================
+
+    private function isSensitive(
+        string $key
+    ): bool {
+
+        return preg_match(
+
+            self::SENSITIVE_PATTERN,
+
+            $key
+
+        ) === 1;
+    }
+
+    // ============================================
+    // JOURNALISATION ADMINISTRATIVE
+    // ============================================
+
+    private function writeAudit(
+        array $changes
+    ): void {
+
         AuditLog::query()->forceCreate([
 
             'user_id' => Auth::id(),
@@ -122,93 +260,149 @@ class SettingsService
                 'Modification des paramètres GESTPHAR.',
 
             'metadata' => [
+
                 'changes' => $changes,
-                'changed_count' => count($changes),
+
+                'changed_count' => count(
+                    $changes
+                ),
+
                 'source' => 'admin_settings',
+
             ],
 
-            'ip_address' => request()->ip(),
+            'ip_address' => app()->runningInConsole()
+
+                ? null
+
+                : request()->ip(),
 
         ]);
     }
 
-    /**
-     * Récupérer un booléen.
-     */
+    // ============================================
+    // PARAMETRES BOOLEENS
+    // ============================================
+
     public function boolean(
         string $key,
         bool $default = false
     ): bool {
-        $value = $this->get($key);
 
-        if ($value === null) {
-            return $default;
-        }
+        return Setting::boolean(
 
-        return filter_var(
-            $value,
-            FILTER_VALIDATE_BOOLEAN
+            $key,
+
+            $default
+
         );
     }
 
-    /**
-     * Récupérer un entier.
-     */
+    // ============================================
+    // PARAMETRES ENTIERS
+    // ============================================
+
     public function integer(
         string $key,
         int $default = 0
     ): int {
-        $value = $this->get($key);
 
-        return is_numeric($value)
-            ? (int) $value
-            : $default;
+        return Setting::integer(
+
+            $key,
+
+            $default
+
+        );
     }
 
-    /**
-     * Récupérer un montant décimal.
-     */
+    // ============================================
+    // PARAMETRES DECIMAUX
+    // ============================================
+
     public function decimal(
         string $key,
         float $default = 0
     ): float {
-        $value = $this->get($key);
 
-        return is_numeric($value)
-            ? (float) $value
-            : $default;
+        return Setting::decimal(
+
+            $key,
+
+            $default
+
+        );
     }
 
-    /**
-     * Récupérer une valeur bilingue.
-     */
+    // ============================================
+    // PARAMETRES MULTILINGUES
+    // ============================================
+
     public function localized(
         string $key,
         mixed $default = null,
         ?string $locale = null
     ): mixed {
+
         return Setting::localized(
+
             $key,
+
             $default,
+
             $locale
+
         );
     }
 
-    /**
-     * Vérifier l'existence d'un paramètre.
-     */
-    public function exists(string $key): bool
-    {
-        return Setting::where('key', $key)->exists();
+    // ============================================
+    // LISTES MULTILINGUES
+    // ============================================
+
+    public function localizedList(
+        string $key,
+        array $default = [],
+        ?string $locale = null
+    ): array {
+
+        return Setting::localizedList(
+
+            $key,
+
+            $default,
+
+            $locale
+
+        );
     }
 
-    /**
-     * Vérifier plusieurs paramètres.
-     */
-    public function configured(array $keys): bool
-    {
+    // ============================================
+    // EXISTENCE DES PARAMETRES
+    // ============================================
+
+    public function exists(
+        string $key
+    ): bool {
+
+        return Setting::query()
+
+            ->where('key', $key)
+
+            ->exists();
+    }
+
+    // ============================================
+    // VERIFICATION DE LA CONFIGURATION
+    // ============================================
+
+    public function configured(
+        array $keys
+    ): bool {
+
         foreach ($keys as $key) {
+
             if (blank($this->get($key))) {
+
                 return false;
             }
         }
@@ -216,37 +410,24 @@ class SettingsService
         return true;
     }
 
-    /**
-     * Normaliser les valeurs.
-     */
-    private function normalize(mixed $value): string
-    {
-        if (is_bool($value)) {
-            return $value ? 'true' : 'false';
-        }
+    // ============================================
+    // VALIDATION DES PARAMETRES
+    // ============================================
 
-        if (is_array($value) || is_object($value)) {
-            return json_encode(
-                $value,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
-            );
-        }
-
-        return (string) ($value ?? '');
-    }
-
-    /**
-     * Valider les paramètres.
-     */
     public function validate(
         array $data,
         array $rules,
         array $messages = []
     ): array {
+
         return Validator::make(
+
             $data,
+
             $rules,
+
             $messages
+
         )->validate();
     }
 }

@@ -382,12 +382,14 @@ Route::middleware(['auth'])->group(function () {
     })->name('settings');
 
     // ========================================
-    // LANGUE ET APPARENCE
+    // LANGUE, APPARENCE ET NOTIFICATIONS
     // ========================================
 
     Route::post(
         '/parametres/preferences',
         function (Request $request) {
+
+            $user = $request->user();
 
             $validated = $request->validate([
 
@@ -401,15 +403,44 @@ Route::middleware(['auth'])->group(function () {
                     Rule::in(['light', 'dark']),
                 ],
 
+                'reduce_animations' => ['sometimes', 'required', 'boolean'],
+
+                'notifications_updates' => [
+                    'sometimes',
+                    'required',
+                    'boolean',
+                ],
+
             ]);
 
-            $request->user()->update([
+            $preferences = [
 
                 'locale' => $validated['locale'],
 
                 'theme' => $validated['theme'],
 
-            ]);
+            ];
+
+            // Conserver la préférence actuelle
+            // si le champ est absent du formulaire.
+
+            if (
+                array_key_exists(
+                    'notifications_updates',
+                    $validated
+                )
+            ) {
+
+                $preferences['notifications_updates'] =
+                    (bool) $validated['notifications_updates'];
+            }
+
+            if (array_key_exists('reduce_animations', $validated)) {
+                $preferences['reduce_animations'] = (bool) $validated['reduce_animations'];
+            }
+            $user->update($preferences);
+
+            // Actualisation de la langue.
 
             $request->session()->put(
                 'locale',
@@ -591,12 +622,14 @@ Route::middleware(['auth'])->group(function () {
             if ($emailChanged) {
 
                 if (
+
                     empty($validated['current_password'])
 
                     || !Hash::check(
                         $validated['current_password'],
                         $user->password
                     )
+
                 ) {
 
                     return back()->withErrors([
@@ -689,12 +722,15 @@ Route::middleware(['auth'])->group(function () {
 
             try {
 
-                $path = $request
-                    ->file('profile_photo')
-                    ->store(
-                        'profile-photos/' . $user->id,
-                        'public'
-                    );
+                // GESTPHAR_PROFILE_PHOTO_C06D
+
+                $path = app(
+                    \App\Services\TrashSafeUploadService::class
+                )->store(
+                    $request->file('profile_photo'),
+                    'profile_photo',
+                    (int) $user->getKey()
+                );
 
                 if (!$path) {
 
@@ -726,30 +762,18 @@ Route::middleware(['auth'])->group(function () {
 
             try {
 
-                $user->update([
+                if (!$user->update([
                     'profile_photo_path' => $path,
-                ]);
+                ])) {
+                    throw new \RuntimeException(
+                        'GESTPHAR_PROFILE_PHOTO_UPDATE_FAILED'
+                    );
+                }
 
             } catch (\Exception $e) {
 
-                // Supprimer le nouveau fichier si
-                // l'enregistrement du profil échoue.
-
-                try {
-
-                    Storage::disk('public')
-                        ->delete($path);
-
-                } catch (\Exception $cleanupException) {
-
-                    Log::warning(
-                        'GESTPHAR upload cleanup failed',
-                        [
-                            'user_id' => $user->id,
-                        ]
-                    );
-
-                }
+                // Preserve the uploaded object if the database update fails.
+                // Physical file deletion remains prohibited.
 
                 Log::error(
                     'GESTPHAR profile photo update failed',
@@ -933,7 +957,9 @@ Route::get(
 <!DOCTYPE html>
 <html lang="{$language}">
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
 
@@ -1381,3 +1407,97 @@ HTML;
         'throttle:10,1',
     ])
     ->name('marketing.unsubscribe.confirm');
+
+Route::get('/mes-telechargements', function (Request $request) {
+    $orders = Order::query()->where('user_id', $request->user()->id)
+        ->where('status', 'paid')->with('license')->latest()->get()
+        ->filter(fn ($order) => $order->license && $order->license->isActive()
+            && !$order->license->isBlocked() && !$order->license->isMachineBlocked());
+    return response()->view('download.index', ['orders' => $orders])
+        ->header('Cache-Control', 'private, no-store');
+})->middleware('auth:web')->name('client.downloads');
+
+
+Route::get('/mes-notifications', function (Request $request) {
+    $user = $request->user('web');
+    abort_if(!$user || $user->is_admin, 403);
+    $items = app(\App\Services\ClientNotificationFeed::class)->items($user);
+    return response()->view('client.notifications', compact('items'))->header('Cache-Control', 'private, no-store');
+})->middleware('auth:web')->name('client.notifications');
+
+Route::post('/mes-notifications/lues/{id?}', function (Request $request, ?string $id = null) {
+    $user = $request->user('web');
+    abort_if(!$user || $user->is_admin, 403);
+    app(\App\Services\ClientNotificationFeed::class)->mark($user, $id);
+    return redirect()->route('client.notifications', $id ? ['detail' => $id] : []);
+})->middleware(['auth:web','throttle:30,1'])->name('client.notifications.read');
+
+Route::post('/gp-idle/{guard}', function (Request $request, string $guard) {
+    $remaining = \App\Http\Middleware\GestpharIdle::remaining($request, $guard, $request->boolean('activity'));
+    return response()->json(['remaining' => $remaining])->header('Cache-Control', 'no-store');
+})->whereIn('guard', ['web', 'admin'])->middleware('throttle:60,1')->name('gp.idle');
+
+
+// GB03 V14: explicit email verification for commercial consent.
+Route::post('/compte/verification-email', function (Request $request) {
+    $user = $request->user('web');
+    abort_if(!$user || $user->is_admin, 403);
+    if (!$user->hasVerifiedEmail()) $user->sendEmailVerificationNotification();
+    return back()->with('status', 'verification-link-sent');
+})->middleware(['auth:web', 'throttle:3,1'])->name('verification.send');
+Route::get('/compte/verification-email/{id}/{hash}', function (Request $request, string $id, string $hash) {
+    $user = $request->user('web');
+    abort_if(!$user || $user->is_admin || (string)$user->getKey() !== $id || !hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+    if (!$user->hasVerifiedEmail() && $user->markEmailAsVerified()) event(new \Illuminate\Auth\Events\Verified($user));
+    return redirect()->route('settings');
+})->middleware(['auth:web', 'signed', 'throttle:6,1'])->name('verification.verify');
+
+
+// GB03 V20H3: read-only background refresh, never renew idle activity.
+Route::get('/admin/gp-chat-refresh/{record}', function (Request $request, string $record) {
+    $user = $request->user('admin');
+    $panel = \Filament\Facades\Filament::getPanel('admin');
+    abort_unless($user && $user->canAccessPanel($panel), 403);
+    $resource = \App\Filament\Resources\SupportConversations\SupportConversationResource::class;
+    $conversation = $resource::getEloquentQuery()->whereKey($record)->firstOrFail();
+    abort_unless($resource::canViewAny() && $resource::canView($conversation), 403);
+    return response()->view('filament.support.chat-history', [
+        'messages' => $conversation->messages()->latest('id')->limit(100)->get()->reverse(),
+        'conversationId' => $conversation->getKey(),
+    ])->header('Cache-Control', 'private, no-store');
+})->middleware(['auth:admin', 'throttle:30,1'])->name('gp.admin.chat.refresh');
+
+Route::get('/gp-client-counts', function (Request $request) {
+    $user = $request->user('web');
+    abort_if(!$user || $user->is_admin, 403);
+    return response()->json([
+        'client.notifications' => collect(app(\App\Services\ClientNotificationFeed::class)->items($user))->where('read', false)->count(),
+        'support.index' => \App\Models\SupportMessage::where('sender_type', 'admin')->whereNull('read_at')
+            ->whereHas('conversation', fn ($q) => $q->where('user_id', $user->id))->count(),
+    ])->header('Cache-Control', 'private, no-store');
+})->middleware(['auth:web', 'throttle:30,1'])->name('gp.client.counts');
+
+
+// Public branding only; never expose arbitrary private R2 objects.
+Route::get('/gp-brand/{name}', function (string $name) {
+    abort_unless(preg_match('/^[a-f0-9]{32}\.(png|jpg|webp)$/D', $name), 404);
+    abort_unless(in_array('gp-brand:' . $name, [Setting::get('site_logo_url'), Setting::get('site_favicon_url')], true), 404);
+    $disk = Storage::disk('r2');
+    $path = 'branding/' . $name;
+    abort_unless($disk->exists($path), 404);
+    $mime = ['png'=>'image/png','jpg'=>'image/jpeg','webp'=>'image/webp'][pathinfo($name, PATHINFO_EXTENSION)];
+    return $disk->response($path, null, ['Content-Type'=>$mime,'X-Content-Type-Options'=>'nosniff','Cache-Control'=>'public, max-age=300'], 'inline');
+})->where('name', '[a-f0-9]{32}\.(png|jpg|webp)')->name('gp.brand.image');
+
+
+// GB03 V20H6: global unread support message count, read only.
+Route::get('/admin/gp-support-count', function (Request $request) {
+    $user = $request->user('admin');
+    $panel = \Filament\Facades\Filament::getPanel('admin');
+    abort_unless($user && $user->canAccessPanel($panel), 403);
+    $resource = \App\Filament\Resources\SupportConversations\SupportConversationResource::class;
+    abort_unless($resource::canViewAny(), 403);
+    $count = \App\Models\SupportMessage::query()->where('sender_type', 'client')->whereNull('read_at')
+        ->whereIn('conversation_id', $resource::getEloquentQuery()->select('support_conversations.id'))->count();
+    return response()->json(['count' => $count])->header('Cache-Control', 'private, no-store');
+})->middleware(['auth:admin', 'throttle:30,1'])->name('gp.admin.support.count');

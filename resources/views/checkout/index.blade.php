@@ -33,37 +33,17 @@
 @endphp
 
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8
-            py-8 sm:py-12 lg:py-16">
+            py-8 sm:py-12 lg:py-16 gp-wide-shell">
 
     <!-- Retour vers le produit -->
-    <a href="{{ route('product.show') }}"
-       class="inline-flex items-center gap-2 mb-8
-              text-sm font-semibold text-gray-500
-              dark:text-gray-400 hover:text-primary transition">
-
-        <svg class="w-4 h-4"
-             fill="none"
-             viewBox="0 0 24 24"
-             stroke="currentColor"
-             stroke-width="2"
-             aria-hidden="true">
-
-            <path stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M19 12H5m7 7-7-7 7-7"/>
-
-        </svg>
-
-        {{ __('messages.checkout_back_to_product') }}
-
-    </a>
+    
 
     <!-- En-tête -->
     <div class="text-center mb-10 sm:mb-12">
 
         <div class="w-16 h-16 mx-auto mb-5
                     rounded-2xl bg-primary/10
-                    text-primary flex items-center justify-center">
+                    text-primary flex items-center justify-center gp-flex-safe">
 
             <svg class="w-8 h-8"
                  fill="none"
@@ -123,7 +103,7 @@
                     border border-red-200 dark:border-red-800
                     text-red-700 dark:text-red-400">
 
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-3 gp-flex-safe">
 
                 <svg class="w-6 h-6 shrink-0"
                      fill="none"
@@ -157,7 +137,7 @@
 
     <!-- Contenu principal -->
     <div class="grid grid-cols-1 lg:grid-cols-2
-                gap-6 lg:gap-8 items-start">
+                gap-6 lg:gap-8 items-start gp-break-content">
 
         <!-- Récapitulatif de l'achat -->
         <section class="relative overflow-hidden
@@ -182,16 +162,16 @@
                 </p>
 
                 <!-- Logo et nom GESTPHAR -->
-                <div class="flex items-center gap-4 mb-8">
+                <div class="flex items-center gap-4 mb-8 gp-flex-safe">
 
                     <div class="w-16 h-16 sm:w-20 sm:h-20
                                 rounded-2xl bg-primary/5
                                 border border-primary/10
                                 flex items-center justify-center
-                                shrink-0">
+                                shrink-0 gp-flex-safe">
 
                         <img
-                            src="{{ asset('images/logo.png') }}"
+                            src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                             alt="GESTPHAR"
                             class="w-12 h-12 sm:w-14 sm:h-14
                                    object-contain"
@@ -248,14 +228,14 @@
                                 <li class="flex items-start gap-3
                                            p-3 rounded-xl
                                            bg-slate-50
-                                           dark:bg-gray-900/60">
+                                           dark:bg-gray-900/60 gp-flex-safe">
 
                                     <span class="w-6 h-6 shrink-0
                                                  rounded-full
                                                  bg-primary/10
                                                  text-primary
                                                  flex items-center
-                                                 justify-center">
+                                                 justify-center gp-flex-safe">
 
                                         <svg class="w-4 h-4"
                                              fill="none"
@@ -320,7 +300,7 @@
                         </p>
 
                         <div class="flex flex-wrap
-                                    items-baseline gap-2"
+                                    items-baseline gap-2 gp-flex-safe"
                              aria-live="polite">
 
                             <span id="display-price"
@@ -379,11 +359,11 @@
 
             <div class="p-6 sm:p-8">
 
-                <div class="flex items-center gap-3 mb-8">
+                <div class="flex items-center gap-3 mb-8 gp-flex-safe">
 
                     <div class="w-12 h-12 rounded-xl
                                 bg-primary/10 text-primary
-                                flex items-center justify-center">
+                                flex items-center justify-center gp-flex-safe">
 
                         <svg class="w-6 h-6"
                              fill="none"
@@ -416,6 +396,8 @@
                       class="space-y-6">
 
                     @csrf
+                    <input type="hidden" name="plan" value="{{ $planKey ?? 'year' }}">
+                    <p class="mb-4 font-semibold">{{ ['week'=>app()->getLocale()==='en'?'One week':'Une semaine','month'=>app()->getLocale()==='en'?'One month':'Un mois','year'=>app()->getLocale()==='en'?'One year':'Une année'][$planKey ?? 'year'] }}</p>
 
                     <!-- Choix de la devise -->
                     <fieldset>
@@ -428,7 +410,7 @@
 
                         </legend>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-2 gap-3 gp-break-content gp-narrow-grid">
 
                             @foreach(['CDF', 'USD'] as $currency)
 
@@ -510,7 +492,7 @@
                             <div class="absolute inset-y-0 left-0
                                         pl-4 flex items-center
                                         pointer-events-none
-                                        text-gray-400">
+                                        text-gray-400 gp-flex-safe">
 
                                 <svg class="w-5 h-5"
                                      fill="none"
@@ -585,12 +567,12 @@
                                     focus-within:border-primary
                                     focus-within:ring-2
                                     focus-within:ring-primary/20
-                                    transition">
+                                    transition gp-flex-safe">
 
                             <div class="flex items-center gap-2
                                         px-4 py-3.5 border-r
                                         border-slate-200
-                                        dark:border-gray-600">
+                                        dark:border-gray-600 gp-flex-safe">
 
                                 <span class="text-lg"
                                       aria-hidden="true">
@@ -656,12 +638,12 @@
 
                         </p>
 
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-3 gap-2 gp-break-content gp-narrow-grid">
 
                             <div class="flex items-center
                                         justify-center rounded-xl
                                         bg-white border
-                                        border-slate-200 p-3">
+                                        border-slate-200 p-3 gp-flex-safe">
 
                                 <span class="font-extrabold
                                              text-sm text-green-600">
@@ -675,7 +657,7 @@
                             <div class="flex flex-col items-center
                                         justify-center rounded-xl
                                         bg-white border
-                                        border-slate-200 p-3">
+                                        border-slate-200 p-3 gp-flex-safe">
 
                                 <span class="font-extrabold
                                              text-sm text-orange-500">
@@ -696,7 +678,7 @@
                             <div class="flex flex-col items-center
                                         justify-center rounded-xl
                                         bg-white border
-                                        border-slate-200 p-3">
+                                        border-slate-200 p-3 gp-flex-safe">
 
                                 <span class="font-extrabold
                                              text-sm text-red-600">
@@ -796,7 +778,7 @@
                         gap-2 px-6 py-5
                         bg-slate-50 dark:bg-gray-900/50
                         border-t border-slate-100
-                        dark:border-gray-700">
+                        dark:border-gray-700 gp-flex-safe">
 
                 <svg class="w-5 h-5 text-primary"
                      fill="none"

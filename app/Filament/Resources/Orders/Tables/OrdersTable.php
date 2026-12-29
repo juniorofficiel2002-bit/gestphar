@@ -2,11 +2,9 @@
 
 namespace App\Filament\Resources\Orders\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class OrdersTable
@@ -14,58 +12,133 @@ class OrdersTable
     public static function configure(Table $table): Table
     {
         return $table
+
+            ->defaultSort('created_at', 'desc')
+
             ->columns([
+
                 TextColumn::make('reference')
+                    ->label('Référence')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('user.email')
+
+                TextColumn::make('user.name')
                     ->label('Utilisateur')
                     ->searchable()
-                    ->sortable(),
+                    ->placeholder('Client invité'),
+
                 TextColumn::make('email')
-                    ->label('Email de commande')
-                    ->searchable(),
+                    ->label('Adresse e-mail')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('phone')
                     ->label('Téléphone')
-                    ->searchable(),
-                // ✅ CORRECTION ICI : On formate manuellement le montant pour éviter le bug
+                    ->formatStateUsing(
+                        fn ($record) => $record->maskedPhone()
+                    ),
+
                 TextColumn::make('amount')
                     ->label('Montant')
                     ->sortable()
-                    ->formatStateUsing(fn ($state) => number_format((float) $state, 0, ',', ' ')),
+                    ->formatStateUsing(
+                        fn ($state) => number_format(
+                            (float) $state,
+                            2,
+                            ',',
+                            ' '
+                        )
+                    ),
+
                 TextColumn::make('currency')
                     ->label('Devise')
                     ->badge(),
+
                 TextColumn::make('status')
                     ->label('Statut')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'pending' => 'warning',
-                        'paid' => 'success',
-                        'failed' => 'danger',
-                        'blocked' => 'gray',
-                        default => 'gray',
-                    }),
-                TextColumn::make('simplypaye_order_number')
-                    ->label('N° SimplyPaye')
-                    ->searchable()
+                    ->formatStateUsing(
+                        fn (string $state): string => match ($state) {
+                            'pending' => 'En attente',
+                            'paid' => 'Payée',
+                            'failed' => 'Échouée',
+                            'cancelled' => 'Annulée',
+                            'expired' => 'Expirée',
+                            'blocked' => 'Bloquée',
+                            'requires_review' => 'À vérifier',
+                            default => 'Inconnu',
+                        }
+                    )
+                    ->color(
+                        fn (string $state): string => match ($state) {
+                            'paid' => 'success',
+                            'pending' => 'warning',
+                            'failed', 'blocked' => 'danger',
+                            'requires_review' => 'warning',
+                            default => 'gray',
+                        }
+                    ),
+
+                TextColumn::make('confirmation_source')
+                    ->label('Confirmation')
+                    ->badge()
+                    ->formatStateUsing(
+                        fn ($state) => match ($state) {
+                            'manual' => 'Administration',
+                            'simplypaye' => 'SimplyPaye',
+                            default => 'Non enregistrée',
+                        }
+                    )
+                    ->placeholder('-'),
+
+                TextColumn::make('confirmed_at')
+                    ->label('Confirmée le')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('-')
                     ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('created_at')
-                    ->label('Date')
+                    ->label('Créée le')
                     ->dateTime('d/m/Y H:i')
                     ->sortable(),
+
             ])
+
             ->filters([
-                //
+
+                SelectFilter::make('status')
+                    ->label('Statut')
+                    ->options([
+                        'pending' => 'En attente',
+                        'paid' => 'Payée',
+                        'failed' => 'Échouée',
+                        'cancelled' => 'Annulée',
+                        'expired' => 'Expirée',
+                        'blocked' => 'Bloquée',
+                        'requires_review' => 'À vérifier',
+                    ]),
+
+                SelectFilter::make('currency')
+                    ->label('Devise')
+                    ->options([
+                        'CDF' => 'Franc congolais',
+                        'USD' => 'Dollar américain',
+                    ]),
+
             ])
+
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
             ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ]);
+
+            ->toolbarActions([])
+
+            ->paginationPageOptions([
+                10,
+                25,
+                50,
+            ])
+
+            ->defaultPaginationPageOption(25);
     }
 }

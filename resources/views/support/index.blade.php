@@ -31,7 +31,7 @@
         focus:ring-primary outline-none';
 @endphp
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+<div class="w-full min-w-0 px-2 sm:px-4 py-4">
 
     <section class="bg-white dark:bg-gray-800 rounded-3xl
                     border border-gray-100 dark:border-gray-700
@@ -87,7 +87,7 @@
 
     @endif
 
-    <div class="grid lg:grid-cols-5 gap-6">
+    <div class="grid lg:grid-cols-5 gap-6 gp-break-content">
 
         {{-- Nouvelle conversation --}}
 
@@ -261,7 +261,7 @@
                               p-5 hover:border-primary transition">
 
                         <div class="flex flex-wrap justify-between
-                                    items-center gap-3 mb-3">
+                                    items-center gap-3 mb-3 gp-flex-safe">
 
                             <span class="text-xs font-bold text-primary">
 
@@ -292,7 +292,7 @@
                         </h3>
 
                         <div class="flex flex-wrap items-center
-                                    justify-between gap-3 mt-4">
+                                    justify-between gap-3 mt-4 gp-flex-safe">
 
                             <span class="text-xs text-gray-500">
 

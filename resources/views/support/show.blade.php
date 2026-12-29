@@ -15,26 +15,19 @@
     ];
 @endphp
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+<div class="w-full min-w-0 px-2 sm:px-4 py-3">
 
-    <a href="{{ route('support.index') }}"
-       class="inline-flex text-primary font-bold text-sm mb-6">
-
-        {{ $fr
-            ? '← Toutes mes conversations'
-            : '← All my conversations' }}
-
-    </a>
+    
 
     <section class="bg-white dark:bg-gray-800 rounded-3xl
                     border border-gray-100 dark:border-gray-700
-                    overflow-hidden shadow-sm">
+                    overflow-hidden shadow-sm flex flex-col gp-flex-safe" style="min-height: 65vh; min-height: 65dvh">
 
-        <header class="p-6 border-b border-gray-100
+        <header class="p-3 sm:p-4 border-b border-gray-100
                        dark:border-gray-700">
 
             <div class="flex flex-wrap items-center
-                        justify-between gap-3 mb-3">
+                        justify-between gap-3 mb-3 gp-flex-safe">
 
                 <span class="text-primary font-bold text-sm">
 
@@ -100,8 +93,8 @@
 
         @endif
 
-        <div class="p-6 bg-slate-50 dark:bg-gray-900/50
-                    space-y-6 min-h-[300px]">
+        <div id="gp-chat-history" style="height: 48vh; height: 48dvh; overscroll-behavior: contain; overflow-wrap: anywhere" class="p-6 bg-slate-50 dark:bg-gray-900/50
+                    space-y-3 flex-1 min-h-[180px] overflow-y-auto gp-flex-safe">
 
             @foreach($messages->getCollection()->reverse() as $message)
 
@@ -149,7 +142,7 @@
 
         </div>
 
-        <div class="p-6 border-t border-gray-100
+        <div class="p-3 sm:p-4 border-t border-gray-100
                     dark:border-gray-700">
 
             @if($conversation->canReceiveMessages())
@@ -173,7 +166,7 @@
 
                     <textarea id="message"
                               name="message"
-                              rows="4"
+                              rows="2"
                               required
                               minlength="2"
                               maxlength="5000"
@@ -195,11 +188,11 @@
                     </p>
 
                     <button type="submit"
-                            class="mt-4 bg-primary hover:bg-secondary
+                            aria-label="{{ $fr ? 'Envoyer' : 'Send' }}" class="mt-4 bg-primary hover:bg-secondary
                                    text-white font-bold
                                    px-6 py-3 rounded-xl">
 
-                        {{ $fr ? 'Envoyer' : 'Send' }}
+                        ➤
 
                     </button>
 
@@ -276,4 +269,71 @@
 
 </div>
 
+<script>document.addEventListener("DOMContentLoaded", function(){const el=document.getElementById("gp-chat-history");if(el)el.scrollTop=el.scrollHeight;});</script>
+<script>
+(() => {
+ const start = () => {
+ const history = document.getElementById('gp-chat-history');
+ if (!history || new URL(location.href).searchParams.has('page')) return;
+ let busy = false;
+ const timer = setInterval(async () => {
+ if (busy || document.hidden || !history.isConnected) return;
+ busy = true;
+ try {
+ const response = await fetch(location.href, {credentials:'same-origin', cache:'no-store', redirect:'manual'});
+ if (response.type === 'opaqueredirect' || [401,403,419].includes(response.status)) { clearInterval(timer); return; }
+ if (!response.ok) return;
+ const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+ const next = doc.getElementById('gp-chat-history');
+ if (!next || next.innerHTML === history.innerHTML) return;
+ const bottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
+ const top = history.scrollTop;
+ history.replaceChildren(...Array.from(next.childNodes).map(node => document.importNode(node,true)));
+ history.scrollTop = bottom ? history.scrollHeight : top;
+ } catch (_) { /* retry on next interval */ } finally { busy = false; }
+ }, 15000);
+ window.addEventListener('pagehide', () => clearInterval(timer), {once:true});
+ };
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+})();
+</script>
+<script>
+(() => {
+ const start = () => {
+  const history = document.getElementById('gp-chat-history');
+  const input = document.getElementById('message');
+  const viewport = window.visualViewport;
+  if (!history || !input || !viewport) return;
+  const form = input.closest('form');
+  if (!form) return;
+  const mobile = matchMedia('(pointer: coarse)');
+  let frame = 0;
+  let wasOpen = false;
+  const update = () => {
+   cancelAnimationFrame(frame);
+   frame = requestAnimationFrame(() => {
+    const open = mobile.matches && document.activeElement === input && viewport.scale < 1.1 && window.innerHeight - viewport.height > 100;
+    if (!open) {
+     if (wasOpen) history.style.removeProperty('max-height');
+     wasOpen = false;
+     return;
+    }
+    const bottom = history.scrollHeight - history.scrollTop - history.clientHeight < 80;
+    history.style.maxHeight = Math.max(96, Math.floor(viewport.height - form.getBoundingClientRect().height - 40)) + 'px';
+    if (bottom) history.scrollTop = history.scrollHeight;
+    const button = form.querySelector('button[type="submit"]');
+    if (button && (!wasOpen || button.getBoundingClientRect().bottom > viewport.offsetTop + viewport.height)) {
+     button.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+    }
+    wasOpen = true;
+   });
+  };
+  viewport.addEventListener('resize', update);
+  input.addEventListener('focus', update);
+  input.addEventListener('blur', update);
+  window.addEventListener('orientationchange', update);
+ };
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true}); else start();
+})();
+</script>
 @endsection

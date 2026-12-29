@@ -10,16 +10,16 @@
     $isFrench = app()->getLocale() !== 'en';
 @endphp
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 gp-wide-shell">
 
     <div class="flex flex-col sm:flex-row sm:items-center
-                justify-between gap-5 mb-8">
+                justify-between gap-5 mb-8 gp-flex-safe">
 
         <div>
 
-            <div class="flex items-center gap-3 mb-4">
+            <div class="flex items-center gap-3 mb-4 gp-flex-safe">
 
-                <img src="{{ asset('images/logo.png') }}"
+                <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                      alt="GESTPHAR"
                      class="w-12 h-12 object-contain">
 
@@ -115,7 +115,7 @@
                         rounded-3xl p-6 sm:p-8 shadow-sm">
 
             <div class="flex flex-wrap items-center
-                        justify-between gap-4 mb-6">
+                        justify-between gap-4 mb-6 gp-flex-safe">
 
                 <div>
 
@@ -141,7 +141,7 @@
 
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 gp-break-content">
 
                 <div class="bg-slate-50 dark:bg-gray-900/60
                             rounded-xl p-4">
@@ -215,7 +215,7 @@
 
             </div>
 
-            <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+            <div class="flex flex-col sm:flex-row flex-wrap gap-3 gp-flex-safe">
 
                 <a href="{{ route('checkout.success', $order->reference) }}"
                    class="px-5 py-3 rounded-xl text-center
@@ -277,15 +277,9 @@
 
     @endforelse
 
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-5">
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-5 gp-flex-safe">
 
-        <a href="{{ route('home') }}"
-           class="text-sm font-semibold text-gray-500
-                  dark:text-gray-400 hover:text-primary">
-
-            {{ $isFrench ? 'Retour à l’accueil' : 'Back to homepage' }}
-
-        </a>
+        
 
         @auth
 

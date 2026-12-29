@@ -19,10 +19,8 @@ class LoginHistoryResource extends Resource
     protected static string|BackedEnum|null $navigationIcon =
         'heroicon-o-shield-exclamation';
 
-    protected static string|UnitEnum|null $navigationGroup =
-        'Sécurité';
 
-    protected static ?int $navigationSort = 11;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $recordTitleAttribute = 'ip_address';
 
@@ -51,7 +49,9 @@ class LoginHistoryResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return self::tr('Sécurité', 'Security');
+        return \App\Filament\Support\AdminNavigation::label(
+            \App\Filament\Support\AdminNavigation::SECURITY
+        );
     }
 
     public static function canViewAny(): bool

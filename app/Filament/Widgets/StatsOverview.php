@@ -504,36 +504,6 @@ class StatsOverview extends StatsOverviewWidget
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success'),
 
-            Stat::make(
-                $this->tr(
-                    'Images enregistrées',
-                    'Registered images'
-                ),
-                $imageCount
-            )
-                ->icon('heroicon-o-photo')
-                ->color('primary'),
-
-            Stat::make(
-                $this->tr(
-                    'Vidéos enregistrées',
-                    'Registered videos'
-                ),
-                $videoCount
-            )
-                ->icon('heroicon-o-video-camera')
-                ->color('primary'),
-
-            Stat::make(
-                $this->tr(
-                    'Photos de profil enregistrées',
-                    'Registered profile photos'
-                ),
-                $avatarCount
-            )
-                ->icon('heroicon-o-user-circle')
-                ->color('primary'),
-
             // SURVEILLANCE DU SYSTÈME
 
             Stat::make(

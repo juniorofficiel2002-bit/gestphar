@@ -15,7 +15,7 @@
     );
 @endphp
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 gp-wide-shell">
 
     {{-- En-tête --}}
 
@@ -29,13 +29,13 @@
                     pointer-events-none"></div>
 
         <div class="relative flex flex-col sm:flex-row
-                    items-start sm:items-center gap-6">
+                    items-start sm:items-center gap-6 gp-flex-safe">
 
-            <img src="{{ asset('images/logo.png') }}"
+            <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
                  alt="GESTPHAR"
                  class="w-20 h-20 object-contain">
 
-            <div class="flex-1">
+            <div class="flex-1 gp-flex-safe">
 
                 <span class="inline-block px-3 py-1 mb-3
                              rounded-full bg-primary/10
@@ -71,7 +71,7 @@
 
     {{-- Informations de commande --}}
 
-    <section class="grid sm:grid-cols-3 gap-4 mb-8">
+    <section class="grid sm:grid-cols-3 gap-4 mb-8 gp-break-content">
 
         <div class="bg-white dark:bg-gray-800 rounded-2xl
                     border border-gray-100 dark:border-gray-700 p-5">
@@ -173,11 +173,11 @@
                             rounded-3xl p-6 sm:p-8 shadow-sm">
 
                 <div class="flex flex-wrap items-center
-                            justify-between gap-4 mb-5">
+                            justify-between gap-4 mb-5 gp-flex-safe">
 
                     <div>
 
-                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <div class="flex flex-wrap items-center gap-2 mb-3 gp-flex-safe">
 
                             <span class="px-3 py-1 rounded-full
                                          bg-primary/10 text-primary
@@ -224,7 +224,7 @@
 
                 </div>
 
-                <div class="grid sm:grid-cols-3 gap-3 mb-5">
+                <div class="grid sm:grid-cols-3 gap-3 mb-5 gp-break-content">
 
                     <div class="bg-slate-50 dark:bg-gray-900/50
                                 rounded-xl p-4">
@@ -402,7 +402,7 @@
 
     {{-- Services associés --}}
 
-    <section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+    <section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8 gp-break-content">
 
         <a href="{{ route('checkout.success', $order->reference) }}"
            class="bg-white dark:bg-gray-800 p-6 rounded-2xl
