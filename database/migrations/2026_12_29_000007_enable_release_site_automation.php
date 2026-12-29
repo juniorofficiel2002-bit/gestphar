@@ -3,6 +3,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 return new class extends Migration {
  public function up(): void {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            // MySQL remains fail-closed: no automatic trash transition or purge.
+            $count = DB::selectOne("SELECT COUNT(*) AS n FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME IN ('gp_release_delete_lock','gp_release_trash_lock','gp_release_origin_insert')");
+            if ((int) $count->n !== 3) throw new RuntimeException('MYSQL_RELEASE_LOCKS_MISSING');
+            return;
+        }
+
   $db=DB::connection();
   if ($db->getDriverName() !== 'sqlite') throw new RuntimeException('SQLite required');
   app(\App\Services\TrashSqlProtectionService::class)->register($db);

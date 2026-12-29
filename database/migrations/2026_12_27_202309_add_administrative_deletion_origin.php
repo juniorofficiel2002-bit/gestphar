@@ -19,6 +19,18 @@ return new class extends Migration
 
     public function up(): void
     {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            foreach (self::TABLES as $table) {
+                if (!Schema::hasColumn($table, 'deletion_origin')) {
+                    Schema::table($table, fn (Blueprint $t) => $t->string('deletion_origin', 16)->nullable());
+                }
+                DB::unprepared("CREATE TRIGGER IF NOT EXISTS `gestphar_{$table}_origin_insert_guard` BEFORE INSERT ON `$table` FOR EACH ROW BEGIN IF NEW.deletion_origin IS NOT NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTPHAR_INVALID_INITIAL_DELETION_ORIGIN'; END IF; END");
+                DB::unprepared("CREATE TRIGGER IF NOT EXISTS `gestphar_{$table}_origin_update_guard` BEFORE UPDATE ON `$table` FOR EACH ROW BEGIN IF NOT (NEW.deletion_origin <=> OLD.deletion_origin) OR NOT (NEW.deleted_at <=> OLD.deleted_at) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTPHAR_MYSQL_TRASH_LOCKED'; END IF; END");
+                DB::unprepared("CREATE TRIGGER IF NOT EXISTS `gestphar_{$table}_origin_identity_guard` BEFORE UPDATE ON `$table` FOR EACH ROW BEGIN IF NOT (NEW.id <=> OLD.id) AND (OLD.deleted_at IS NOT NULL OR NEW.deleted_at IS NOT NULL OR OLD.deletion_origin IS NOT NULL OR NEW.deletion_origin IS NOT NULL) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTPHAR_TRASH_IDENTITY_CHANGE_DENIED'; END IF; END");
+            }
+            return;
+        }
+
         $connection = DB::connection();
 
         if ($connection->getDriverName() !== 'sqlite') {
@@ -161,6 +173,11 @@ SQL);
 
     public function down(): void
     {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            throw new RuntimeException('MySQL rollback requires reviewed recovery');
+            return;
+        }
+
         $connection = DB::connection();
 
         $connection->transaction(function () use ($connection): void {

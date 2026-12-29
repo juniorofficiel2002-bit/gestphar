@@ -3,6 +3,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 return new class extends Migration {
  public function up(): void {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::unprepared("CREATE TRIGGER IF NOT EXISTS gp_release_origin_insert BEFORE INSERT ON releases FOR EACH ROW BEGIN IF NEW.deleted_at IS NOT NULL OR NEW.deletion_origin IS NOT NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Release trash insert denied'; END IF; END");
+            // Keep the stricter MySQL locks until scoped authorization is implemented.
+            return;
+        }
+
   $db=DB::connection();
   if ($db->getDriverName() !== 'sqlite') throw new RuntimeException('SQLite required');
   app(\App\Services\TrashSqlProtectionService::class)->register($db);

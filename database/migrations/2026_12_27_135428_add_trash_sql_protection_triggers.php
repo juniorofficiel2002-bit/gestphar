@@ -17,6 +17,13 @@ return new class extends Migration
 
     public function up(): void
     {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            foreach (self::TRIGGERS as $table => $trigger) {
+                DB::unprepared("CREATE TRIGGER IF NOT EXISTS `$trigger` BEFORE DELETE ON `$table` FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'GESTPHAR_MYSQL_DELETE_LOCKED'");
+            }
+            return;
+        }
+
         $connection = DB::connection(
             $this->getConnection()
         );
@@ -60,6 +67,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            throw new RuntimeException('MySQL rollback requires reviewed recovery');
+            return;
+        }
+
         $connection = DB::connection(
             $this->getConnection()
         );
