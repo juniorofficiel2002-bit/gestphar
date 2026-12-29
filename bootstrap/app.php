@@ -53,6 +53,20 @@ return Application::configure(basePath: dirname(__DIR__))
     // GESTION DES EXCEPTIONS
     // ============================================
 
+    ->booted(function () {
+        // GESTPHAR_MAINTENANCE_ROUTE_SCOPE_V3
+        app('events')->listen(
+            \Illuminate\Routing\Events\RouteMatched::class,
+            function ($event): void {
+                if ($event->route->named('default-livewire.update')) {
+                    $event->route->withoutMiddleware([
+                        \App\Http\Middleware\CheckMaintenance::class,
+                    ]);
+                }
+            }
+        );
+    })
+
     ->withExceptions(function (Exceptions $exceptions): void {
 
         // Éviter de signaler plusieurs fois

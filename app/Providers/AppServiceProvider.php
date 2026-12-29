@@ -52,6 +52,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // GESTPHAR_MAINTENANCE_PERSISTENT_V3
+        \Livewire\Livewire::addPersistentMiddleware([
+            \App\Http\Middleware\CheckMaintenance::class,
+        ]);
+
         config(['trash.resources.releases' => [
             'enabled' => true, 'model' => \App\Models\Release::class,
             'label' => ['fr' => 'Installateurs', 'en' => 'Installers'],
