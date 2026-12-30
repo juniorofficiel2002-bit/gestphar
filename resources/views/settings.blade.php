@@ -172,7 +172,7 @@
 
     <div class="mb-8">
 
-        
+
 
         <p class="text-xs font-bold uppercase tracking-widest
                   text-primary mb-2">
@@ -293,10 +293,11 @@
                                      class="w-full h-full object-cover">
 
                             @else
-
-                                <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
-
-                            @endif
+                        <img src="{{ asset('images/gp-person.svg') }}"
+                             alt=""
+                             class="gp-default-avatar"
+                             aria-hidden="true">
+@endif
 
                         </div>
 
@@ -566,7 +567,7 @@
 
                 </form>
 
-            
+
 </div></div>
 </section>
 @endif
@@ -823,7 +824,7 @@
 
                 </form>
 
-            
+
 </div></div>
 </section>
 @endif
@@ -1283,7 +1284,7 @@
 
                 </form>
 
-            
+
 </div></div>
 </section>
 @endif
@@ -1628,7 +1629,7 @@
 
                     </form>
 
-                
+
 </div></div>
 </section>
 @endif
@@ -1690,7 +1691,7 @@
 <form id="gp-password-wizard"
       method="POST"
       action="{{ route('user-password.update') }}"
-      data-confirm-url="{{ route('password.confirm.store') }}"
+      data-confirm-url="{{ route('gp.settings.password.verify') }}"
       class="space-y-6 max-w-xl mx-auto">
 
     @csrf
@@ -1952,11 +1953,6 @@
                 });
 
                 if (!response.ok || response.redirected) {
-                    if (response.status === 429) {
-                        throw new Error(french
-                            ? 'Trop de tentatives. Veuillez patienter.'
-                            : 'Too many attempts. Please wait.');
-                    }
 
                     if (response.status === 422) {
                         throw new Error(french
@@ -1964,10 +1960,25 @@
                             : 'The current password is incorrect.');
                     }
 
+                    if (response.status === 429) {
+                        throw new Error(french
+                            ? 'Veuillez patienter avant de réessayer.'
+                            : 'Please wait before trying again.');
+                    }
+
                     throw new Error(french
                         ? 'La vérification a échoué. Veuillez réessayer.'
                         : 'Verification failed. Please try again.');
                 }
+
+                const result = await response.json();
+
+                if (result.verified !== true) {
+                    throw new Error(french
+                        ? 'La vérification a échoué.'
+                        : 'Verification failed.');
+                }
+
 
                 verified = true;
                 step = 2;
@@ -2071,7 +2082,7 @@
 })();
 </script>
 
-            
+
 </div></div>
 </section>
 @endif

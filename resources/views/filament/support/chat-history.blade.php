@@ -58,10 +58,36 @@
                 : 'Joindre un fichier' }}
         </div>
 
-        <input type="file"
-               x-ref="attachment"
-               accept=".jpg,.jpeg,.png,.webp,.pdf"
-               class="block w-full text-sm">
+        <div class="gp-chat-attachment-control">
+
+    <button type="button"
+            x-on:click="$refs.attachment.click()"
+            x-bind:disabled="sending"
+            aria-label="{{ app()->getLocale() === 'en' ? 'Attach a file' : 'Joindre un fichier' }}"
+            class="gp-chat-paperclip">
+
+        <svg width="24" height="24"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+            <path d="M21 11.5l-9.2 9.2a6 6 0 0 1-8.5-8.5l10-10a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l9.2-9.2"/>
+
+        </svg>
+
+    </button>
+
+    <input type="file"
+           x-ref="attachment"
+           accept=".jpg,.jpeg,.png,.webp,.pdf"
+           x-on:change="feedback = $refs.attachment.files[0]?.name || ''; failed = false"
+           hidden>
+
+</div>
 
         <button type="button"
                 x-bind:disabled="sending"
@@ -129,3 +155,47 @@
 
 
 <script src="{{ asset('js/gp-chat-history.js') }}" defer></script>
+
+<style>
+    .gp-chat-attachment-control {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .gp-chat-paperclip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #475569;
+        cursor: pointer;
+    }
+
+    .dark .gp-chat-paperclip {
+        background: #374151;
+        color: #e2e8f0;
+    }
+
+    .gp-chat-paperclip:hover {
+        color: #059669;
+    }
+
+    .gp-chat-paperclip:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+    [data-gp-admin-history] img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    [data-gp-admin-history] [data-gp-message-id] {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+</style>

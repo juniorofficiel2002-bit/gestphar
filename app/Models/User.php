@@ -193,25 +193,24 @@ class User extends Authenticatable implements
 
     public function getFilamentAvatarUrl(): ?string
     {
+        $fallback = asset('images/gp-person.svg');
+
         if (blank($this->profile_photo_path)) {
-            return null;
+            return $fallback;
         }
 
         if (blank(config('filesystems.disks.public.url'))) {
-            return null;
+            return $fallback;
         }
 
         try {
-
             return Storage::disk('public')
                 ->url($this->profile_photo_path);
-
         } catch (\Throwable $e) {
-
-            return null;
-
+            return $fallback;
         }
     }
+
 
     // ============================================
     // COMMANDES

@@ -44,9 +44,7 @@
                             {{ $thread->user?->name ?? 'Client' }}
                         </strong>
 
-                        <span>
-                            {{ $thread->subject }}
-                        </span>
+
 
                         <small>
                             {{ $thread->latestMessage?->message }}
@@ -69,6 +67,17 @@
         <section class="gp-admin-conversation">
 
             <header class="gp-chat-header">
+<a class="gp-chat-mobile-back"
+   href="{{ \App\Filament\Resources\SupportConversations\SupportConversationResource::getUrl('index') }}"
+   aria-label="{{ $fr ? 'Retour' : 'Back' }}">
+    <svg width="24" height="24"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="2">
+        <path d="M19 12H5m7-7-7 7 7 7"/>
+    </svg>
+</a>
 
                 <img src="{{ $conversation->user?->getFilamentAvatarUrl() ?: asset('images/gp-person.svg') }}"
                      width="48"
@@ -81,7 +90,7 @@
                         {{ $conversation->user?->name ?? 'Client' }}
                     </strong>
 
-                    <p>{{ $conversation->subject }}</p>
+
 
                     <small>{{ $conversation->reference }}</small>
                 </div>
@@ -291,4 +300,95 @@
         }
     </style>
 
+
+<style>
+    /* GB10_UI_04_ADMIN_MESSENGER */
+
+    .gp-chat-mobile-back {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+    }
+
+    .gp-chat-header {
+        background: #075e54;
+        color: white;
+    }
+
+    .gp-chat-content {
+        background: #efeae2;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .dark .gp-chat-content {
+        background: #111b21;
+    }
+
+    .gp-chat-composer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .gp-chat-input {
+        flex: 1 1 0;
+        min-width: 0;
+        border-radius: 24px;
+        font-size: 16px;
+        resize: none;
+    }
+
+    .gp-chat-avatar {
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+
+    @media(max-width: 900px) {
+
+        .gp-admin-messenger {
+            display: block;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .gp-admin-threads {
+            display: none;
+        }
+
+        .gp-chat-mobile-back {
+            display: inline-flex;
+        }
+
+        .gp-admin-conversation {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .gp-chat-header {
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .gp-chat-content {
+            padding: 6px;
+        }
+
+        [data-gp-admin-history] {
+            height: 48dvh !important;
+            min-height: 160px !important;
+        }
+
+        .gp-chat-composer {
+            padding-bottom: max(
+                10px,
+                env(safe-area-inset-bottom)
+            );
+        }
+    }
+</style>
 </x-filament-panels::page>

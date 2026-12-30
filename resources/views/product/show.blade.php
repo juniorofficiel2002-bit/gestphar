@@ -45,29 +45,6 @@
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 gp-wide-shell">
 
-    <!-- Navigation -->
-    <div class="mb-8">
-
-        <a href="{{ route('home') }}"
-           class="inline-flex items-center gap-2 text-sm
-                  font-semibold text-gray-500 dark:text-gray-400
-                  hover:text-primary transition">
-
-            <svg class="w-4 h-4" fill="none"
-                 viewBox="0 0 24 24" stroke="currentColor"
-                 stroke-width="2" aria-hidden="true">
-
-                <path stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M19 12H5m7 7-7-7 7-7"/>
-
-            </svg>
-
-            {{ __('messages.back') }}
-
-        </a>
-
-    </div>
 
     <!-- Présentation principale -->
     <div class="grid grid-cols-1 lg:grid-cols-2
@@ -422,98 +399,185 @@
             </div>
 
             <!-- Prix et achat -->
-            <div class="relative overflow-hidden
-                        bg-white dark:bg-gray-800
-                        rounded-3xl border border-primary/20
-                        shadow-xl shadow-primary/5">
+<div class="bg-white dark:bg-gray-800
+            rounded-3xl border border-slate-200
+            dark:border-gray-700 shadow-sm
+            p-5 sm:p-8 min-w-0">
 
-                <div class="h-1.5 bg-gradient-to-r
-                            from-emerald-400 via-primary to-teal-500">
-                </div>
+    @php
+        $gpPlans = \App\Services\LicensePricing::plans();
 
-                <div class="p-6 sm:p-8">
+        $gpPlanLabels = $isFrench
+            ? ['week' => 'Semaine', 'month' => 'Mois', 'year' => 'Année']
+            : ['week' => 'Week', 'month' => 'Month', 'year' => 'Year'];
+    @endphp
 
-                    <p class="text-sm font-medium text-gray-500
-                              dark:text-gray-400 mb-3">
+    <form id="gp-plan-selection"
+          method="GET"
+          action="{{ route('checkout.index') }}"
+          class="space-y-4">
 
-                        {{ __('messages.product_price_label') }}
+        <fieldset>
 
-                    </p>
+            <legend class="block text-sm font-semibold
+                           text-gray-700 dark:text-gray-300 mb-3">
 
-                    @php
-                        $gpPlans = \App\Services\LicensePricing::plans();
-                        $gpDefault = isset($gpPlans['year']) ? 'year' : array_key_first($gpPlans);
-                    @endphp
-                    @if($gpDefault !== null)
-                    <label for="gp-plan" class="block mb-2 font-semibold">{{ $isFrench ? 'Durée de la licence' : 'License duration' }}</label>
-                    <select id="gp-plan" class="w-full rounded-xl border p-3 mb-4 dark:bg-gray-800">
-                    @foreach($gpPlans as $key=>$plan)
-                        <option value="{{ $key }}" @selected($key===$gpDefault)>{{ ['week'=>$isFrench?'Une semaine':'One week','month'=>$isFrench?'Un mois':'One month','year'=>$isFrench?'Une année':'One year'][$key] }} — {{ $plan['days'] }} {{ $isFrench ? 'jours' : 'days' }}</option>
-                    @endforeach
-                    </select>
-                    <p id="gp-plan-price" aria-live="polite" class="text-4xl font-bold mb-4">{{ number_format($gpPlans[$gpDefault]['CDF'],0) }} CDF</p>
-                    <p id="gp-plan-usd" class="mb-6">{{ $gpPlans[$gpDefault]['USD'] }} USD</p>
-                    <script>
-                    document.addEventListener('DOMContentLoaded', () => {
-                        const plans = @json($gpPlans);
-                        const select = document.getElementById('gp-plan');
-                        const link = document.getElementById('gp-buy-plan');
-                        select.addEventListener('change', () => {
-                            const plan = plans[select.value];
-                            document.getElementById('gp-plan-price').textContent = new Intl.NumberFormat().format(plan.CDF) + ' CDF';
-                            document.getElementById('gp-plan-usd').textContent = plan.USD + ' USD';
-                            const url = new URL(link.href); url.searchParams.set('plan', select.value); link.href = url.toString();
-                        });
-                    });
-                    </script>
-                    <a id="gp-buy-plan" href="{{ route('checkout.index', ['plan'=>$gpDefault]) }}"
-                       class="group w-full inline-flex items-center
-                              justify-center gap-3 bg-primary
-                              text-white px-6 py-4 rounded-2xl
-                              font-bold text-base sm:text-lg
-                              hover:bg-secondary transition
-                              shadow-lg shadow-primary/25">
+                {{ $isFrench ? 'Durée de la licence' : 'License duration' }}
 
-                        <svg class="w-6 h-6" fill="none"
-                             viewBox="0 0 24 24"
-                             stroke="currentColor"
-                             stroke-width="1.8"
-                             aria-hidden="true">
+            </legend>
 
-                            <path stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M3 3h2l3 12h11l3-9H6"/>
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
 
-                            <circle cx="9" cy="20" r="1"/>
+                @foreach(['week', 'month', 'year'] as $key)
 
-                            <circle cx="19" cy="20" r="1"/>
+                    <label class="cursor-pointer min-w-0">
 
-                        </svg>
+                        <input type="radio"
+                               name="plan"
+                               value="{{ $key }}"
+                               class="peer sr-only"
+                               @disabled(!isset($gpPlans[$key]))
+                               required>
 
-                        {{ __('messages.product_buy_btn') }}
+                        <div class="px-2 py-4 rounded-2xl
+                                    border-2 border-slate-200
+                                    dark:border-gray-600
+                                    peer-checked:border-primary
+                                    peer-checked:bg-primary/5
+                                    peer-focus-visible:ring-2
+                                    peer-focus-visible:ring-primary
+                                    peer-disabled:opacity-40
+                                    text-center transition">
 
-                        <svg class="w-5 h-5
-                                    motion-safe:group-hover:translate-x-1
-                                    transition-transform"
-                             fill="none" viewBox="0 0 24 24"
-                             stroke="currentColor"
-                             stroke-width="2"
-                             aria-hidden="true">
+                            <span class="block text-sm sm:text-lg
+                                         font-extrabold
+                                         text-slate-900 dark:text-white">
 
-                            <path stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  d="M5 12h14m-6-6 6 6-6 6"/>
+                                {{ $gpPlanLabels[$key] }}
 
-                        </svg>
+                            </span>
 
-                    </a>
-                    @else <p>{{ $isFrench ? 'Tarifs indisponibles' : 'Prices unavailable' }}</p> @endif
+                        </div>
 
-                </div>
+                    </label>
+
+                @endforeach
 
             </div>
 
-            <!-- Fonctionnalités administrables -->
+        </fieldset>
+
+        <div id="gp-selected-prices"
+             hidden
+             aria-live="polite"
+             class="text-center text-xs sm:text-sm
+                    text-gray-500 dark:text-gray-400">
+
+            <span id="gp-price-usd"></span>
+
+            <span class="mx-2" aria-hidden="true">&bull;</span>
+
+            <span id="gp-price-cdf"></span>
+
+        </div>
+
+        <button id="gp-buy-plan"
+                type="submit"
+                disabled
+                class="w-full inline-flex items-center
+                       justify-center gap-3
+                       bg-primary text-white
+                       px-5 py-4 rounded-2xl
+                       font-bold text-sm sm:text-base
+                       hover:bg-secondary transition
+                       disabled:opacity-50
+                       disabled:cursor-not-allowed">
+
+            {{ __('messages.product_buy_btn') }}
+
+            <svg class="w-5 h-5"
+                 fill="none"
+                 viewBox="0 0 24 24"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 aria-hidden="true">
+
+                <path stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M5 12h14m-6-6 6 6-6 6"/>
+
+            </svg>
+
+        </button>
+
+    </form>
+
+    <script>
+    (() => {
+        const form = document.getElementById('gp-plan-selection');
+
+        if (!form) return;
+
+        const plans = @json($gpPlans);
+        const locale = @json($isFrench ? 'fr-FR' : 'en-US');
+
+        const prices = document.getElementById('gp-selected-prices');
+        const usd = document.getElementById('gp-price-usd');
+        const cdf = document.getElementById('gp-price-cdf');
+        const button = document.getElementById('gp-buy-plan');
+
+        const format = new Intl.NumberFormat(locale, {
+            maximumFractionDigits: 2
+        });
+
+        function update() {
+
+            const selected = form.querySelector(
+                'input[name="plan"]:checked'
+            );
+
+            const plan = selected ? plans[selected.value] : null;
+
+            const valid = Boolean(
+                plan
+                && Number.isFinite(Number(plan.USD))
+                && Number.isFinite(Number(plan.CDF))
+                && Number(plan.USD) > 0
+                && Number(plan.CDF) > 0
+            );
+
+            prices.hidden = !valid;
+            button.disabled = !valid;
+
+            if (!valid) {
+                usd.textContent = '';
+                cdf.textContent = '';
+                return;
+            }
+
+            usd.textContent = format.format(plan.USD) + ' USD';
+            cdf.textContent = format.format(plan.CDF) + ' FC';
+        }
+
+        form.addEventListener('change', update);
+
+        form.addEventListener('submit', event => {
+            update();
+
+            if (button.disabled) {
+                event.preventDefault();
+            }
+        });
+
+        form.reset();
+        update();
+
+        window.addEventListener('pageshow', update);
+    })();
+    </script>
+
+</div>
+<!-- Fonctionnalités administrables -->
             <div class="bg-white dark:bg-gray-800
                         rounded-3xl border border-slate-200
                         dark:border-gray-700 shadow-sm p-6 sm:p-8">

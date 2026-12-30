@@ -62,6 +62,16 @@ class SupportController extends Controller
 
         abort_unless($user, 403);
 
+        $permanent = SupportConversation::query()
+            ->where('user_id', $user->id)
+            ->where('subject', 'GESTPHAR')
+            ->where('category', 'general')
+            ->whereNull('order_id')
+            ->with('latestMessage')
+            ->withCount('unreadForClient')
+            ->orderBy('id')
+            ->first();
+
         $conversations = SupportConversation::query()
 
             ->where('user_id', $user->id)
@@ -92,6 +102,7 @@ class SupportController extends Controller
 
             ->view('support.index', [
 
+                'permanent' => $permanent,
                 'conversations' => $conversations,
 
                 'orders' => $orders,
@@ -125,268 +136,114 @@ class SupportController extends Controller
         abort_unless($user, 403);
 
         $validated = $request->validate([
-
-            'subject' => [
-
-                'required',
-
-                'string',
-
-                'max:' . self::SUBJECT_MAX_LENGTH,
-
-            ],
-
-            'category' => [
-
-                'required',
-
-                'in:' . implode(
-                    ',',
-                    self::CATEGORIES
-                ),
-
-            ],
-
-            'order_id' => [
-
-                'nullable',
-
-                'integer',
-
-                'min:1',
-
-            ],
-
             'message' => [
-
                 'required',
-
                 'string',
-
-
                 'max:' . self::MESSAGE_MAX_LENGTH,
-
             ],
-
         ]);
 
-        $subject = trim(
-            $validated['subject']
-        );
-
-        $message = trim(
-            $validated['message']
-        );
-
-        if ($subject === '') {
-
-            throw ValidationException::withMessages([
-
-                'subject' => $this->tr(
-
-                    'Veuillez saisir un sujet.',
-
-                    'Please enter a subject.'
-
-                ),
-
-            ]);
-        }
+        $message = trim($validated['message']);
 
         if ($message === '') {
-
             throw ValidationException::withMessages([
-
                 'message' => $this->tr(
-
                     'Veuillez saisir un message.',
-
                     'Please enter a message.'
-
                 ),
-
             ]);
         }
 
-        // ========================================
-        // VERIFICATION DE LA COMMANDE
-        // ========================================
-
-        $orderId = $validated['order_id'] ?? null;
-
-        if ($orderId !== null) {
-
-            $ownsOrder = Order::query()
-
-                ->whereKey($orderId)
-
-                ->where('user_id', $user->id)
-
-                ->exists();
-
-            abort_unless(
-                $ownsOrder,
-                403
-            );
-        }
-
-        // ========================================
-        // ENREGISTREMENT TRANSACTIONNEL
-        // ========================================
-
         try {
-
             $conversation = DB::transaction(
+                function () use ($user, $message): SupportConversation {
 
-                function () use (
-                    $user,
-                    $validated,
-                    $subject,
-                    $message,
-                    $orderId
-                ): SupportConversation {
+                    // Serialize conversation creation for this customer.
+                    \App\Models\User::query()
+                        ->whereKey($user->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
 
-                    if ($orderId !== null) {
+                    $conversation = SupportConversation::query()
+                        ->where('user_id', $user->id)
+                        ->where('subject', 'GESTPHAR')
+                        ->where('category', 'general')
+                        ->whereNull('order_id')
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->first();
 
-                        $order = Order::query()
-
-                            ->whereKey($orderId)
-
-                            ->where(
-                                'user_id',
-                                $user->id
-                            )
-
-                            ->lockForUpdate()
-
-                            ->first();
-
-                        abort_unless(
-                            $order,
-                            403
-                        );
+                    if (!$conversation) {
+                        $conversation = SupportConversation::create([
+                            'reference' => 'SUP-' . strtoupper(Str::random(16)),
+                            'user_id' => $user->id,
+                            'order_id' => null,
+                            'subject' => 'GESTPHAR',
+                            'category' => 'general',
+                            'priority' => 'normal',
+                            'status' => 'open',
+                            'last_message_at' => now(),
+                        ]);
                     }
 
-                    $conversation =
-                        SupportConversation::create([
-
-                            'reference' =>
-                                'SUP-' .
-                                strtoupper(
-                                    Str::random(16)
-                                ),
-
-                            'user_id' =>
-                                $user->id,
-
-                            'order_id' =>
-                                $orderId,
-
-                            'subject' =>
-                                $subject,
-
-                            'category' =>
-                                $validated['category'],
-
-                            'priority' =>
-                                'normal',
-
-                            'status' =>
-                                'open',
-
-                            'last_message_at' =>
-                                now(),
-
+                    if (!$conversation->canReceiveMessages()) {
+                        throw ValidationException::withMessages([
+                            'message' => $this->tr(
+                                'Cette conversation est actuellement fermee.',
+                                'This conversation is currently closed.'
+                            ),
                         ]);
+                    }
 
-                    $conversation->messages()
-                        ->create([
+                    $conversation->messages()->create([
+                        'sender_id' => $user->id,
+                        'sender_type' => 'client',
+                        'message' => $message,
+                    ]);
 
-                            'sender_id' =>
-                                $user->id,
-
-                            'sender_type' =>
-                                'client',
-
-                            'message' =>
-                                $message,
-
-                        ]);
+                    $conversation->forceFill([
+                        'last_message_at' => now(),
+                    ])->save();
 
                     return $conversation;
-
                 },
-
                 3
             );
 
         } catch (
             \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
-            $exception
+            | ValidationException $exception
         ) {
-
             throw $exception;
 
         } catch (Throwable $exception) {
 
             Log::error(
-
-                'GESTPHAR: support conversation creation failed.',
-
+                'GESTPHAR: support message creation failed.',
                 [
-
                     'user_id' => $user->id,
-
-                    'exception' =>
-                        get_class($exception),
-
+                    'exception' => get_class($exception),
                 ]
             );
 
             return back()
-
                 ->withInput()
-
                 ->withErrors([
-
                     'message' => $this->tr(
-
-                        'Impossible d’envoyer votre demande. Veuillez réessayer.',
-
-                        'Unable to send your request. Please try again.'
-
+                        'Impossible d envoyer votre message. Veuillez reessayer.',
+                        'Unable to send your message. Please try again.'
                     ),
-
                 ]);
         }
 
-        $this->notifySupport(
-            $conversation
+        $this->notifySupport($conversation);
+
+        return redirect()->route(
+            'support.show',
+            $conversation->reference
         );
-
-        return redirect()
-
-            ->route(
-
-                'support.show',
-
-                $conversation->reference
-
-            )
-
-            ->with(
-
-                'success',
-
-                $this->tr(
-
-                    'Votre demande a été envoyée au support.',
-
-                    'Your request has been sent to support.'
-
-                )
-            );
     }
+
 
     // ============================================
     // CONSULTATION D'UNE CONVERSATION

@@ -493,7 +493,6 @@ html.dark,html[data-theme="dark"],body.dark,body[data-theme="dark"] {--gp-login-
         </section>
 
     </main>
-    @include('components.gp-footer')
 
     @stack('scripts')
 

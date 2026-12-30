@@ -146,6 +146,27 @@
 <style>img{max-width:100%;object-fit:contain} footer img{max-width:100%;max-height:36px;width:auto;height:auto} .gp-break-content{overflow-wrap:anywhere} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}</style>
     <link rel="stylesheet"
           href="{{ asset('css/gp-render-stability.css') }}">
+
+<style>
+    /* GB10_UI_03_AVATAR */
+
+    .gp-default-avatar {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        flex-shrink: 0;
+        border: 0;
+        border-radius: inherit;
+        background: #e5e7eb;
+    }
+
+    .dark .gp-default-avatar {
+        background: #374151;
+    }
+</style>
 </head>
 
 <body class="{{ auth('web')->check() ? 'gp-portal' : '' }} relative isolate text-gray-800 dark:text-gray-200
@@ -438,14 +459,11 @@
                                                  referrerpolicy="no-referrer">
 
                                         @else
-
-                                            <span class="font-bold text-sm">
-
-                                                <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
-
-                                            </span>
-
-                                        @endif
+                        <img src="{{ asset('images/gp-person.svg') }}"
+                             alt=""
+                             class="gp-default-avatar"
+                             aria-hidden="true">
+@endif
 
                                     </div>
 
@@ -630,50 +648,6 @@
 
                         @auth
 
-                            @unless($isAdmin)
-<!-- Accès rapide à la messagerie -->
-
-                            <a href="{{ route('support.index') }}"
-                               aria-label="{{ $isFrench
-                                   ? 'Messagerie'
-                                   : 'Messages' }}"
-                               class="relative flex items-center
-                                      justify-center w-10 h-10
-                                      rounded-xl bg-primary/10
-                                      text-primary">
-
-                                <svg class="w-5 h-5"
-                                     fill="none"
-                                     viewBox="0 0 24 24"
-                                     stroke="currentColor"
-                                     stroke-width="1.8">
-
-                                    <path stroke-linecap="round"
-                                          stroke-linejoin="round"
-                                          d="M4 4h16v12H9l-5 4V4Z"/>
-
-                                </svg>
-
-                                @if(true)
-
-                                    <span data-gp-count="support.index" style="{{ $unreadSupport > 0 ? '' : 'display:none' }}" class="absolute -top-1 -right-1
-                                                 min-w-[18px] h-[18px]
-                                                 flex items-center justify-center
-                                                 rounded-full bg-red-500
-                                                 text-white text-[10px]
-                                                 font-bold px-1">
-
-                                        {{ $unreadSupport > 99
-                                            ? '99+'
-                                            : $unreadSupport }}
-
-                                    </span>
-
-                                @endif
-
-                            </a>
-
-                            @endunless
 
                             <!-- Avatar mobile -->
 
@@ -691,10 +665,11 @@
                                          referrerpolicy="no-referrer">
 
                                 @else
-
-                                    <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
-
-                                @endif
+                        <img src="{{ asset('images/gp-person.svg') }}"
+                             alt=""
+                             class="gp-default-avatar"
+                             aria-hidden="true">
+@endif
 
                             </a>
 
@@ -785,10 +760,11 @@
                                          referrerpolicy="no-referrer">
 
                                 @else
-
-                                    <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
-
-                                @endif
+                        <img src="{{ asset('images/gp-person.svg') }}"
+                             alt=""
+                             class="gp-default-avatar"
+                             aria-hidden="true">
+@endif
 
                             </div>
 

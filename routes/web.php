@@ -1582,3 +1582,68 @@ Route::get(
     \App\Http\Controllers\RecoveryAssistanceController::class
 )->middleware(['guest:web', 'throttle:5,10'])
     ->name('gp.recovery.assistance');
+
+// GB10_UI_07_CURRENT_PASSWORD
+
+Route::post(
+    '/parametres/mot-de-passe/verifier',
+    function (\Illuminate\Http\Request $request) {
+
+        $user = $request->user('web');
+
+        abort_unless($user, 403);
+
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'max:1024'],
+        ]);
+
+        $key = 'gp-settings-password-failures:' . $user->getKey();
+
+        $limiter = app(
+            \Illuminate\Cache\RateLimiter::class
+        );
+
+        $french = app()->getLocale() !== 'en';
+
+        if ($limiter->tooManyAttempts($key, 20)) {
+
+            return response()->json([
+                'message' => $french
+                    ? 'Veuillez patienter avant de réessayer.'
+                    : 'Please wait before trying again.',
+            ], 429)->withHeaders([
+                'Cache-Control' => 'no-store',
+                'Retry-After' => $limiter->availableIn($key),
+            ]);
+        }
+
+        if (!\Illuminate\Support\Facades\Hash::check(
+            $validated['password'],
+            $user->getAuthPassword()
+        )) {
+
+            $limiter->hit($key, 60);
+
+            return response()->json([
+                'message' => $french
+                    ? 'Le mot de passe actuel est incorrect.'
+                    : 'The current password is incorrect.',
+                'errors' => [
+                    'password' => [
+                        $french
+                            ? 'Le mot de passe actuel est incorrect.'
+                            : 'The current password is incorrect.',
+                    ],
+                ],
+            ], 422)->header('Cache-Control', 'no-store');
+        }
+
+        $limiter->clear($key);
+
+        return response()->json([
+            'verified' => true,
+        ])->header('Cache-Control', 'no-store');
+
+    }
+)->middleware(['auth:web'])
+    ->name('gp.settings.password.verify');

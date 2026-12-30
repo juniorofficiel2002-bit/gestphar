@@ -9,7 +9,7 @@
 
     $selectedCurrency = old('currency', '');
     if (!in_array($selectedCurrency, ['CDF', 'USD'], true)) $selectedCurrency = '';
-    $selectedPlan = old('plan', '');
+    $selectedPlan = old('plan', request()->query('plan', ''));
     if (!is_string($selectedPlan) || !isset($availablePlans[$selectedPlan])) $selectedPlan = '';
     $emailValue = old('email', $customerEmail ?? '');
 
@@ -280,19 +280,45 @@
 
                     </p>
 
-                    <fieldset class="mb-5">
-                        <legend class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ $isFrench ? 'Durée de la licence' : 'License duration' }}</legend>
-                        <div class="grid grid-cols-3 gap-2 sm:gap-3">
-                            @foreach(['week', 'month', 'year'] as $key)
-                                <label class="cursor-pointer">
-                                    <input type="radio" name="plan" form="payment-form" value="{{ $key }}" class="peer sr-only" @checked($selectedPlan === $key) @disabled(!isset($availablePlans[$key])) required>
-                                    <div class="p-4 rounded-2xl border-2 border-slate-200 dark:border-gray-600 peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-40 text-center transition">
-                                        <span class="block text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white">{{ ($isFrench ? ['week'=>'Semaine','month'=>'Mois','year'=>'Année'] : ['week'=>'Week','month'=>'Month','year'=>'Year'])[$key] }}</span>
-                                    </div>
-                                </label>
-                            @endforeach
-                        </div>
-                    </fieldset>
+                    <div class="mb-5">
+
+    <p class="text-sm font-semibold
+              text-gray-500 dark:text-gray-400 mb-2">
+
+        {{ $isFrench ? 'Durée choisie' : 'Selected duration' }}
+
+    </p>
+
+    @if(isset($availablePlans[$selectedPlan]))
+
+        <p class="text-base font-bold
+                  text-slate-900 dark:text-white">
+
+            {{ ($isFrench
+                ? ['week'=>'Semaine','month'=>'Mois','year'=>'Année']
+                : ['week'=>'Week','month'=>'Month','year'=>'Year']
+            )[$selectedPlan] }}
+
+        </p>
+
+        <input type="hidden"
+               name="plan"
+               form="payment-form"
+               value="{{ $selectedPlan }}">
+
+    @else
+
+        <p class="text-sm text-red-600 dark:text-red-400">
+
+            {{ $isFrench
+                ? 'Veuillez sélectionner une durée sur la page Découvrir.'
+                : 'Please select a duration on the product page.' }}
+
+        </p>
+
+    @endif
+
+</div>
 
                     <div class="bg-primary/5
                                 dark:bg-primary/10
@@ -334,7 +360,7 @@
                            class="text-sm text-gray-500
                                   dark:text-gray-400 mt-3">
 
-                            {{ $isFrench ? 'Choisissez une durée et une devise.' : 'Choose a duration and currency.' }}
+                            {{ $isFrench ? 'Choisissez une devise.' : 'Choose a currency.' }}
 
                         </p>
 
@@ -432,7 +458,7 @@
                                                      text-slate-900
                                                      dark:text-white">
 
-                                            {{ $currency }}
+                                            {{ $currency === 'CDF' ? 'FC' : $currency }}
 
                                         </span>
 
@@ -699,7 +725,7 @@
 ])
 <button
                         type="submit"
-                        id="submit-btn"
+                        id="submit-btn" disabled
                         class="w-full inline-flex items-center
                                justify-center gap-3
                                bg-primary text-white
@@ -859,13 +885,13 @@
         }
 
         function updatePrice() {
-            const plan = document.querySelector('input[name="plan"]:checked');
+            const plan = document.querySelector('input[name="plan"][type="hidden"]');
             const currency = document.querySelector('input[name="currency"]:checked');
             const prices = plan && plans[plan.value];
             const amount = prices && currency ? Number(prices[currency.value]) : 0;
             const ready = Number.isFinite(amount) && amount > 0;
             displayPrice.textContent = ready ? formatPrice(amount) : '—';
-            displayCurrency.textContent = ready ? currency.value : '';
+            displayCurrency.textContent = ready ? (currency.value === 'CDF' ? 'FC' : currency.value) : '';
             alternativePrice.textContent = ready ? '' : (!plan ? @json($isFrench ? 'Choisissez une durée.' : 'Choose a duration.') : @json($isFrench ? 'Choisissez une devise.' : 'Choose a currency.'));
             submitButton.disabled = submitting || !ready;
             return ready;
