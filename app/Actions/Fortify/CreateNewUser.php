@@ -24,10 +24,32 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => $input['password'],
-        ]);
+        // GESTPHAR_REST07_FINAL
+
+        $legal = app(\App\Services\LegalConsentService::class);
+
+        $documents = $legal->validate(
+            $input,
+            'registration'
+        );
+
+        return \Illuminate\Support\Facades\DB::transaction(
+            function () use ($input, $legal, $documents) {
+
+                $user = User::create([
+                    'name' => $input['name'],
+                    'email' => $input['email'],
+                    'password' => $input['password'],
+                ]);
+
+                $legal->record(
+                    $documents,
+                    'registration',
+                    (int) $user->id
+                );
+
+                return $user;
+            }
+        );
     }
 }

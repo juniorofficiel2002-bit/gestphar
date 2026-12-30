@@ -103,6 +103,55 @@
     // STYLES COMMUNS
     // ============================================
 
+
+    // GESTPHAR_REST02_V2
+
+    $allowedSections = array_column($navigation, 'id');
+
+    $requestedSection = request()->query('section', 'profile');
+
+    $activeSection = is_string($requestedSection)
+        && in_array($requestedSection, $allowedSections, true)
+        ? $requestedSection
+        : 'profile';
+
+    $statusSections = [
+        'profile-updated' => 'edit-info',
+        'preferences-updated' => 'preferences',
+        'marketing-updated' => 'marketing',
+        'password-updated' => 'security',
+        'verification-link-sent' => 'marketing',
+    ];
+
+    $status = session('status');
+
+    if (
+        is_string($status)
+        && isset($statusSections[$status])
+        && in_array($statusSections[$status], $allowedSections, true)
+    ) {
+        if (
+            $status !== 'preferences-updated'
+            || !in_array($activeSection, ['preferences', 'notifications'], true)
+        ) {
+            $activeSection = $statusSections[$status];
+        }
+    }
+
+    if ($errors->getBag('updatePassword')->any()) {
+        $activeSection = 'security';
+    } elseif ($errors->has('profile_photo')) {
+        $activeSection = 'profile-photo';
+    } elseif ($errors->hasAny(['name', 'email', 'phone'])) {
+        $activeSection = 'edit-info';
+    } elseif ($errors->has('marketing_consent') && !$user->is_admin) {
+        $activeSection = 'marketing';
+    } elseif ($errors->hasAny(['locale', 'theme', 'reduce_animations'])) {
+        $activeSection = 'preferences';
+    } elseif ($errors->has('notifications_updates')) {
+        $activeSection = 'notifications';
+    }
+
     $sectionClass = 'bg-white dark:bg-gray-800 rounded-3xl border border-slate-100 dark:border-gray-700 shadow-sm p-6 sm:p-8 scroll-mt-24';
 
     $inputClass = 'w-full px-4 py-3.5 bg-slate-50 dark:bg-gray-900 border border-slate-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-slate-900 dark:text-white text-sm transition';
@@ -150,29 +199,28 @@
 
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-4
-                gap-6 lg:gap-8 items-start gp-break-content">
+    <div class="flex flex-col gap-6 lg:gap-8 gp-break-content">
 
         {{-- ====================================
              NAVIGATION LATERALE
         ===================================== --}}
 
-        <aside class="lg:col-span-1 lg:sticky lg:top-24">
+        <aside class="w-full min-w-0">
 
             <div class="bg-white dark:bg-gray-800 rounded-2xl
                         border border-slate-100 dark:border-gray-700
                         shadow-sm p-3">
 
-                <nav class="grid grid-cols-1 sm:grid-cols-2
-                            lg:grid-cols-1 gap-2 gp-break-content">
+                <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 gp-break-content">
 
                     @foreach($navigation as $item)
 
-                        <a href="#{{ $item['id'] }}"
+                        <a href="{{ route('settings', ['section' => $item['id']]) }}"
+                           aria-current="{{ $activeSection === $item['id'] ? 'page' : 'false' }}"
                            class="settings-nav-link flex items-center
                                   gap-3 px-4 py-3 rounded-xl
                                   text-sm font-medium transition
-                                  {{ $loop->first
+                                  {{ ($activeSection === $item['id'])
                                       ? 'bg-primary/10 text-primary'
                                       : 'text-gray-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700' }}">
 
@@ -205,13 +253,14 @@
              CONTENU PRINCIPAL
         ===================================== --}}
 
-        <div class="lg:col-span-3 space-y-6 min-w-0">
+        <div class="w-full max-w-5xl mx-auto space-y-6 min-w-0">
 
             {{-- =================================
                  PROFIL UTILISATEUR
             ================================== --}}
 
-            <section id="profile"
+            @if($activeSection === 'profile')
+<section id="profile"
                      class="relative overflow-hidden bg-white
                             dark:bg-gray-800 rounded-3xl
                             border border-slate-100 dark:border-gray-700
@@ -245,7 +294,7 @@
 
                             @else
 
-                                {{ $user->initials() }}
+                                <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
 
                             @endif
 
@@ -268,6 +317,7 @@
                                 {{ $user->email }}
 
                             </p>
+                            <p class="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">{{ number_format($user->loyaltyPoints()) }} {{ $tr('points de fidélité', 'loyalty points') }}</p>
 
                             {{-- VERIFICATION EMAIL --}}
 
@@ -372,15 +422,17 @@
                 </div>
 
             </section>
+@endif
 
             {{-- =================================
                  PHOTO DE PROFIL
             ================================== --}}
 
-            <section id="profile-photo"
+            @if($activeSection === 'profile-photo')
+<section id="profile-photo"
                      class="{{ $sectionClass }}">
-<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
-<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
+<div class="gp-settings-panel">
+<div class="flex items-center gap-3 min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
@@ -410,7 +462,7 @@
 
                     </h2>
 
-                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></div>
 <div class="pt-6 min-w-0">
 
 
@@ -515,17 +567,19 @@
                 </form>
 
             
-</div></details>
+</div></div>
 </section>
+@endif
 
             {{-- =================================
                  INFORMATIONS PERSONNELLES
             ================================== --}}
 
-            <section id="edit-info"
+            @if($activeSection === 'edit-info')
+<section id="edit-info"
                      class="{{ $sectionClass }}">
-<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
-<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
+<div class="gp-settings-panel">
+<div class="flex items-center gap-3 min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
@@ -553,7 +607,7 @@
 
                     </h2>
 
-                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></div>
 <div class="pt-6 min-w-0">
 
 
@@ -587,7 +641,7 @@
                         <input id="name"
                                type="text"
                                name="name"
-                               value="{{ old('name', $user->name) }}"
+                               value="{{ session('status') === 'profile-updated' ? $user->name : old('name', $user->name) }}"
                                autocomplete="name"
                                maxlength="255"
                                required
@@ -619,7 +673,7 @@
                             <input id="email"
                                    type="email"
                                    name="email"
-                                   value="{{ old('email', $user->email) }}"
+                                   value="{{ session('status') === 'profile-updated' ? $user->email : old('email', $user->email) }}"
                                    autocomplete="email"
                                    maxlength="255"
                                    required
@@ -649,7 +703,7 @@
                             <input id="phone"
                                    type="tel"
                                    name="phone"
-                                   value="{{ old('phone', $user->phone) }}"
+                                   value="{{ session('status') === 'profile-updated' ? $user->phone : old('phone', $user->phone) }}"
                                    placeholder="+243..."
                                    autocomplete="tel"
                                    maxlength="20"
@@ -770,17 +824,19 @@
                 </form>
 
             
-</div></details>
+</div></div>
 </section>
+@endif
 
             {{-- =================================
                  LANGUE ET APPARENCE
             ================================== --}}
 
-            <section id="preferences"
+            @if(in_array($activeSection, ['preferences', 'notifications'], true))
+<section id="preferences" data-settings-page="{{ $activeSection }}"
                      class="{{ $sectionClass }}">
-<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
-<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
+<div class="gp-settings-panel">
+<div class="flex items-center gap-3 min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
@@ -810,7 +866,7 @@
 
                     </h2>
 
-                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></div>
 <div class="pt-6 min-w-0">
 
 
@@ -1228,8 +1284,9 @@
                 </form>
 
             
-</div></details>
+</div></div>
 </section>
+@endif
 
             {{-- =================================
                  COMMUNICATIONS COMMERCIALES
@@ -1237,10 +1294,11 @@
 
             @unless($user->is_admin)
 
-                <section id="marketing"
+                @if($activeSection === 'marketing')
+<section id="marketing"
                          class="{{ $sectionClass }}">
-<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
-<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
+<div class="gp-settings-panel">
+<div class="flex items-center gap-3 min-h-12 gp-flex-safe">
 
                         <div class="w-11 h-11 rounded-xl bg-primary/10
                                     text-primary flex items-center
@@ -1285,7 +1343,7 @@
 
                         </div>
 
-                    <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+                    <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></div>
 <div class="pt-6 min-w-0">
 @if(session('status') === 'marketing-updated')
 
@@ -1571,8 +1629,9 @@
                     </form>
 
                 
-</div></details>
+</div></div>
 </section>
+@endif
 
             @endunless
 
@@ -1580,10 +1639,11 @@
                  SECURITE ET MOT DE PASSE
             ================================== --}}
 
-            <section id="security"
+            @if($activeSection === 'security')
+<section id="security"
                      class="{{ $sectionClass }}">
-<details class="gp-settings-panel" @if($errors->any() || session('status') || session('gestphar_mail_unavailable')) open @endif>
-<summary class="flex items-center gap-3 cursor-pointer list-none min-h-12 gp-flex-safe">
+<div class="gp-settings-panel">
+<div class="flex items-center gap-3 min-h-12 gp-flex-safe">
 
                     <div class="w-11 h-11 rounded-xl bg-primary/10
                                 text-primary flex items-center
@@ -1611,7 +1671,7 @@
 
                     </h2>
 
-                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></summary>
+                <span class="ml-auto shrink-0 text-primary gp-settings-chevron" aria-hidden="true">&#9662;</span></div>
 <div class="pt-6 min-w-0">
 
 
@@ -1625,139 +1685,396 @@
 
                 @endif
 
-                <form method="POST"
-                      action="{{ route('user-password.update') }}"
-                      class="space-y-5">
+                {{-- GESTPHAR_REST03_PASSWORD --}}
 
-                    @csrf
+<form id="gp-password-wizard"
+      method="POST"
+      action="{{ route('user-password.update') }}"
+      data-confirm-url="{{ route('password.confirm.store') }}"
+      class="space-y-6 max-w-xl mx-auto">
 
-                    @method('PUT')
+    @csrf
+    @method('PUT')
 
-                    @foreach([
-                        'current_password' => __('messages.current_password'),
-                        'password' => __('messages.new_password'),
-                        'password_confirmation' => __('messages.confirm_password'),
-                    ] as $field => $label)
+    <div class="grid grid-cols-3 gap-2"
+         aria-hidden="true">
 
-                        <div>
+        @foreach([1, 2, 3] as $step)
+            <div data-progress="{{ $step }}"
+                 class="h-1.5 rounded-full bg-slate-200 dark:bg-gray-700">
+            </div>
+        @endforeach
 
-                            <label for="{{ $field }}"
-                                   class="{{ $labelClass }}">
+    </div>
 
-                                {{ $label }}
+    <p id="gp-password-progress"
+       class="text-xs font-bold uppercase tracking-wider text-primary"
+       aria-live="polite">
+    </p>
 
-                            </label>
+    <div id="gp-password-error"
+         role="alert"
+         hidden
+         class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400">
+    </div>
 
-                            <div class="relative">
+    @if($errors->getBag('updatePassword')->any())
+        <div role="alert"
+             class="rounded-xl bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-700 dark:text-red-400">
 
-                                <input id="{{ $field }}"
-                                       type="password"
-                                       name="{{ $field }}"
-                                       autocomplete="{{ $field === 'current_password'
-                                           ? 'current-password'
-                                           : 'new-password' }}"
-                                       required
-                                       class="{{ $inputClass }} pr-14">
+            @foreach($errors->getBag('updatePassword')->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
 
-                                <button type="button"
-                                        onclick="togglePassword('{{ $field }}', this)"
-                                        aria-label="{{ $tr(
-                                            'Afficher ou masquer le mot de passe',
-                                            'Show or hide password'
-                                        ) }}"
-                                        aria-pressed="false"
-                                        class="absolute right-4 top-1/2
-                                               -translate-y-1/2
-                                               text-gray-400
-                                               hover:text-primary transition">
+        </div>
+    @endif
 
-                                    <svg class="w-5 h-5"
-                                         fill="none"
-                                         viewBox="0 0 24 24"
-                                         stroke="currentColor"
-                                         stroke-width="1.7">
+    @php
+        $passwordSteps = [
+            1 => [
+                'field' => 'current_password',
+                'title' => $tr(
+                    'Saisissez votre mot de passe actuel',
+                    'Enter your current password'
+                ),
+                'description' => $tr(
+                    'Confirmez votre identité pour continuer.',
+                    'Confirm your identity to continue.'
+                ),
+                'autocomplete' => 'current-password',
+            ],
+            2 => [
+                'field' => 'password',
+                'title' => $tr(
+                    'Créez votre nouveau mot de passe',
+                    'Create your new password'
+                ),
+                'description' => $tr(
+                    'Choisissez un mot de passe sécurisé et unique.',
+                    'Choose a secure and unique password.'
+                ),
+                'autocomplete' => 'new-password',
+            ],
+            3 => [
+                'field' => 'password_confirmation',
+                'title' => $tr(
+                    'Confirmez votre nouveau mot de passe',
+                    'Confirm your new password'
+                ),
+                'description' => $tr(
+                    'Saisissez-le une nouvelle fois pour confirmer.',
+                    'Enter it again to confirm.'
+                ),
+                'autocomplete' => 'new-password',
+            ],
+        ];
+    @endphp
 
-                                        <path stroke-linecap="round"
-                                              stroke-linejoin="round"
-                                              d="M2 12s3.5-7 10-7
-                                                 10 7 10 7-3.5 7-10 7
-                                                 -10-7-10-7Z"/>
+    @foreach($passwordSteps as $step => $item)
 
-                                        <circle cx="12" cy="12" r="3"/>
+        <div data-password-step="{{ $step }}"
+             @if($step !== 1) hidden @endif
+             class="space-y-4">
 
-                                    </svg>
+            <div>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white">
+                    {{ $item['title'] }}
+                </h3>
 
-                                </button>
+                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                    {{ $item['description'] }}
+                </p>
+            </div>
 
-                            </div>
+            <label for="{{ $item['field'] }}"
+                   class="{{ $labelClass }}">
+                {{ $item['title'] }}
+            </label>
 
-                            @error($field, 'updatePassword')
+            <div class="relative">
 
-                                <p class="text-sm text-red-600
-                                          dark:text-red-400 mt-2">
+                <input id="{{ $item['field'] }}"
+                       name="{{ $item['field'] }}"
+                       type="password"
+                       autocomplete="{{ $item['autocomplete'] }}"
+                       required
+                       class="{{ $inputClass }} pr-20">
 
-                                    {{ $message }}
+                <button type="button"
+                        onclick="togglePassword('{{ $item['field'] }}', this)"
+                        aria-pressed="false"
+                        aria-label="{{ $tr('Afficher ou masquer le mot de passe', 'Show or hide password') }}"
+                        class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-primary">
 
-                                </p>
+                    <svg class="w-5 h-5"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke="currentColor"
+                         stroke-width="1.7"
+                         aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
 
-                            @enderror
+                </button>
 
-                            @error($field)
+            </div>
 
-                                <p class="text-sm text-red-600
-                                          dark:text-red-400 mt-2">
+            @error($item['field'], 'updatePassword')
+                <p class="text-sm text-red-600">{{ $message }}</p>
+            @enderror
 
-                                    {{ $message }}
+            @error($item['field'])
+                <p class="text-sm text-red-600">{{ $message }}</p>
+            @enderror
 
-                                </p>
+        </div>
 
-                            @enderror
+    @endforeach
 
-                        </div>
+    <div class="flex flex-wrap justify-between gap-3">
 
-                    @endforeach
+        <button type="button"
+                id="gp-password-back"
+                hidden
+                class="px-5 py-3 rounded-xl border border-slate-200 dark:border-gray-600 text-sm font-semibold">
 
-                    <div class="rounded-xl bg-slate-50
-                                dark:bg-gray-900 p-4">
+            {{ $tr('Retour', 'Back') }}
 
-                        <p class="text-sm font-semibold
-                                  text-slate-700 dark:text-gray-300 mb-2">
+        </button>
 
-                            {{ $tr(
-                                'Conseils de sécurité',
-                                'Security recommendations'
-                            ) }}
+        <button type="button"
+                id="gp-password-next"
+                class="{{ $buttonClass }} ml-auto">
 
-                        </p>
+            {{ $tr('Continuer', 'Continue') }}
 
-                        <p class="text-xs text-gray-500
-                                  dark:text-gray-400 leading-relaxed">
+        </button>
 
-                            {{ $tr(
-                                'Utilisez un mot de passe long, unique et difficile à deviner. Ne communiquez jamais votre mot de passe ou vos codes de sécurité à une autre personne.',
-                                'Use a long, unique and hard-to-guess password. Never share your password or security codes with another person.'
-                            ) }}
+        <button type="submit"
+                id="gp-password-submit"
+                hidden
+                class="{{ $buttonClass }} ml-auto">
 
-                        </p>
+            {{ $tr('Modifier mon mot de passe', 'Change my password') }}
 
-                    </div>
+        </button>
 
-                    <div class="flex justify-end pt-2 gp-flex-safe">
+    </div>
 
-                        <button type="submit"
-                                class="{{ $buttonClass }}">
+    <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+        {{ $tr(
+            'Ne communiquez jamais votre mot de passe à une autre personne.',
+            'Never share your password with another person.'
+        ) }}
+    </p>
 
-                            {{ __('messages.change_password_btn') }}
+</form>
 
-                        </button>
+<script>
+(() => {
+    const form = document.getElementById('gp-password-wizard');
 
-                    </div>
+    if (!form) return;
 
-                </form>
+    const french = @json($isFrench);
+    const current = form.elements.current_password;
+    const password = form.elements.password;
+    const confirmation = form.elements.password_confirmation;
+    const next = document.getElementById('gp-password-next');
+    const back = document.getElementById('gp-password-back');
+    const submit = document.getElementById('gp-password-submit');
+    const error = document.getElementById('gp-password-error');
+
+    let step = 1;
+    let busy = false;
+    let verified = false;
+
+    function showError(message) {
+        error.textContent = message;
+        error.hidden = false;
+    }
+
+    function clearError() {
+        error.textContent = '';
+        error.hidden = true;
+    }
+
+    function render() {
+        form.querySelectorAll('[data-password-step]').forEach(panel => {
+            panel.hidden = Number(panel.dataset.passwordStep) !== step;
+        });
+
+        form.querySelectorAll('[data-progress]').forEach(bar => {
+            const active = Number(bar.dataset.progress) <= step;
+            bar.classList.toggle('bg-primary', active);
+            bar.classList.toggle('bg-slate-200', !active);
+            bar.classList.toggle('dark:bg-gray-700', !active);
+        });
+
+        document.getElementById('gp-password-progress').textContent =
+            (french ? 'Étape ' : 'Step ') + step + ' / 3';
+
+        back.hidden = step === 1;
+        next.hidden = step === 3;
+        submit.hidden = step !== 3;
+
+        clearError();
+    }
+
+    current.addEventListener('input', () => {
+        verified = false;
+    });
+
+    next.addEventListener('click', async () => {
+        if (busy) return;
+
+        clearError();
+
+        if (step === 1) {
+            if (!current.reportValidity()) return;
+
+            busy = true;
+            next.disabled = true;
+
+            try {
+                const response = await fetch(form.dataset.confirmUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': form.elements._token.value
+                    },
+                    body: JSON.stringify({
+                        password: current.value
+                    })
+                });
+
+                if (!response.ok || response.redirected) {
+                    if (response.status === 429) {
+                        throw new Error(french
+                            ? 'Trop de tentatives. Veuillez patienter.'
+                            : 'Too many attempts. Please wait.');
+                    }
+
+                    if (response.status === 422) {
+                        throw new Error(french
+                            ? 'Le mot de passe actuel est incorrect.'
+                            : 'The current password is incorrect.');
+                    }
+
+                    throw new Error(french
+                        ? 'La vérification a échoué. Veuillez réessayer.'
+                        : 'Verification failed. Please try again.');
+                }
+
+                verified = true;
+                step = 2;
+                render();
+                password.focus();
+
+            } catch (exception) {
+                showError(exception.message);
+            } finally {
+                busy = false;
+                next.disabled = false;
+            }
+
+            return;
+        }
+
+        if (step === 2) {
+            if (!password.reportValidity()) return;
+
+            step = 3;
+            render();
+            confirmation.focus();
+        }
+    });
+
+    back.addEventListener('click', () => {
+        if (busy) return;
+
+        confirmation.value = '';
+
+        if (step === 2) {
+            verified = false;
+            password.value = '';
+            current.value = '';
+        }
+
+        step = Math.max(1, step - 1);
+        render();
+    });
+
+    form.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && step < 3) {
+            event.preventDefault();
+            next.click();
+        }
+    });
+
+    form.addEventListener('submit', event => {
+        if (busy || step !== 3 || !verified) {
+            event.preventDefault();
+            return;
+        }
+
+        if (password.value !== confirmation.value) {
+            event.preventDefault();
+
+            showError(french
+                ? 'Les deux mots de passe ne correspondent pas.'
+                : 'The passwords do not match.');
+
+            confirmation.value = '';
+            confirmation.focus();
+            return;
+        }
+
+        busy = true;
+        submit.disabled = true;
+    });
+
+    window.addEventListener('pagehide', () => {
+        form.reset();
+        verified = false;
+    });
+
+    window.addEventListener('pageshow', event => {
+
+        if (!event.persisted) return;
+
+        form.reset();
+
+        [current, password, confirmation].forEach(field => {
+            field.value = '';
+            field.type = 'password';
+        });
+
+        form.querySelectorAll('[aria-pressed]').forEach(button => {
+            button.setAttribute('aria-pressed', 'false');
+        });
+
+        step = 1;
+        busy = false;
+        verified = false;
+
+        next.disabled = false;
+        submit.disabled = false;
+
+        render();
+    });
+
+    render();
+})();
+</script>
 
             
-</div></details>
+</div></div>
 </section>
+@endif
 
         </div>
 
@@ -1765,6 +2082,28 @@
 
 </div>
 
+<style>
+.settings-nav-link {
+    min-height: 48px;
+    overflow-wrap: anywhere;
+}
+.settings-nav-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.gp-settings-panel > summary {
+    cursor: default;
+}
+.gp-settings-chevron {
+    display: none;
+}
+#preferences[data-settings-page="notifications"] form > :not(#notifications):not(.flex.justify-end):not(input) {
+    display: none;
+}
+#preferences[data-settings-page="preferences"] #notifications {
+    display: none;
+}
+</style>
 <style>
 .gp-settings-panel > summary::-webkit-details-marker { display:none; }
 .gp-settings-panel > summary:focus-visible { outline:2px solid currentColor; outline-offset:4px; border-radius:8px; }
@@ -2090,6 +2429,38 @@
         }
     );
 
+</script>
+
+
+{{-- GESTPHAR_REST04_FORMS --}}
+
+<script>
+window.addEventListener('pageshow', event => {
+
+    if (!event.persisted) return;
+
+    const photo = document.getElementById(
+        'profile-photo-input'
+    );
+
+    if (photo) {
+
+        photo.value = '';
+
+        if (typeof previewProfilePhoto === 'function') {
+            previewProfilePhoto({target: photo});
+        }
+    }
+
+    const currentPassword = document.getElementById(
+        'profile-current-password'
+    );
+
+    if (currentPassword) {
+        currentPassword.value = '';
+        currentPassword.type = 'password';
+    }
+});
 </script>
 
 @endsection

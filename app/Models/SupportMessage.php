@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SupportMessage extends Model
 {
+    // GESTPHAR_REST05_C
+
+    protected $with = ['attachments'];
+
     protected $fillable = [
         'conversation_id',
         'sender_id',
@@ -32,6 +36,14 @@ class SupportMessage extends Model
         return $this->belongsTo(
             User::class,
             'sender_id'
+        );
+    }
+
+    public function attachments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(
+            SupportAttachment::class,
+            'support_message_id'
         );
     }
 

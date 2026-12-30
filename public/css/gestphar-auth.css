@@ -311,32 +311,35 @@ body.gestphar-auth {
 }
 
 .gp-language-switch {
-    display: flex;
-    gap: 3px;
-
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
     padding: 4px;
-
     background: var(--auth-input);
-    border: 1px solid var(--auth-border);
-    border-radius: 11px;
+    border: 0;
+    border-radius: 12px;
 }
 
 .gestphar-auth .gp-language-switch a {
-    padding: 8px 11px;
-
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    padding: 8px 12px;
     color: var(--auth-muted);
-
-    border-radius: 7px;
-
+    border-radius: 8px;
     font-size: 12px;
     font-weight: 700;
+    line-height: 16px;
+    text-decoration: none;
+    transition: background-color .15s, color .15s;
 }
 
 .gestphar-auth .gp-language-switch a.active {
     background: var(--auth-surface);
     color: var(--auth-primary);
-
-    box-shadow: 0 2px 5px var(--auth-shadow);
+    box-shadow: 0 1px 3px var(--auth-shadow);
 }
 
 .gp-theme-button {
@@ -779,5 +782,22 @@ html.dark .gp-moon-icon {
     .gestphar-auth *::after {
         animation-duration: .01ms !important;
         transition: none !important;
+    }
+}
+
+/* GESTPHAR_REST01_LANGUAGE */
+
+.gestphar-auth .gp-language-switch a:hover {
+    color: var(--auth-primary);
+}
+
+.gestphar-auth .gp-language-switch a:focus-visible {
+    outline: 2px solid var(--auth-primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gestphar-auth .gp-language-switch a {
+        transition: none;
     }
 }

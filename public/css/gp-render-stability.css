@@ -1,0 +1,61 @@
+/* GESTPHAR - GB10-J rendering stability */
+
+html {
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    min-width: 0;
+}
+
+img,
+video,
+canvas {
+    max-inline-size: 100%;
+}
+
+.gp-break-content {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.gp-cookie-banner,
+.gp-cookie-dialog {
+    box-sizing: border-box;
+}
+
+.gp-cookie-banner[hidden],
+[data-password-step][hidden] {
+    display: none !important;
+}
+
+input,
+textarea,
+select,
+button {
+    max-inline-size: 100%;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}

@@ -66,7 +66,7 @@ class SupportController extends Controller
 
             ->where('user_id', $user->id)
 
-            ->withCount('unreadForClient')
+            ->with('latestMessage')->withCount('unreadForClient')
 
             ->orderByDesc('last_message_at')
 
@@ -163,7 +163,6 @@ class SupportController extends Controller
 
                 'string',
 
-                'min:10',
 
                 'max:' . self::MESSAGE_MAX_LENGTH,
 
@@ -194,15 +193,15 @@ class SupportController extends Controller
             ]);
         }
 
-        if (mb_strlen($message) < 10) {
+        if ($message === '') {
 
             throw ValidationException::withMessages([
 
                 'message' => $this->tr(
 
-                    'Votre message doit contenir au moins 10 caractères.',
+                    'Veuillez saisir un message.',
 
-                    'Your message must contain at least 10 characters.'
+                    'Please enter a message.'
 
                 ),
 
@@ -409,7 +408,7 @@ class SupportController extends Controller
 
         $messages = $conversation->messages()
 
-            ->with('sender:id,name')
+            ->with(['sender:id,name', 'attachments'])
 
             ->orderByDesc('id')
 
@@ -442,6 +441,7 @@ class SupportController extends Controller
                 'conversation' => $conversation,
 
                 'messages' => $messages,
+                'threads' => SupportConversation::query()->where('user_id', $request->user()->id)->with('latestMessage')->withCount('unreadForClient')->orderByDesc('last_message_at')->limit(50)->get(),
 
             ])
 
@@ -494,7 +494,6 @@ class SupportController extends Controller
 
                 'string',
 
-                'min:2',
 
                 'max:' . self::MESSAGE_MAX_LENGTH,
 
@@ -506,7 +505,7 @@ class SupportController extends Controller
             $validated['message']
         );
 
-        if (mb_strlen($message) < 2) {
+        if ($message === '') {
 
             throw ValidationException::withMessages([
 

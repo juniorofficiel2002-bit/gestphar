@@ -479,7 +479,7 @@ Schedule::command(
         );
 
     });
-\Illuminate\Support\Facades\Schedule::command('gestphar:retention-final-preview')->dailyAt('03:00')->withoutOverlapping()->when(fn () => app()->environment('production'));
+\Illuminate\Support\Facades\Schedule::command('gestphar:retention-final-preview')->dailyAt('03:00')->timezone('Africa/Kinshasa')->withoutOverlapping()->when(fn () => app()->environment('production'));
 
 \Illuminate\Support\Facades\Schedule::command('gestphar:license-retirement-auto')
     ->dailyAt('03:00')->timezone('Africa/Kinshasa')->withoutOverlapping(120)

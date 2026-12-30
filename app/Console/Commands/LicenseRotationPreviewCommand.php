@@ -1,15 +1,61 @@
 <?php
+
 namespace App\Console\Commands;
+
+use App\Services\LicenseRetirementService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-class LicenseRotationPreviewCommand extends Command {
- protected $signature = 'gestphar:licenses-rotation-preview';
- protected $description = 'Read-only preview of expired license rotation';
- public function handle(): int {
-  if (DB::connection()->getDriverName() !== 'sqlite') return self::FAILURE;
-  $count = DB::selectOne("SELECT COUNT(*) AS total FROM (SELECT ROW_NUMBER() OVER(PARTITION BY o.user_id ORDER BY julianday(l.expires_at) DESC,l.id DESC) AS rn FROM licenses l JOIN orders o ON o.id=l.order_id WHERE o.user_id IS NOT NULL AND julianday(l.expires_at)<=julianday(?)) WHERE rn>10", [now()->format('Y-m-d H:i:s')]);
-  $this->info('Candidates: '. $count->total);
-  $this->info('GESTPHAR_GB01_V22C_PREVIEW_OK');
-  return self::SUCCESS;
- }
+use Throwable;
+
+class LicenseRotationPreviewCommand extends Command
+{
+    protected $signature =
+        'gestphar:licenses-rotation-preview';
+
+    protected $description =
+        'Read-only SQLite/MySQL expired license rotation preview';
+
+    public function handle(
+        LicenseRetirementService $service
+    ): int {
+        try {
+            $driver = DB::connection()->getDriverName();
+
+            if (!in_array($driver, ['sqlite', 'mysql'], true)) {
+                $this->error('Unsupported database driver.');
+
+                return self::FAILURE;
+            }
+
+            $result = $service->preview();
+
+            $this->table(
+                ['Control', 'Result'],
+                [
+                    ['Database driver', $driver],
+                    ['Retention limit', LicenseRetirementService::RETENTION_LIMIT],
+                    ['Total candidates', $result['total']],
+                    ['Eligible licenses', count($result['eligible'])],
+                    ['Protected licenses', count($result['protected'])],
+                    ['Execution mode', 'READ ONLY'],
+                ]
+            );
+
+            $this->info('GESTPHAR_GB01_V22C_PREVIEW_OK');
+            $this->info('REST06_A_LICENSE_PREVIEW_OK');
+
+            return self::SUCCESS;
+
+        } catch (Throwable $exception) {
+
+            report($exception);
+
+            $this->error(
+                'License preview failed: '
+                . get_class($exception)
+            );
+
+            return self::FAILURE;
+        }
+    }
 }

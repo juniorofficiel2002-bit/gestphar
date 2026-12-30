@@ -1501,3 +1501,84 @@ Route::get('/admin/gp-support-count', function (Request $request) {
         ->whereIn('conversation_id', $resource::getEloquentQuery()->select('support_conversations.id'))->count();
     return response()->json(['count' => $count])->header('Cache-Control', 'private, no-store');
 })->middleware(['auth:admin', 'throttle:30,1'])->name('gp.admin.support.count');
+
+
+// GESTPHAR_REST05_B
+
+Route::middleware(['auth:web', 'throttle:10,1'])
+    ->post(
+        '/messagerie/{reference}/piece-jointe',
+        [\App\Http\Controllers\SupportAttachmentController::class, 'uploadClient']
+    )->name('support.attachment.upload');
+
+Route::middleware(['auth:web', 'throttle:60,1'])
+    ->get(
+        '/messagerie/pieces-jointes/{attachment}/download',
+        [\App\Http\Controllers\SupportAttachmentController::class, 'downloadClient']
+    )->name('support.attachment.download');
+
+Route::middleware(['auth:admin', 'throttle:10,1'])
+    ->post(
+        '/admin/messagerie/{reference}/piece-jointe',
+        [\App\Http\Controllers\SupportAttachmentController::class, 'uploadAdmin']
+    )->name('gp.admin.attachment.upload');
+
+Route::middleware(['auth:admin', 'throttle:60,1'])
+    ->get(
+        '/admin/messagerie/pieces-jointes/{attachment}/download',
+        [\App\Http\Controllers\SupportAttachmentController::class, 'downloadAdmin']
+    )->name('gp.admin.attachment.download');
+
+
+// GESTPHAR_REST05_F1
+
+Route::middleware(['auth:web', 'throttle:120,1'])
+    ->get(
+        '/messagerie/pieces-jointes/{attachment}/preview',
+        [\App\Http\Controllers\SupportAttachmentController::class, 'previewClient']
+    )->name('support.attachment.preview');
+
+Route::middleware(['auth:admin', 'throttle:120,1'])
+    ->get(
+        '/admin/messagerie/pieces-jointes/{attachment}/preview',
+        [\App\Http\Controllers\SupportAttachmentController::class, 'previewAdmin']
+    )->name('gp.admin.attachment.preview');
+
+
+// GESTPHAR_REST05_H_V2
+
+Route::middleware(['auth:web', 'throttle:60,1'])
+    ->get(
+        '/messagerie/{reference}/historique',
+        [\App\Http\Controllers\SupportHistoryController::class, 'client']
+    )->name('support.history');
+
+Route::middleware(['auth:admin', 'throttle:60,1'])
+    ->get(
+        '/admin/messagerie/{reference}/historique',
+        [\App\Http\Controllers\SupportHistoryController::class, 'admin']
+    )->name('gp.admin.history');
+
+
+// GESTPHAR_REST07_FINAL
+
+Route::get(
+    '/informations-legales',
+    [\App\Http\Controllers\LegalDocumentController::class, 'index']
+)->name('gp.legal.index');
+
+Route::get(
+    '/informations-legales/{type}/{version?}',
+    [\App\Http\Controllers\LegalDocumentController::class, 'show']
+)->where('type', 'privacy|cookies|terms|sales|licenses|refunds|legal')
+    ->whereNumber('version')
+    ->name('gp.legal.show');
+
+
+// GESTPHAR_GB10_J_RECOVERY_ASSISTANCE
+
+\Illuminate\Support\Facades\Route::post(
+    '/assistance/recuperation-compte',
+    \App\Http\Controllers\RecoveryAssistanceController::class
+)->middleware(['guest:web', 'throttle:5,10'])
+    ->name('gp.recovery.assistance');

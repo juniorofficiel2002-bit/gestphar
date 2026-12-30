@@ -94,6 +94,9 @@ html.dark,html[data-theme="dark"],body.dark,body[data-theme="dark"] {--gp-login-
     </style>
 
     <link rel="stylesheet" href="{{ asset('css/gestphar-responsive.css') }}">
+<style>img{max-width:100%;object-fit:contain} footer img{max-width:100%;max-height:36px;width:auto;height:auto} .gp-break-content{overflow-wrap:anywhere} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}</style>
+    <link rel="stylesheet"
+          href="{{ asset('css/gp-render-stability.css') }}">
 </head>
 
 <body class="gestphar-auth">
@@ -493,6 +496,8 @@ html.dark,html[data-theme="dark"],body.dark,body[data-theme="dark"] {--gp-login-
     @include('components.gp-footer')
 
     @stack('scripts')
+
+@include('components.gp-cookie-consent')
 
 </body>
 

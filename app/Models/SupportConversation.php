@@ -52,6 +52,11 @@ class SupportConversation extends Model
         );
     }
 
+    public function latestMessage(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(SupportMessage::class, 'conversation_id')->latestOfMany();
+    }
+
     public function unreadForClient(): HasMany
     {
         return $this->messages()

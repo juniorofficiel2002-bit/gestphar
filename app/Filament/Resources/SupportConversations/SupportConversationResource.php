@@ -248,6 +248,7 @@ class SupportConversationResource extends Resource
                     ->with([
                         'user',
                         'order',
+                        'latestMessage',
                     ])
                     ->withCount('unreadForAdmin')
             )
@@ -269,6 +270,7 @@ class SupportConversationResource extends Resource
                     ->searchable()
                     ->copyable(),
 
+                \Filament\Tables\Columns\ImageColumn::make('user.profile_photo_path')->getStateUsing(fn (SupportConversation $record) => $record->user?->getFilamentAvatarUrl())->defaultImageUrl(asset('images/gp-person.svg'))->circular(),
                 TextColumn::make('user.name')
                     ->label(
                         self::tr(
@@ -278,6 +280,7 @@ class SupportConversationResource extends Resource
                     )
                     ->searchable(),
 
+                TextColumn::make('latestMessage.message')->label(self::tr('Dernier message', 'Last message'))->limit(70),
                 TextColumn::make('subject')
                     ->label(
                         self::tr(
@@ -409,6 +412,15 @@ class SupportConversationResource extends Resource
 
             ->recordActions([
 
+                Action::make('openConversation')
+                    ->label(self::tr('Messagerie', 'Messaging'))
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->url(fn (SupportConversation $record) =>
+                        static::getUrl('conversation', [
+                            'record' => $record->getKey(),
+                        ])
+                    ),
+
                 static::conversationAction(),
 
             ])
@@ -445,10 +457,10 @@ class SupportConversationResource extends Resource
 
             ->modalHeading(
                 fn (SupportConversation $record) =>
-                    $record->subject
+                    ($record->user?->name ?? 'Client') . ' - ' . $record->subject
             )
 
-            ->modalWidth('screen')
+            ->modalWidth('screen')->slideOver(false)
 
             ->fillForm(
                 function (
@@ -515,8 +527,10 @@ class SupportConversationResource extends Resource
 
                 \Filament\Schemas\Components\View::make('filament.support.chat-history')
                     ->viewData(fn (SupportConversation $record): array => [
-                        'messages' => $record->messages()->latest('id')->limit(100)->get()->reverse(),
+                        'messages' => $record->messages()->with(['sender', 'attachments'])->latest('id')->limit(100)->get()->reverse(),
                         'conversationId' => $record->getKey(),
+'conversationReference' => $record->reference,
+'conversationOpen' => $record->canReceiveMessages(),
                     ])
                     ->columnSpanFull(),
 
@@ -536,7 +550,7 @@ class SupportConversationResource extends Resource
                         )
                     )
 
-                    ->rows(2)
+                    ->rows(3)
 
                     ->nullable()
 
@@ -648,7 +662,7 @@ class SupportConversationResource extends Resource
 
         if (
             filled($validated['reply'] ?? null)
-            && mb_strlen($reply) < 2
+            && $reply === ''
         ) {
             Notification::make()
 
@@ -908,6 +922,9 @@ class SupportConversationResource extends Resource
 
             'index' =>
                 ManageSupportConversations::route('/'),
+
+            'conversation' =>
+                \App\Filament\Resources\SupportConversations\Pages\Conversation::route('/{record}/conversation'),
 
         ];
     }

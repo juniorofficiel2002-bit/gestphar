@@ -35,14 +35,14 @@
 
     <section class="bg-white dark:bg-gray-800 rounded-3xl
                     border border-gray-100 dark:border-gray-700
-                    p-6 sm:p-10 mb-8 shadow-sm">
+                    p-5 sm:p-6 mb-5 shadow-sm">
 
         <span class="text-primary text-xs font-bold uppercase
                      tracking-widest">
             GESTPHAR SUPPORT
         </span>
 
-        <h1 class="text-3xl sm:text-4xl font-extrabold
+        <h1 class="text-2xl sm:text-3xl font-extrabold
                    dark:text-white mt-3">
 
             {{ $fr ? 'Centre de messagerie' : 'Support center' }}
@@ -87,7 +87,7 @@
 
     @endif
 
-    <div class="grid lg:grid-cols-5 gap-6 gp-break-content">
+    <div class="grid lg:grid-cols-5 gap-4 gp-break-content">
 
         {{-- Nouvelle conversation --}}
 
@@ -121,7 +121,7 @@
                            type="text"
                            required
                            maxlength="255"
-                           value="{{ old('subject') }}"
+                           value="{{ session('success') ? '' : old('subject') }}"
                            class="{{ $inputClass }}">
 
                 </div>
@@ -205,10 +205,9 @@
                     <textarea id="message"
                               name="message"
                               rows="6"
-                              minlength="10"
                               maxlength="5000"
                               required
-                              class="{{ $inputClass }}">{{ old('message') }}</textarea>
+                              class="{{ $inputClass }}">{{ session('success') ? '' : old('message') }}</textarea>
 
                     <p class="text-xs text-gray-500 mt-2">
 
@@ -247,7 +246,15 @@
 
             </h2>
 
-            <div class="space-y-4">
+            <div class="mb-4">
+    <input type="search"
+           id="gp-conversations-search"
+           aria-label="{{ $fr ? 'Rechercher une conversation' : 'Search conversations' }}"
+           placeholder="{{ $fr ? 'Rechercher une conversation' : 'Search conversations' }}"
+           class="{{ $inputClass }}">
+</div>
+
+<div class="space-y-3">
 
                 @forelse($conversations as $conversation)
 
@@ -255,7 +262,7 @@
                         'support.show',
                         $conversation->reference
                     ) }}"
-                       class="block bg-white dark:bg-gray-800
+                       data-gp-conversation-card class="block bg-white dark:bg-gray-800
                               border border-gray-100
                               dark:border-gray-700 rounded-2xl
                               p-5 hover:border-primary transition">
@@ -284,12 +291,15 @@
 
                         </div>
 
+                        <img class="w-10 h-10 rounded-full object-contain" src="{{ \App\Models\Setting::portalImage('site_logo_url') }}" alt="">
                         <h3 class="font-bold dark:text-white
                                    break-words">
 
-                            {{ $conversation->subject }}
+                            GESTPHAR
 
                         </h3>
+                        <p class="text-sm">{{ $conversation->subject }}</p>
+                        <p class="text-xs text-gray-500 truncate">{{ $conversation->latestMessage?->message }}</p>
 
                         <div class="flex flex-wrap items-center
                                     justify-between gap-3 mt-4 gp-flex-safe">
@@ -359,5 +369,29 @@
     </div>
 
 </div>
+
+
+<script>
+(() => {
+    const search = document.getElementById(
+        'gp-conversations-search'
+    );
+
+    if (!search) return;
+
+    search.addEventListener('input', () => {
+
+        const query = search.value.trim().toLowerCase();
+
+        document.querySelectorAll(
+            '[data-gp-conversation-card]'
+        ).forEach(card => {
+            card.hidden = !card.textContent
+                .toLowerCase()
+                .includes(query);
+        });
+    });
+})();
+</script>
 
 @endsection

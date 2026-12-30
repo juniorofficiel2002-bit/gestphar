@@ -50,6 +50,7 @@ class CheckoutController extends Controller
 
             'priceCdf' => $plan['CDF'],
             'planKey' => $planKey,
+            'availablePlans' => \App\Services\LicensePricing::plans(),
 
             'priceUsd' => $plan['USD'],
 
@@ -82,17 +83,26 @@ class CheckoutController extends Controller
 
     public function process(Request $request)
     {
+        // GESTPHAR_REST07_FINAL
+
+        $legal = app(\App\Services\LegalConsentService::class);
+
+        $legalDocuments = $legal->validate(
+            $request->all(),
+            'checkout'
+        );
+
         $isFrench = app()->getLocale() !== 'en';
 
         // ========================================
         // VALIDATION DES INFORMATIONS
         // ========================================
 
-        $request->merge([
+        // GESTPHAR_GB10_J_EXPLICIT_SELECTION
 
-            'currency' => $request->input('currency')
-                ?: $this->defaultCurrency(),
-
+        $request->validate([
+            'currency' => ['required', 'in:CDF,USD'],
+            'plan' => ['required', 'string'],
         ]);
 
         $validated = $request->validate([
@@ -482,6 +492,8 @@ class CheckoutController extends Controller
             try {
 
                 $order = DB::transaction(function () use (
+                    $legal,
+                    $legalDocuments,
 
                     $user,
                     $email,
@@ -815,6 +827,13 @@ class CheckoutController extends Controller
 
                         ]);
                     }
+
+                    $legal->record(
+                        $legalDocuments,
+                        'checkout',
+                        $user ? (int) $user->id : null,
+                        (int) $order->id
+                    );
 
                     return $order;
 

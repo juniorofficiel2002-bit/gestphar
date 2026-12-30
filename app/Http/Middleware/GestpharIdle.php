@@ -17,7 +17,7 @@ class GestpharIdle
         }
         $now = time();
         $state = $request->session()->get($key);
-        if ((!is_array($state) || ($state['id'] ?? null) !== $guard->id()) && !$guard->viaRemember()) {
+        if ((!is_array($state) || ($state['id'] ?? null) !== $guard->id()) && (!$guard->viaRemember() || ($name === 'web' && $state === null))) {
             $state = ['id' => $guard->id(), 'at' => $now];
             $request->session()->put($key, $state);
         }

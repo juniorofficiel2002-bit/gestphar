@@ -38,8 +38,8 @@
     <p class="gp-auth-subtitle">
 
         {{ $tr(
-            'Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation de votre mot de passe.',
-            'Enter your email address to receive a password reset link.'
+            config('gestphar-mail.enabled', false) ? 'Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation de votre mot de passe.' : 'Saisissez votre adresse e-mail pour transmettre une demande à notre administration.',
+            config('gestphar-mail.enabled', false) ? 'Enter your email address to receive a password reset link.' : 'Enter your email address to request assistance from our team.'
         ) }}
 
     </p>
@@ -81,7 +81,7 @@
     {{-- FORMULAIRE --}}
 
     <form method="POST"
-          action="{{ route('password.email') }}"
+          action="{{ route(config('gestphar-mail.enabled', false) ? 'password.email' : 'gp.recovery.assistance') }}"
           data-gp-auth-form>
 
         @csrf
@@ -123,7 +123,7 @@
                     type="email"
                     name="email"
                     id="email"
-                    value="{{ old('email') }}"
+                    value="{{ session('status') ? '' : old('email') }}"
                     class="gp-input has-icon @error('email') invalid @enderror"
                     placeholder="exemple@email.com"
                     autocomplete="email"
@@ -158,8 +158,8 @@
             <span data-gp-submit-label>
 
                 {{ $tr(
-                    'Envoyer le lien',
-                    'Send reset link'
+                    config('gestphar-mail.enabled', false) ? 'Envoyer le lien' : 'Envoyer la demande',
+                    config('gestphar-mail.enabled', false) ? 'Send reset link' : 'Send request'
                 ) }}
 
             </span>

@@ -440,8 +440,10 @@
 
                     </p>
 
-                    @php($gpPlans = \App\Services\LicensePricing::plans())
-                    @php($gpDefault = isset($gpPlans['year']) ? 'year' : array_key_first($gpPlans))
+                    @php
+                        $gpPlans = \App\Services\LicensePricing::plans();
+                        $gpDefault = isset($gpPlans['year']) ? 'year' : array_key_first($gpPlans);
+                    @endphp
                     @if($gpDefault !== null)
                     <label for="gp-plan" class="block mb-2 font-semibold">{{ $isFrench ? 'Durée de la licence' : 'License duration' }}</label>
                     <select id="gp-plan" class="w-full rounded-xl border p-3 mb-4 dark:bg-gray-800">

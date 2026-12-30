@@ -7,16 +7,10 @@
 @php
     $isFrench = app()->getLocale() === 'fr';
 
-    $selectedCurrency = old('currency', $defaultCurrency);
-
-    if (!in_array($selectedCurrency, ['CDF', 'USD'], true)) {
-        $selectedCurrency = 'CDF';
-    }
-
-    $selectedPrice = $selectedCurrency === 'USD'
-        ? (float) $priceUsd
-        : (float) $priceCdf;
-
+    $selectedCurrency = old('currency', '');
+    if (!in_array($selectedCurrency, ['CDF', 'USD'], true)) $selectedCurrency = '';
+    $selectedPlan = old('plan', '');
+    if (!is_string($selectedPlan) || !isset($availablePlans[$selectedPlan])) $selectedPlan = '';
     $emailValue = old('email', $customerEmail ?? '');
 
     $phoneValue = old('phone', $customerPhone ?? '');
@@ -36,7 +30,7 @@
             py-8 sm:py-12 lg:py-16 gp-wide-shell">
 
     <!-- Retour vers le produit -->
-    
+
 
     <!-- En-tête -->
     <div class="text-center mb-10 sm:mb-12">
@@ -282,9 +276,23 @@
 
                         {{ $siteName ?? 'GESTPHAR' }}
                         &mdash;
-                        {{ $licenseTitle }}
+                        {{ $isFrench ? 'Licence GESTPHAR' : 'GESTPHAR license' }}
 
                     </p>
+
+                    <fieldset class="mb-5">
+                        <legend class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ $isFrench ? 'Durée de la licence' : 'License duration' }}</legend>
+                        <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                            @foreach(['week', 'month', 'year'] as $key)
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="plan" form="payment-form" value="{{ $key }}" class="peer sr-only" @checked($selectedPlan === $key) @disabled(!isset($availablePlans[$key])) required>
+                                    <div class="p-4 rounded-2xl border-2 border-slate-200 dark:border-gray-600 peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-40 text-center transition">
+                                        <span class="block text-sm sm:text-lg font-extrabold text-slate-900 dark:text-white">{{ ($isFrench ? ['week'=>'Semaine','month'=>'Mois','year'=>'Année'] : ['week'=>'Week','month'=>'Month','year'=>'Year'])[$key] }}</span>
+                                    </div>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
 
                     <div class="bg-primary/5
                                 dark:bg-primary/10
@@ -308,12 +316,7 @@
                                          font-extrabold
                                          tracking-tight text-primary">
 
-                                {{ number_format(
-                                    $selectedPrice,
-                                    0,
-                                    $isFrench ? ',' : '.',
-                                    $isFrench ? ' ' : ','
-                                ) }}
+                                —
 
                             </span>
 
@@ -321,7 +324,7 @@
                                   class="text-xl font-bold
                                          text-primary">
 
-                                {{ $selectedCurrency }}
+
 
                             </span>
 
@@ -331,15 +334,7 @@
                            class="text-sm text-gray-500
                                   dark:text-gray-400 mt-3">
 
-                            @if($selectedCurrency === 'CDF')
-
-                                {{ number_format((float) $priceUsd, 0) }} USD
-
-                            @else
-
-                                {{ number_format((float) $priceCdf, 0) }} CDF
-
-                            @endif
+                            {{ $isFrench ? 'Choisissez une durée et une devise.' : 'Choose a duration and currency.' }}
 
                         </p>
 
@@ -396,9 +391,6 @@
                       class="space-y-6">
 
                     @csrf
-                    <input type="hidden" name="plan" value="{{ $planKey ?? 'year' }}">
-                    <p class="mb-4 font-semibold">{{ ['week'=>app()->getLocale()==='en'?'One week':'Une semaine','month'=>app()->getLocale()==='en'?'One month':'Un mois','year'=>app()->getLocale()==='en'?'One year':'Une année'][$planKey ?? 'year'] }}</p>
-
                     <!-- Choix de la devise -->
                     <fieldset>
 
@@ -701,7 +693,11 @@
                     </div>
 
                     <!-- Bouton de paiement -->
-                    <button
+
+@include('components.gp-legal-acceptance', [
+    'context' => 'checkout',
+])
+<button
                         type="submit"
                         id="submit-btn"
                         class="w-full inline-flex items-center
@@ -814,10 +810,8 @@
 
     document.addEventListener('DOMContentLoaded', function () {
 
-        const prices = {
-            CDF: @json((float) $priceCdf),
-            USD: @json((float) $priceUsd)
-        };
+        const plans = @json($availablePlans);
+
 
         const locale = @json($isFrench ? 'fr-FR' : 'en-US');
 
@@ -864,56 +858,24 @@
 
         }
 
-        function updatePrice(currency) {
-
-            if (!Object.prototype.hasOwnProperty.call(
-                prices,
-                currency
-            )) {
-                return;
-            }
-
-            const alternativeCurrency = currency === 'CDF'
-                ? 'USD'
-                : 'CDF';
-
-            displayPrice.textContent = formatPrice(
-                prices[currency]
-            );
-
-            displayCurrency.textContent = currency;
-
-            alternativePrice.textContent =
-                formatPrice(prices[alternativeCurrency])
-                + ' '
-                + alternativeCurrency;
-
+        function updatePrice() {
+            const plan = document.querySelector('input[name="plan"]:checked');
+            const currency = document.querySelector('input[name="currency"]:checked');
+            const prices = plan && plans[plan.value];
+            const amount = prices && currency ? Number(prices[currency.value]) : 0;
+            const ready = Number.isFinite(amount) && amount > 0;
+            displayPrice.textContent = ready ? formatPrice(amount) : '—';
+            displayCurrency.textContent = ready ? currency.value : '';
+            alternativePrice.textContent = ready ? '' : (!plan ? @json($isFrench ? 'Choisissez une durée.' : 'Choose a duration.') : @json($isFrench ? 'Choisissez une devise.' : 'Choose a currency.'));
+            submitButton.disabled = submitting || !ready;
+            return ready;
         }
-
-        document.querySelectorAll('input[name="currency"]')
-            .forEach(function (input) {
-
-                input.addEventListener('change', function () {
-
-                    updatePrice(this.value);
-
-                });
-
-            });
-
-        const selectedCurrency = document.querySelector(
-            'input[name="currency"]:checked'
-        );
-
-        if (selectedCurrency) {
-
-            updatePrice(selectedCurrency.value);
-
-        }
+        document.querySelectorAll('input[name="plan"], input[name="currency"]').forEach(input => input.addEventListener('change', updatePrice));
+        updatePrice();
 
         form.addEventListener('submit', function (event) {
 
-            if (submitting) {
+            if (submitting || !updatePrice()) {
 
                 event.preventDefault();
 
@@ -943,7 +905,7 @@
 
             submitting = false;
 
-            submitButton.disabled = false;
+            updatePrice();
 
             buttonText.textContent = paymentText;
 

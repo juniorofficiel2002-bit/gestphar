@@ -9,13 +9,29 @@ class LicenseRetirementService
 {
     public const RETENTION_LIMIT = 10;
 
+    // GESTPHAR_REST06_A
+
     public function preview(): array
     {
         $connection = DB::connection();
 
-        if ($connection->getDriverName() !== 'sqlite') {
-            throw new RuntimeException('SQLite required');
+        $driver = $connection->getDriverName();
+
+        if (!in_array($driver, ['sqlite', 'mysql'], true)) {
+            throw new RuntimeException(
+                'LICENSE_PREVIEW_DRIVER_UNSUPPORTED'
+            );
         }
+
+        $expirationOrder = match ($driver) {
+            'sqlite' => 'julianday(l.expires_at)',
+            'mysql' => 'l.expires_at',
+        };
+
+        $expirationCondition = match ($driver) {
+            'sqlite' => 'julianday(l.expires_at) <= julianday(?)',
+            'mysql' => 'l.expires_at <= ?',
+        };
 
         $candidates = DB::select("
             SELECT *
@@ -28,15 +44,15 @@ class LicenseRetirementService
                     ROW_NUMBER() OVER (
                         PARTITION BY o.user_id
                         ORDER BY
-                            julianday(l.expires_at) DESC,
+                            {$expirationOrder} DESC,
                             l.id DESC
                     ) AS position
                 FROM licenses l
                 JOIN orders o ON o.id = l.order_id
                 WHERE o.user_id IS NOT NULL
                 AND l.expires_at IS NOT NULL
-                AND julianday(l.expires_at) <= julianday(?)
-            )
+                AND {$expirationCondition}
+            ) AS ranked_licenses
             WHERE position > ?
         ", [
             now()->format('Y-m-d H:i:s'),

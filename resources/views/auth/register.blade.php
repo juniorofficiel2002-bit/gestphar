@@ -200,7 +200,11 @@
 
         {{-- INSCRIPTION --}}
 
-        <button type="submit"
+
+@include('components.gp-legal-acceptance', [
+    'context' => 'registration',
+])
+<button type="submit"
                 class="gp-button gp-button-primary"
                 data-gp-submit
                 data-test="register-button"

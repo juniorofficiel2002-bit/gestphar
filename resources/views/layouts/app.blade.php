@@ -143,6 +143,9 @@
     </style>
 
     <link rel="stylesheet" href="{{ asset('css/gestphar-responsive.css') }}">
+<style>img{max-width:100%;object-fit:contain} footer img{max-width:100%;max-height:36px;width:auto;height:auto} .gp-break-content{overflow-wrap:anywhere} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}</style>
+    <link rel="stylesheet"
+          href="{{ asset('css/gp-render-stability.css') }}">
 </head>
 
 <body class="{{ auth('web')->check() ? 'gp-portal' : '' }} relative isolate text-gray-800 dark:text-gray-200
@@ -438,7 +441,7 @@
 
                                             <span class="font-bold text-sm">
 
-                                                {{ $currentUser->initials() }}
+                                                <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
 
                                             </span>
 
@@ -689,7 +692,7 @@
 
                                 @else
 
-                                    {{ $currentUser->initials() }}
+                                    <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
 
                                 @endif
 
@@ -783,7 +786,7 @@
 
                                 @else
 
-                                    {{ $currentUser->initials() }}
+                                    <svg aria-hidden="true" class="w-1/2 h-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
 
                                 @endif
 
@@ -996,32 +999,26 @@
 
                         <!-- Langues mobile -->
 
-                        <div class="flex items-center justify-center
-                                    gap-2 pt-4">
+                        <div class="flex justify-center pt-4">
+    <nav class="inline-flex items-center gap-1 bg-slate-100 dark:bg-gray-900 rounded-xl p-1"
+         aria-label="{{ $isFrench ? 'Langue' : 'Language' }}">
 
-                            <a href="{{ route('locale.switch', 'fr') }}"
-                               lang="fr"
-                               class="px-5 py-2 rounded-lg text-sm font-bold
-                                      {{ $isFrench
-                                          ? 'bg-primary/10 text-primary'
-                                          : 'bg-gray-100 dark:bg-gray-700 text-gray-500' }}">
+        <a href="{{ route('locale.switch', 'fr') }}"
+           lang="fr"
+           aria-current="{{ $isFrench ? 'true' : 'false' }}"
+           class="px-3 py-2 rounded-lg text-xs font-bold transition {{ $isFrench ? 'bg-white dark:bg-gray-700 text-primary shadow-sm' : 'text-gray-500 hover:text-primary' }}">
+            FR
+        </a>
 
-                                Français
+        <a href="{{ route('locale.switch', 'en') }}"
+           lang="en"
+           aria-current="{{ !$isFrench ? 'true' : 'false' }}"
+           class="px-3 py-2 rounded-lg text-xs font-bold transition {{ !$isFrench ? 'bg-white dark:bg-gray-700 text-primary shadow-sm' : 'text-gray-500 hover:text-primary' }}">
+            EN
+        </a>
 
-                            </a>
-
-                            <a href="{{ route('locale.switch', 'en') }}"
-                               lang="en"
-                               class="px-5 py-2 rounded-lg text-sm font-bold
-                                      {{ !$isFrench
-                                          ? 'bg-primary/10 text-primary'
-                                          : 'bg-gray-100 dark:bg-gray-700 text-gray-500' }}">
-
-                                English
-
-                            </a>
-
-                        </div>
+    </nav>
+</div>
 
                     @endauth
 
@@ -1052,7 +1049,9 @@
          PIED DE PAGE
     ============================================= -->
 
-    @include('components.gp-footer')
+    @unless(request()->routeIs('support.index', 'support.show'))
+        @include('components.gp-footer')
+    @endunless
 
     <!-- ============================================
          GESTION DU MENU MOBILE
@@ -1189,6 +1188,8 @@
 })();
 </script>
 @endif
+@include('components.gp-cookie-consent')
+
 </body>
 
 </html>
