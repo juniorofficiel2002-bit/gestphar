@@ -454,6 +454,7 @@
                                         @if($avatarUrl)
 
                                             <img src="{{ $avatarUrl }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('images/gp-person.svg') }}';this.classList.add('gp-default-avatar');"
                                                  alt="{{ $currentUser->name }}"
                                                  class="w-full h-full object-cover"
                                                  referrerpolicy="no-referrer">
@@ -660,6 +661,7 @@
                                 @if($avatarUrl)
 
                                     <img src="{{ $avatarUrl }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('images/gp-person.svg') }}';this.classList.add('gp-default-avatar');"
                                          alt="{{ $currentUser->name }}"
                                          class="w-full h-full object-cover"
                                          referrerpolicy="no-referrer">
@@ -755,6 +757,7 @@
                                 @if($avatarUrl)
 
                                     <img src="{{ $avatarUrl }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('images/gp-person.svg') }}';this.classList.add('gp-default-avatar');"
                                          alt="{{ $currentUser->name }}"
                                          class="w-full h-full object-cover"
                                          referrerpolicy="no-referrer">

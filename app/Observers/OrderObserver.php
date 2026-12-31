@@ -342,8 +342,16 @@ class OrderObserver
             return;
         }
 
-        // La confirmation automatique reste bloquee
-        // jusqu'a validation du contrat SimplyPaye.
+        if (
+            $order->isAutomaticallyConfirmed()
+
+            && $order->isProviderVerified()
+
+            && \App\Services\PaymentConfirmationService
+                ::consumeAutomaticAuthorization($order)
+        ) {
+            return;
+        }
 
         $this->reject(
             $order,

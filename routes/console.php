@@ -487,3 +487,56 @@ Schedule::command(
 
 
 \Illuminate\Support\Facades\Schedule::command('gestphar:release-auto')->dailyAt('03:00')->timezone('Africa/Kinshasa')->withoutOverlapping()->when(fn () => app()->environment('production') && config('gestphar_release_automation.enabled') === true);
+
+
+// ============================================
+// GESTPHAR - INDEPENDENT PAYMENT RECONCILIATION
+// ============================================
+
+Artisan::command(
+    'gestphar:payments-reconcile {--limit=10}',
+    function () {
+
+        $result = app(
+            \App\Services\PaymentReconciliationService::class
+        )->reconcile(
+            (int) $this->option('limit')
+        );
+
+        $this->line(
+            json_encode(
+                $result,
+                JSON_THROW_ON_ERROR
+            )
+        );
+
+        return 0;
+
+    }
+)->purpose(
+    'Reconcile unresolved SimplyPaye payments'
+);
+
+Schedule::command(
+    'gestphar:payments-reconcile --limit=10'
+)
+
+    ->everyFiveMinutes()
+
+    ->withoutOverlapping(30)
+
+    ->onOneServer()
+
+    ->when(function (): bool {
+
+        try {
+
+            return app(
+                \App\Services\PaymentReconciliationService::class
+            )->enabled();
+
+        } catch (\Throwable $exception) {
+
+            return false;
+        }
+    });

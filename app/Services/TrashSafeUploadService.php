@@ -37,7 +37,7 @@ final class TrashSafeUploadService
             'disk' => 'public',
             'directory' => 'profile-photos',
             'operation' => 'profile_photo_replacement',
-            'maximum_bytes' => 2097152,
+            'maximum_bytes' => 10485760,
             'mime_types' => [
                 'image/jpeg' => 'jpg',
                 'image/png' => 'png',

@@ -22,6 +22,7 @@ class ExternalOrderService
             if (!User::query()->lockForUpdate()->findOrFail($actor->id)->is_admin) throw new AuthorizationException();
             $client = User::query()->where('is_admin', false)->lockForUpdate()->findOrFail($data['user_id']);
             $plan = LicensePricing::get($data['license_plan']);
+            abort_if(empty($plan[$data['currency']]), 422, 'Tarif indisponible / Price unavailable');
             return Order::query()->create([
                 'reference'=>'EXT-'.Str::uuid(), 'user_id'=>$client->id,
                 'email'=>$client->email, 'phone'=>$data['phone'],

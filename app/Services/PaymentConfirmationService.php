@@ -290,6 +290,203 @@ class PaymentConfirmationService
     // GENERATION UNIQUE DE LA LICENCE
     // ============================================
 
+    // ============================================
+    // GESTPHAR - INTERNAL AUTOMATIC AUTHORIZATION
+    // ============================================
+
+    private static ?\WeakMap $automaticAuthorizations = null;
+
+    private function saveVerifiedAutomaticConfirmation(
+        Order $order,
+        \App\Models\PaymentAttempt $attempt
+    ): void {
+
+        if (
+            !app()->environment('production')
+            || config(
+                'payment-security.verification.automatic_confirmation_enabled'
+            ) !== true
+            || $order->getConnection()->transactionLevel() < 1
+            || $attempt->getConnection() !== $order->getConnection()
+            || (string) $attempt->order_id !== (string) $order->getKey()
+            || !$attempt->isProduction()
+            || $attempt->isSimulated()
+            || !$attempt->hasProviderOrderNumber()
+            || $attempt->provider !== 'simplypaye'
+            || !in_array(
+                $order->getRawOriginal('status'),
+                ['pending', 'requires_review'],
+                true
+            )
+            || !$order->isAutomaticallyConfirmed()
+            || !$order->isProviderVerified()
+            || $order->confirmed_by !== null
+            || $order->confirmation_reason !== null
+            || !$this->integrity->transactionNumbersMatch(
+                $order->simplypaye_order_number,
+                $attempt->provider_order_number
+            )
+        ) {
+            throw new RuntimeException(
+                'PAYMENT_AUTOMATIC_AUTHORIZATION_INVALID'
+            );
+        }
+
+        self::$automaticAuthorizations ??= new \WeakMap();
+
+        if (isset(self::$automaticAuthorizations[$order])) {
+            throw new RuntimeException(
+                'PAYMENT_AUTOMATIC_AUTHORIZATION_ALREADY_EXISTS'
+            );
+        }
+
+        self::$automaticAuthorizations[$order] = [
+            'order_id' => (string) $order->getKey(),
+            'attempt_id' => (string) $attempt->getKey(),
+            'connection' => $order->getConnection(),
+            'transaction_level' =>
+                $order->getConnection()->transactionLevel(),
+            'attributes' => $order->getAttributes(),
+            'original' => $order->getRawOriginal(),
+        ];
+
+        try {
+
+            if (!$order->save()) {
+                throw new RuntimeException(
+                    'PAYMENT_AUTOMATIC_SAVE_FAILED'
+                );
+            }
+
+            if (isset(self::$automaticAuthorizations[$order])) {
+                throw new RuntimeException(
+                    'PAYMENT_AUTOMATIC_AUTHORIZATION_NOT_CONSUMED'
+                );
+            }
+
+        } finally {
+
+            unset(self::$automaticAuthorizations[$order]);
+        }
+    }
+
+    public static function consumeAutomaticAuthorization(
+        Order $order
+    ): bool {
+
+        if (
+            self::$automaticAuthorizations === null
+            || !isset(self::$automaticAuthorizations[$order])
+        ) {
+            return false;
+        }
+
+        $authorization =
+            self::$automaticAuthorizations[$order];
+
+        // Single use, including unsuccessful validation.
+
+        unset(self::$automaticAuthorizations[$order]);
+
+        $current = $order->getAttributes();
+        $expected = $authorization['attributes'];
+
+        // Eloquent may update its normal timestamp.
+
+        unset($current['updated_at']);
+        unset($expected['updated_at']);
+
+        return app()->environment('production')
+
+            && config(
+                'payment-security.verification.automatic_confirmation_enabled'
+            ) === true
+
+            && $authorization['order_id']
+                === (string) $order->getKey()
+
+            && $authorization['connection']
+                === $order->getConnection()
+
+            && $authorization['transaction_level']
+                === $order->getConnection()->transactionLevel()
+
+            && $order->getConnection()->transactionLevel() > 0
+
+            && $authorization['original']
+                === $order->getRawOriginal()
+
+            && $current === $expected
+
+            && $order->isAutomaticallyConfirmed()
+
+            && $order->isProviderVerified()
+
+            && $order->confirmed_by === null
+
+            && $order->confirmation_reason === null;
+    }
+
+    public function confirmAutomatically(Order $order, \App\Models\PaymentAttempt $attempt): Order
+    {
+        if (!app()->environment('production') || config('payment-security.verification.automatic_confirmation_enabled') !== true) {
+            throw new RuntimeException('AUTOMATIC_CONFIRMATION_DISABLED');
+        }
+        $confirmed = DB::transaction(function () use ($order, $attempt): Order {
+            $locked = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+            $payment = \App\Models\PaymentAttempt::query()->whereKey($attempt->getKey())->lockForUpdate()->firstOrFail();
+            if ((string) $payment->order_id !== (string) $locked->getKey()) {
+                throw new RuntimeException('PAYMENT_ORDER_MISMATCH');
+            }
+            if ($locked->hasRecordedConfirmation()) {
+                if (!$locked->isAutomaticallyConfirmed() || !$payment->isPaid() || !$this->integrity->transactionNumbersMatch($locked->simplypaye_order_number, $payment->provider_order_number)) {
+                    throw new RuntimeException('PAYMENT_ALREADY_CONFIRMED_REVIEW');
+                }
+                $this->ensureLicense($locked);
+                $this->registerCommercialDelivery($locked);
+                return $locked;
+            }
+            if (!in_array($payment->status, ['submitted', 'pending', 'requires_review'], true) || $locked->confirmation_source !== null || $locked->confirmed_at !== null || $locked->provider_verified || $locked->provider_verified_at !== null) {
+                throw new RuntimeException('PAYMENT_STATE_REQUIRES_REVIEW');
+            }
+            // Read the provider while holding the same order/attempt locks used by submission.
+            $proof = app(SimplyPayeVerificationService::class)->verify($locked, $payment);
+            if (($proof['verified'] ?? false) !== true || ($proof['status'] ?? null) !== 'success' || ($proof['external_request_performed'] ?? false) !== true) {
+                throw new RuntimeException('PAYMENT_PROVIDER_PROOF_REQUIRED');
+            }
+            $redemption = $this->resolvePromotion($locked);
+            $locked->forceFill([
+                'status' => Order::STATUS_PAID,
+                'confirmation_source' => Order::CONFIRMATION_SIMPLYPAYE,
+                'confirmed_by' => null,
+                'confirmed_at' => now(),
+                'confirmation_reason' => null,
+                'provider_verified' => true,
+                'provider_verified_at' => now(),
+            ]);
+            $this->saveVerifiedAutomaticConfirmation(
+                $locked,
+                $payment
+            );
+            $payment->forceFill([
+                'status' => \App\Models\PaymentAttempt::STATUS_PAID,
+                'confirmed_at' => now(), 'closed_at' => now(),
+                'last_checked_at' => now(), 'next_check_at' => null,
+                'requires_review' => false, 'failure_code' => null, 'failure_reason' => null,
+            ])->saveOrFail();
+            $this->ensureLicense($locked);
+            if ($redemption !== null) {
+                $this->redeemPromotion($redemption);
+            }
+            $this->registerCommercialDelivery($locked);
+            return $locked;
+        }, 1);
+        DB::afterCommit(function () use ($confirmed): void {
+            $this->processAfterConfirmation((int) $confirmed->getKey());
+        });
+        return $confirmed->refresh();
+    }
+
     private function ensureLicense(
         Order $order
     ): License {

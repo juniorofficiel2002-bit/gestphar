@@ -335,7 +335,7 @@ class CheckoutController extends Controller
             'services.simplypaye.webhook_secret'
         );
 
-        $callbackUrl = route('webhook.simplypaye');
+        $callbackUrl = app(\App\Services\SimplyPayeService::class)->webhookUrl();
 
         if (
             !in_array($mode, ['production', 'sandbox'], true)
@@ -424,7 +424,13 @@ class CheckoutController extends Controller
             )
                 ->where(function ($query) {
 
-                    $query->where('status', 'pending')
+                    $query->whereIn('status', ['pending', 'requires_review'])
+                        ->orWhereHas('allPaymentAttempts', function ($attemptQuery) {
+                            $attemptQuery->where(function ($unresolved) {
+                                $unresolved->whereIn('status', \App\Models\PaymentAttempt::activeStatuses())
+                                    ->orWhere('requires_review', true);
+                            });
+                        })
 
                         ->orWhere(function ($paidQuery) {
 

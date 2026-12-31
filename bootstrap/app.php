@@ -69,6 +69,20 @@ return Application::configure(basePath: dirname(__DIR__))
 
     ->withExceptions(function (Exceptions $exceptions): void {
 
+        // GB11_FINAL_MAIL_EXCEPTION_HANDLER
+
+        $exceptions->render(function (
+            \Symfony\Component\Mailer\Exception\TransportExceptionInterface $exception,
+            \Illuminate\Http\Request $request
+        ) {
+            return \App\Services\MailAvailabilityMessage::response(
+                $request
+            );
+        });
+
+        // /GB11_FINAL_MAIL_EXCEPTION_HANDLER
+
+
         // Éviter de signaler plusieurs fois
         // la même instance d'une exception.
 

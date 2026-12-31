@@ -171,6 +171,17 @@ class SimplyPayeService
 
     public function webhookUrl(): string
     {
+        $configured = trim(
+            (string) config(
+                'services.simplypaye.webhook_url',
+                ''
+            )
+        );
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
         return route('webhook.simplypaye');
     }
 

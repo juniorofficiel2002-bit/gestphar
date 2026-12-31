@@ -63,6 +63,25 @@ class SupportAttachmentController extends Controller
             ->where('reference', $reference)
             ->firstOrFail();
 
+        if (!$admin) {
+            $client = auth('web')->user();
+            abort_unless($client instanceof User, 403);
+            abort_unless((int) $conversation->user_id === (int) $client->id, 404);
+
+            $canonical = SupportConversation::query()
+                ->where('user_id', $client->id)
+                ->where('subject', 'GESTPHAR')
+                ->where('category', 'general')
+                ->whereNull('order_id')
+                ->orderBy('id')
+                ->first();
+
+            $conversation = $canonical ?? SupportConversation::query()
+                ->where('user_id', $client->id)
+                ->orderBy('id')
+                ->firstOrFail();
+        }
+
         $user = $this->authorizeConversation(
             $conversation,
             $admin

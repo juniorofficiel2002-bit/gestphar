@@ -231,7 +231,7 @@ class OrderRecoveryController extends Controller
                 ]);
         }
 
-        $result = DB::transaction(function () use ($pending) {
+        $result = DB::transaction(function () use ($pending, $request) {
 
             $recoveryToken = OrderRecoveryToken::where(
                 'token_hash',
@@ -257,6 +257,13 @@ class OrderRecoveryController extends Controller
                 'LOWER(email) = ?',
                 [$recoveryToken->email]
             )->pluck('id')->all();
+
+            $user = $request->user();
+            if ($user && !$user->is_admin && strcasecmp($user->email, $recoveryToken->email) === 0) {
+                Order::query()->whereIn('id', $orderIds)
+                    ->whereNull('user_id')->where('status', 'paid')
+                    ->update(['user_id' => $user->id]);
+            }
 
             return [
                 'order_ids' => $orderIds,

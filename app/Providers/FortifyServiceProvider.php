@@ -65,6 +65,8 @@ class FortifyServiceProvider extends ServiceProvider
             ResetUserPassword::class
         );
 
+        Fortify::updateUserPasswordsUsing(\App\Actions\Fortify\UpdateUserPassword::class);
+
         Fortify::createUsersUsing(
             CreateNewUser::class
         );

@@ -62,6 +62,7 @@ return [
     // ============================================
 
     'simplypaye' => [
+        'webhook_url' => env('SIMPLYPAYE_WEBHOOK_URL', 'https://gestphar-production-cd16xq.laravel.cloud/api/webhook/simplypaye'),
 
         'base_url' => env(
             'SIMPLYPAYE_BASE_URL',

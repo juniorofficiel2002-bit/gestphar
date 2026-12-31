@@ -439,7 +439,8 @@
                                         name="currency"
                                         value="{{ $currency }}"
                                         class="peer sr-only"
-                                        @checked($selectedCurrency === $currency)
+                                        @checked($selectedCurrency === $currency && !empty($availablePlans[$selectedPlan][$currency]))
+                                        @disabled(empty($availablePlans[$selectedPlan][$currency]))
                                         required
                                     >
 
@@ -448,7 +449,7 @@
                                                 border-slate-200
                                                 dark:border-gray-600
                                                 peer-checked:border-primary
-                                                peer-checked:bg-primary/5
+                                                peer-checked:bg-emerald-100 dark:peer-checked:bg-emerald-900/40 peer-disabled:opacity-40
                                                 peer-focus-visible:ring-2
                                                 peer-focus-visible:ring-primary
                                                 text-center transition">

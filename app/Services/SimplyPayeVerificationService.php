@@ -262,24 +262,170 @@ class SimplyPayeVerificationService
             ];
         }
 
-        // Le format exact de la reponse SimplyPaye
-        // doit etre valide avant tout appel utilise
-        // pour confirmer un paiement commercial.
+        // Independent provider verification.
+        // Never trust a webhook status as financial evidence.
+
+        $review = static function (
+            string $error,
+            bool $requested = true
+        ): array {
+            return [
+                'verified' => false,
+                'status' => 'requires_review',
+                'errors' => [$error],
+                'external_request_performed' => $requested,
+            ];
+        };
+
+        try {
+
+            $result = $this->provider->checkStatus(
+                (string) $attempt->provider_order_number
+            );
+
+        } catch (\Throwable) {
+
+            return $review(
+                'SIMPLYPAYE_STATUS_REQUEST_EXCEPTION'
+            );
+        }
+
+        if (
+            ($result['success'] ?? false) !== true
+            || !is_array($result['data'] ?? null)
+        ) {
+
+            return $review(
+                'SIMPLYPAYE_STATUS_REQUEST_FAILED'
+            );
+        }
+
+        $data = $result['data'];
+
+        $statusValue = $data['status'] ?? null;
+
+        if (
+            !is_string($statusValue)
+            && !is_int($statusValue)
+        ) {
+
+            return $review(
+                'SIMPLYPAYE_STATUS_INVALID'
+            );
+        }
+
+        $status = (string) $statusValue;
+
+        if (!in_array(
+            $status,
+            ['0', '1', '2', '3'],
+            true
+        )) {
+
+            return $review(
+                'SIMPLYPAYE_STATUS_UNKNOWN'
+            );
+        }
+
+        // Verify the reference before interpreting
+        // any remote financial status.
+
+        if (!$this->integrity->referencesMatch(
+            $order->reference,
+            $data['reference'] ?? null
+        )) {
+
+            return $review(
+                'SIMPLYPAYE_REFERENCE_MISMATCH'
+            );
+        }
+
+        if (!$this->integrity->amountsMatch(
+            $order->amount,
+            $data['montant'] ?? null
+        )) {
+
+            return $review(
+                'SIMPLYPAYE_AMOUNT_MISMATCH'
+            );
+        }
+
+        if (!$this->integrity->currenciesMatch(
+            $order->currency,
+            $data['devise'] ?? null
+        )) {
+
+            return $review(
+                'SIMPLYPAYE_CURRENCY_MISMATCH'
+            );
+        }
+
+        // Remote non-success statuses are observations.
+        // They do not automatically authorize a retry.
+
+        if ($status !== '0') {
+
+            return [
+                'verified' => false,
+                'status' => match ($status) {
+                    '1' => 'pending',
+                    '2' => 'failed',
+                    '3' => 'cancelled',
+                },
+                'errors' => [],
+                'external_request_performed' => true,
+                'provider_status' => $status,
+            ];
+        }
+
+        $code = $data['code'] ?? null;
+
+        if (
+            (!is_string($code) && !is_int($code))
+            || (string) $code !== '0'
+        ) {
+
+            return $review(
+                'SIMPLYPAYE_SUCCESS_CODE_MISMATCH'
+            );
+        }
+
+        // Do not manufacture merchant identity,
+        // transaction identifiers or production evidence.
+        // Missing evidence must remain under review.
+
+        $evidence = [
+            'amount' => $data['montant'] ?? null,
+            'currency' => $data['devise'] ?? null,
+            'reference' => $data['reference'] ?? null,
+            'merchant_code' => $data['merchantCode'] ?? null,
+            'transaction_number' => $data['orderNumber'] ?? null,
+            'mode' => $data['mode'] ?? null,
+        ];
+
+        $comparison = $this->compareFinancialEvidence(
+            $order,
+            $attempt,
+            $evidence
+        );
+
+        if (($comparison['valid'] ?? false) !== true) {
+
+            return [
+                'verified' => false,
+                'status' => 'requires_review',
+                'errors' => $comparison['errors'],
+                'external_request_performed' => true,
+                'provider_status' => $status,
+            ];
+        }
 
         return [
-
-            'verified' => false,
-
-            'status' => 'requires_review',
-
-            'errors' => [
-
-                'SIMPLYPAYE_RESPONSE_CONTRACT_NOT_VALIDATED',
-
-            ],
-
-            'external_request_performed' => false,
-
+            'verified' => true,
+            'status' => 'success',
+            'errors' => [],
+            'external_request_performed' => true,
+            'provider_status' => $status,
         ];
     }
 

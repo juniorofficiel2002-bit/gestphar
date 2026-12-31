@@ -39,12 +39,6 @@
     $navigation = [
 
         [
-            'id' => 'profile',
-            'label' => __('messages.general'),
-            'icon' => 'M4 21v-2a8 8 0 0 1 16 0v2 M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
-        ],
-
-        [
             'id' => 'profile-photo',
             'label' => __('messages.profile_photo'),
             'icon' => 'M3 3h18v18H3z M3 17l6-6 5 5 3-3 4 4',
@@ -108,15 +102,16 @@
 
     $allowedSections = array_column($navigation, 'id');
 
-    $requestedSection = request()->query('section', 'profile');
+    $requestedSection = request()->query('section', 'edit-info');
 
     $activeSection = is_string($requestedSection)
         && in_array($requestedSection, $allowedSections, true)
         ? $requestedSection
-        : 'profile';
+        : 'edit-info';
 
     $statusSections = [
         'profile-updated' => 'edit-info',
+        'profile-photo-updated' => 'profile-photo',
         'preferences-updated' => 'preferences',
         'marketing-updated' => 'marketing',
         'password-updated' => 'security',
@@ -205,61 +200,6 @@
              NAVIGATION LATERALE
         ===================================== --}}
 
-        <aside class="w-full min-w-0">
-
-            <div class="bg-white dark:bg-gray-800 rounded-2xl
-                        border border-slate-100 dark:border-gray-700
-                        shadow-sm p-3">
-
-                <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 gp-break-content">
-
-                    @foreach($navigation as $item)
-
-                        <a href="{{ route('settings', ['section' => $item['id']]) }}"
-                           aria-current="{{ $activeSection === $item['id'] ? 'page' : 'false' }}"
-                           class="settings-nav-link flex items-center
-                                  gap-3 px-4 py-3 rounded-xl
-                                  text-sm font-medium transition
-                                  {{ ($activeSection === $item['id'])
-                                      ? 'bg-primary/10 text-primary'
-                                      : 'text-gray-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700' }}">
-
-                            <svg class="w-5 h-5 shrink-0"
-                                 fill="none"
-                                 viewBox="0 0 24 24"
-                                 stroke="currentColor"
-                                 stroke-width="1.7"
-                                 aria-hidden="true">
-
-                                <path stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      d="{{ $item['icon'] }}"/>
-
-                            </svg>
-
-                            {{ $item['label'] }}
-
-                        </a>
-
-                    @endforeach
-
-                </nav>
-
-            </div>
-
-        </aside>
-
-        {{-- ====================================
-             CONTENU PRINCIPAL
-        ===================================== --}}
-
-        <div class="w-full max-w-5xl mx-auto space-y-6 min-w-0">
-
-            {{-- =================================
-                 PROFIL UTILISATEUR
-            ================================== --}}
-
-            @if($activeSection === 'profile')
 <section id="profile"
                      class="relative overflow-hidden bg-white
                             dark:bg-gray-800 rounded-3xl
@@ -288,6 +228,7 @@
                             @if($avatarUrl)
 
                                 <img src="{{ $avatarUrl }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('images/gp-person.svg') }}';this.classList.add('gp-default-avatar');"
                                      alt="{{ __('messages.profile_photo') }}"
                                      referrerpolicy="no-referrer"
                                      class="w-full h-full object-cover">
@@ -423,7 +364,62 @@
                 </div>
 
             </section>
-@endif
+
+        <aside class="w-full min-w-0">
+
+            <div class="bg-white dark:bg-gray-800 rounded-2xl
+                        border border-slate-100 dark:border-gray-700
+                        shadow-sm p-3">
+
+                <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 gp-break-content">
+
+                    @foreach($navigation as $item)
+
+                        <a href="{{ route('settings', ['section' => $item['id']]) }}"
+                           aria-current="{{ $activeSection === $item['id'] ? 'page' : 'false' }}"
+                           class="settings-nav-link flex items-center
+                                  gap-3 px-4 py-3 rounded-xl
+                                  text-sm font-medium transition
+                                  {{ ($activeSection === $item['id'])
+                                      ? 'bg-primary/10 text-primary'
+                                      : 'text-gray-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700' }}">
+
+                            <svg class="w-5 h-5 shrink-0"
+                                 fill="none"
+                                 viewBox="0 0 24 24"
+                                 stroke="currentColor"
+                                 stroke-width="1.7"
+                                 aria-hidden="true">
+
+                                <path stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="{{ $item['icon'] }}"/>
+
+                            </svg>
+
+                            {{ $item['label'] }}
+
+                        </a>
+
+                    @endforeach
+
+                </nav>
+
+            </div>
+
+        </aside>
+
+        {{-- ====================================
+             CONTENU PRINCIPAL
+        ===================================== --}}
+
+        <div class="w-full max-w-5xl mx-auto space-y-6 min-w-0">
+
+            {{-- =================================
+                 PROFIL UTILISATEUR
+            ================================== --}}
+
+
 
             {{-- =================================
                  PHOTO DE PROFIL
@@ -473,6 +469,10 @@
                       class="space-y-5">
 
                     @csrf
+
+                    @if(session('status') === 'profile-photo-updated')
+                        <div role="status" class="{{ $successClass }}">{{ __('messages.updated_success') }}</div>
+                    @endif
 
                     <div class="border-2 border-dashed
                                 border-slate-200 dark:border-gray-600
@@ -527,16 +527,6 @@
                                       file:bg-primary/10 file:text-primary
                                       hover:file:bg-primary/20
                                       cursor-pointer">
-
-                        <p class="text-xs text-gray-500
-                                  dark:text-gray-400 mt-4">
-
-                            {{ $tr(
-                                'Formats JPG, PNG et WEBP. Taille maximale : 2 Mo.',
-                                'JPG, PNG and WEBP formats. Maximum size: 2 MB.'
-                            ) }}
-
-                        </p>
 
                         <p id="photo-validation-error"
                            class="hidden text-sm text-red-600 mt-3">
@@ -2221,15 +2211,15 @@
         // VALIDATION DE LA TAILLE
         // ========================================
 
-        if (file.size > 2 * 1024 * 1024) {
+        if (file.size > 10 * 1024 * 1024) {
 
             input.value = '';
 
             error.textContent = isFrench
 
-                ? 'La taille maximale autorisée est de 2 Mo.'
+                ? 'La taille maximale autorisée est de 10 Mo.'
 
-                : 'The maximum allowed file size is 2 MB.';
+                : 'The maximum allowed file size is 10 MB.';
 
             error.classList.remove('hidden');
 

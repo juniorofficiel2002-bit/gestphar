@@ -436,14 +436,13 @@
                                name="plan"
                                value="{{ $key }}"
                                class="peer sr-only"
-                               @disabled(!isset($gpPlans[$key]))
                                required>
 
                         <div class="px-2 py-4 rounded-2xl
                                     border-2 border-slate-200
                                     dark:border-gray-600
                                     peer-checked:border-primary
-                                    peer-checked:bg-primary/5
+                                    peer-checked:bg-emerald-100 dark:peer-checked:bg-emerald-900/40
                                     peer-focus-visible:ring-2
                                     peer-focus-visible:ring-primary
                                     peer-disabled:opacity-40
@@ -475,7 +474,7 @@
 
             <span id="gp-price-usd"></span>
 
-            <span class="mx-2" aria-hidden="true">&bull;</span>
+            <span id="gp-price-separator" class="mx-2" aria-hidden="true" hidden>&bull;</span>
 
             <span id="gp-price-cdf"></span>
 
@@ -538,25 +537,13 @@
 
             const plan = selected ? plans[selected.value] : null;
 
-            const valid = Boolean(
-                plan
-                && Number.isFinite(Number(plan.USD))
-                && Number.isFinite(Number(plan.CDF))
-                && Number(plan.USD) > 0
-                && Number(plan.CDF) > 0
-            );
-
-            prices.hidden = !valid;
-            button.disabled = !valid;
-
-            if (!valid) {
-                usd.textContent = '';
-                cdf.textContent = '';
-                return;
-            }
-
-            usd.textContent = format.format(plan.USD) + ' USD';
-            cdf.textContent = format.format(plan.CDF) + ' FC';
+            const hasUsd = Boolean(plan && Number(plan.USD) > 0);
+            const hasCdf = Boolean(plan && Number(plan.CDF) > 0);
+            prices.hidden = !(hasUsd || hasCdf);
+            button.disabled = !(hasUsd || hasCdf);
+            usd.textContent = hasUsd ? format.format(plan.USD) + ' USD' : '';
+            cdf.textContent = hasCdf ? format.format(plan.CDF) + ' FC' : '';
+            document.getElementById('gp-price-separator').hidden = !(hasUsd && hasCdf);
         }
 
         form.addEventListener('change', update);

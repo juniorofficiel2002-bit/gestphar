@@ -127,10 +127,35 @@ class WebhookController extends Controller
          * Aucun envoi d'email.
          */
 
-        return $this->respond(
-            503,
-            'PROVIDER_VERIFICATION_REQUIRED'
-        );
+        // The authenticated payload is only a lookup hint, never proof of payment.
+        $reference = $payload['reference'] ?? null;
+        if (!is_string($reference) || strlen($reference) > 255 || trim($reference) === '') {
+            return $this->respond(400, 'WEBHOOK_REFERENCE_REQUIRED');
+        }
+        try {
+            $result = app(\App\Services\PaymentWebhookReplayService::class)->process(
+                $fingerprint,
+                function () use ($reference): array {
+                    $orders = \App\Models\Order::query()->where('reference', $reference)->limit(2)->get();
+                    if ($orders->count() !== 1) {
+                        return ['completed' => false];
+                    }
+                    $order = $orders->first();
+                    $attempts = $order->paymentAttempts()->where('provider_order_number', $order->simplypaye_order_number)->whereNotNull('provider_order_number')->limit(2)->get();
+                    if ($attempts->count() !== 1) {
+                        return ['completed' => false];
+                    }
+                    app(\App\Services\PaymentConfirmationService::class)->confirmAutomatically($order, $attempts->first());
+                    return ['completed' => true];
+                }
+            );
+            if (($result['duplicate'] ?? false) === true || ($result['result']['completed'] ?? false) === true) {
+                return response()->json(['success' => true], 200, ['Cache-Control' => 'private, no-store']);
+            }
+        } catch (\Throwable $exception) {
+            \Illuminate\Support\Facades\Log::warning('GESTPHAR webhook reconciliation incomplete', ['exception' => get_class($exception)]);
+        }
+        return $this->respond(503, 'PROVIDER_VERIFICATION_REQUIRED');
     }
 
     // ============================================

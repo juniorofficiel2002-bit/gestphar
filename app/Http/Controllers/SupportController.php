@@ -59,72 +59,34 @@ class SupportController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-
         abort_unless($user, 403);
 
-        $permanent = SupportConversation::query()
+        $conversation = SupportConversation::query()
             ->where('user_id', $user->id)
             ->where('subject', 'GESTPHAR')
             ->where('category', 'general')
             ->whereNull('order_id')
-            ->with('latestMessage')
-            ->withCount('unreadForClient')
             ->orderBy('id')
             ->first();
 
-        $conversations = SupportConversation::query()
-
+        // Older customer conversations remain stored. When no permanent
+        // thread exists yet, the oldest existing thread is the stable
+        // canonical entry point; no historical record is deleted or moved.
+        $conversation ??= SupportConversation::query()
             ->where('user_id', $user->id)
+            ->orderBy('id')
+            ->first();
 
-            ->with('latestMessage')->withCount('unreadForClient')
-
-            ->orderByDesc('last_message_at')
-
-            ->orderByDesc('id')
-
-            ->paginate(
-                self::CONVERSATIONS_PER_PAGE
-            );
-
-        $orders = Order::query()
-
-            ->where('user_id', $user->id)
-
-            ->latest()
-
-            ->get([
-                'id',
-                'reference',
-                'status',
-            ]);
+        if ($conversation) {
+            return redirect()->route('support.show', $conversation->reference);
+        }
 
         return response()
-
-            ->view('support.index', [
-
-                'permanent' => $permanent,
-                'conversations' => $conversations,
-
-                'orders' => $orders,
-
-            ])
-
-            ->header(
-                'Cache-Control',
-                'private, no-store, max-age=0'
-            )
-
-            ->header(
-                'Referrer-Policy',
-                'no-referrer'
-            )
-
-            ->header(
-                'X-Robots-Tag',
-                'noindex, nofollow'
-            );
+            ->view('support.index')
+            ->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
-
     // ============================================
     // CREATION D'UNE CONVERSATION
     // ============================================
@@ -249,274 +211,143 @@ class SupportController extends Controller
     // CONSULTATION D'UNE CONVERSATION
     // ============================================
 
-    public function show(
-        Request $request,
-        string $reference
-    ) {
+    public function show(Request $request, string $reference)
+    {
+        $user = $request->user();
+        abort_unless($user, 403);
 
-        $conversation =
-            $this->findOwnedConversation(
+        $selected = $this->findOwnedConversation($request, $reference);
 
-                $request,
+        $conversation = SupportConversation::query()
+            ->where('user_id', $user->id)
+            ->where('subject', 'GESTPHAR')
+            ->where('category', 'general')
+            ->whereNull('order_id')
+            ->orderBy('id')
+            ->first();
 
-                $reference
+        $conversation ??= SupportConversation::query()
+            ->where('user_id', $user->id)
+            ->orderBy('id')
+            ->firstOrFail();
 
-            );
+        if ((int) $selected->id !== (int) $conversation->id) {
+            return redirect()->route('support.show', $conversation->reference);
+        }
 
-        $messages = $conversation->messages()
+        $conversationIds = SupportConversation::query()
+            ->where('user_id', $user->id)
+            ->pluck('id');
 
+        $messages = \App\Models\SupportMessage::query()
+            ->whereIn('conversation_id', $conversationIds)
             ->with(['sender:id,name', 'attachments'])
-
             ->orderByDesc('id')
+            ->paginate(self::MESSAGES_PER_PAGE);
 
-            ->paginate(
-                self::MESSAGES_PER_PAGE
-            );
-
-        // Marquer uniquement les messages affiches.
-
-        $conversation->unreadForClient()
-
-            ->whereIn(
-
-                'id',
-
-                $messages->pluck('id')
-
-            )
-
-            ->update([
-
-                'read_at' => now(),
-
-            ]);
+        \App\Models\SupportMessage::query()
+            ->whereIn('conversation_id', $conversationIds)
+            ->where('sender_type', 'admin')
+            ->whereNull('read_at')
+            ->whereIn('id', $messages->getCollection()->pluck('id'))
+            ->update(['read_at' => now()]);
 
         return response()
-
             ->view('support.show', [
-
                 'conversation' => $conversation,
-
                 'messages' => $messages,
-                'threads' => SupportConversation::query()->where('user_id', $request->user()->id)->with('latestMessage')->withCount('unreadForClient')->orderByDesc('last_message_at')->limit(50)->get(),
-
             ])
-
-            ->header(
-
-                'Cache-Control',
-
-                'private, no-store, max-age=0'
-
-            )
-
-            ->header(
-
-                'Referrer-Policy',
-
-                'no-referrer'
-
-            )
-
-            ->header(
-
-                'X-Robots-Tag',
-
-                'noindex, nofollow'
-
-            );
+            ->header('Cache-Control', 'private, no-store, max-age=0')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
-
     // ============================================
     // REPONSE DU CLIENT
     // ============================================
 
-    public function reply(
-        Request $request,
-        string $reference
-    ) {
-
+    public function reply(Request $request, string $reference)
+    {
         $user = $request->user();
+        abort_unless($user, 403);
 
-        abort_unless(
-            $user,
-            403
-        );
+        // Validate ownership of the submitted reference before selecting
+        // the customer's canonical conversation.
+        $selected = $this->findOwnedConversation($request, $reference);
 
         $validated = $request->validate([
-
-            'message' => [
-
-                'required',
-
-                'string',
-
-
-                'max:' . self::MESSAGE_MAX_LENGTH,
-
-            ],
-
+            'message' => ['required', 'string', 'max:' . self::MESSAGE_MAX_LENGTH],
         ]);
 
-        $message = trim(
-            $validated['message']
-        );
-
+        $message = trim($validated['message']);
         if ($message === '') {
-
             throw ValidationException::withMessages([
-
-                'message' => $this->tr(
-
-                    'Veuillez saisir un message valide.',
-
-                    'Please enter a valid message.'
-
-                ),
-
+                'message' => $this->tr('Veuillez saisir un message valide.', 'Please enter a valid message.'),
             ]);
         }
 
+        $conversation = SupportConversation::query()
+            ->where('user_id', $user->id)
+            ->where('subject', 'GESTPHAR')
+            ->where('category', 'general')
+            ->whereNull('order_id')
+            ->orderBy('id')
+            ->first();
+
+        $conversation ??= SupportConversation::query()
+            ->where('user_id', $user->id)
+            ->orderBy('id')
+            ->first() ?? $selected;
+
         try {
+            $conversation = DB::transaction(function () use ($conversation, $user, $message) {
+                $locked = SupportConversation::query()
+                    ->whereKey($conversation->id)
+                    ->where('user_id', $user->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $conversation = DB::transaction(
+                if (!$locked->canReceiveMessages()) {
+                    throw ValidationException::withMessages([
+                        'message' => $this->tr(
+                            'Cette conversation est terminée. Veuillez contacter l’assistance pour la rouvrir.',
+                            'This conversation is closed. Please contact support to reopen it.'
+                        ),
+                    ]);
+                }
 
-                function () use (
-                    $reference,
-                    $user,
-                    $message
-                ): SupportConversation {
-
-                    $conversation =
-                        SupportConversation::query()
-
-                            ->where(
-                                'reference',
-                                $reference
-                            )
-
-                            ->where(
-                                'user_id',
-                                $user->id
-                            )
-
-                            ->lockForUpdate()
-
-                            ->firstOrFail();
-
-                    if (
-                        !$conversation->canReceiveMessages()
-                    ) {
-
-                        throw ValidationException::withMessages([
-
-                            'message' => $this->tr(
-
-                                'Cette conversation est terminée. Veuillez la rouvrir avant de répondre.',
-
-                                'This conversation has ended. Please reopen it before replying.'
-
-                            ),
-
-                        ]);
-                    }
-
-                    $conversation->messages()
-                        ->create([
-
-                            'sender_id' =>
-                                $user->id,
-
-                            'sender_type' =>
-                                'client',
-
-                            'message' =>
-                                $message,
-
-                        ]);
-
-                    $conversation->last_message_at =
-                        now();
-
-                    $conversation->saveOrFail();
-
-                    return $conversation;
-
-                },
-
-                3
-            );
-
-        } catch (ValidationException $exception) {
-
-            throw $exception;
-
-        } catch (
-            \Illuminate\Database\Eloquent\ModelNotFoundException
-            $exception
-        ) {
-
-            throw $exception;
-
-        } catch (Throwable $exception) {
-
-            Log::error(
-
-                'GESTPHAR: support reply failed.',
-
-                [
-
-                    'user_id' =>
-                        $user->id,
-
-                    'exception' =>
-                        get_class($exception),
-
-                ]
-            );
-
-            return back()
-
-                ->withInput()
-
-                ->withErrors([
-
-                    'message' => $this->tr(
-
-                        'Impossible d’envoyer le message. Veuillez réessayer.',
-
-                        'Unable to send the message. Please try again.'
-
-                    ),
-
+                $locked->messages()->create([
+                    'sender_id' => $user->id,
+                    'sender_type' => 'client',
+                    'message' => $message,
                 ]);
+
+                $locked->forceFill(['last_message_at' => now()])->saveOrFail();
+
+                return $locked;
+            }, 3);
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
+            Log::error('GESTPHAR: support reply failed.', [
+                'user_id' => $user->id,
+                'exception' => get_class($exception),
+            ]);
+
+            return back()->withInput()->withErrors([
+                'message' => $this->tr(
+                    'Impossible d’envoyer le message. Veuillez réessayer.',
+                    'Unable to send the message. Please try again.'
+                ),
+            ]);
         }
 
-        $this->notifySupport(
-            $conversation
-        );
+        $this->notifySupport($conversation);
 
-        return redirect()
-
-            ->route(
-                'support.show',
-                $reference
-            )
-
-            ->with(
-
-                'success',
-
-                $this->tr(
-
-                    'Message envoyé.',
-
-                    'Message sent.'
-
-                )
-            );
+        return redirect()->route('support.show', $conversation->reference)
+            ->with('success', $this->tr('Message envoyé.', 'Message sent.'));
     }
-
     // ============================================
     // FERMETURE D'UNE CONVERSATION
     // ============================================

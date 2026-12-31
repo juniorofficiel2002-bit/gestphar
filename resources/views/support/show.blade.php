@@ -15,18 +15,7 @@
     ];
 @endphp
 
-<div class="gp-messenger-shell grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 w-full min-w-0 px-2 sm:px-4 py-3">
-    <aside class="gp-messenger-sidebar rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 lg:overflow-y-auto lg:max-h-[85dvh]">
-        <a class="block font-bold text-primary mb-3" href="{{ route('support.index') }}">{{ $fr ? 'Messages' : 'Messages' }}</a>
-        <input id="gp-thread-search" type="search" class="w-full rounded-xl border p-2 dark:bg-gray-900" placeholder="{{ $fr ? 'Rechercher' : 'Search' }}" aria-label="{{ $fr ? 'Rechercher' : 'Search' }}">
-        @foreach($threads as $thread)
-            <a data-gp-thread class="flex gap-3 items-center p-3 mt-2 rounded-xl {{ $thread->id === $conversation->id ? 'bg-emerald-100 dark:bg-emerald-900' : 'hover:bg-gray-100 dark:hover:bg-gray-700' }}" href="{{ route('support.show', $thread->reference) }}">
-                <img class="w-10 h-10 rounded-full object-contain shrink-0" src="{{ \App\Models\Setting::portalImage('site_logo_url') }}" alt="">
-                <span class="min-w-0 flex-1"><strong class="block">GESTPHAR</strong><span class="block truncate text-xs text-gray-500">{{ $thread->latestMessage?->message }}</span></span>
-                @if($thread->unread_for_client_count)<span class="text-xs font-bold text-primary">{{ $thread->unread_for_client_count }}</span>@endif
-            </a>
-        @endforeach
-    </aside>
+<div class="gp-messenger-shell w-full max-w-5xl min-w-0 mx-auto px-2 sm:px-4 py-3">
 
 
 
@@ -34,19 +23,7 @@
                     border border-gray-100 dark:border-gray-700
                     overflow-hidden shadow-sm flex flex-col gp-flex-safe" >
 
-        <div class="lg:hidden px-4 pt-4">
-    <a href="{{ route('support.index') }}"
-       class="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-        <svg class="w-5 h-5" viewBox="0 0 24 24"
-             fill="none" stroke="currentColor"
-             stroke-width="1.8" aria-hidden="true">
-            <path d="m15 18-6-6 6-6"/>
-        </svg>
-        {{ $fr ? 'Conversations' : 'Conversations' }}
-    </a>
-</div>
-
-<header class="p-3 sm:p-4 border-b border-gray-100
+        <header class="p-3 sm:p-4 border-b border-gray-100
                        dark:border-gray-700">
 
             <div class="flex flex-wrap items-center
@@ -145,7 +122,7 @@ data-history-locale="{{ app()->getLocale() }}" style="overscroll-behavior: conta
                                     whitespace-pre-wrap break-words
                             {{ $message->isFromAdmin()
                                 ? 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 dark:text-white'
-                                : 'bg-emerald-700 text-white' }}">{{ $message->message }}</div>
+                                : 'bg-emerald-700 text-white' }}">{{ str_starts_with($message->message, '[Attachment] ') ? '' : $message->message }}</div>
 
 @foreach($message->attachments as $attachment)
 
@@ -209,11 +186,7 @@ data-history-locale="{{ app()->getLocale() }}" style="overscroll-behavior: conta
 
         </div>
 
-        <div class="px-6 py-4">
 
-            {{ $messages->links() }}
-
-        </div>
 
         <div class="gp-wa-composer-area">
 
@@ -434,8 +407,6 @@ data-history-locale="{{ app()->getLocale() }}" style="overscroll-behavior: conta
 </script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
- const search = document.getElementById('gp-thread-search');
- search?.addEventListener('input', () => document.querySelectorAll('[data-gp-thread]').forEach(row => { row.style.display = row.textContent.toLowerCase().includes(search.value.toLowerCase()) ? '' : 'none'; }));
  const input = document.getElementById('message');
  input?.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && input.value.trim()) { e.preventDefault(); input.form.requestSubmit(); } });
 });
@@ -460,29 +431,12 @@ document.addEventListener('DOMContentLoaded', () => {
     overscroll-behavior: contain;
     scrollbar-width: thin;
 }
-.gp-messenger-sidebar {
-    min-width: 0;
-    max-height: 85dvh;
-    overflow-y: auto;
-    scrollbar-width: thin;
-}
-[data-gp-thread] {
-    min-height: 72px;
-    transition: background-color .15s ease;
-}
-[data-gp-thread]:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-}
 .gp-messenger-conversation textarea {
     resize: vertical;
     min-height: 48px;
     max-height: 180px;
 }
 @media (max-width: 1023px) {
-    .gp-messenger-sidebar {
-        display: none;
-    }
     .gp-messenger-conversation {
         min-height: 75dvh;
     }
@@ -490,11 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         height: 48dvh;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    [data-gp-thread] {
-        transition: none;
-    }
-}
+
 </style>
 
 <script src="{{ asset('js/gp-chat-history.js') }}" defer></script>
@@ -670,9 +620,6 @@ document.addEventListener('DOMContentLoaded', () => {
             width: 100%;
         }
 
-        .gp-messenger-sidebar {
-            display: none;
-        }
 
         .gp-messenger-conversation {
             width: 100%;

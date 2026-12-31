@@ -3,265 +3,38 @@
 @section('title', app()->getLocale() === 'en' ? 'Messages' : 'Messagerie')
 
 @section('content')
+@php($fr = app()->getLocale() !== 'en')
 
-@php
-    $fr = app()->getLocale() !== 'en';
+<div class="gp-client-messenger-start w-full max-w-4xl mx-auto px-2 sm:px-4 py-4">
+    <section class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
+        <header class="flex items-center gap-3 px-4 py-4 text-white" style="background:#075e54">
+            <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}" alt="" class="h-11 w-11 rounded-full bg-white object-contain p-1 shrink-0">
+            <div class="min-w-0">
+                <h1 class="font-bold text-base">GESTPHAR</h1>
+                <p class="text-xs text-white/80">{{ $fr ? 'Assistance client' : 'Customer support' }}</p>
+            </div>
+        </header>
 
+        <div class="px-4 py-5 sm:px-6">
+            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+                {{ $fr ? 'Envoyez votre premier message. Tous vos échanges avec notre équipe seront ensuite conservés dans une conversation unique.' : 'Send your first message. All future exchanges with our team will be kept in one conversation.' }}
+            </p>
 
-@endphp
+            @if($errors->any())
+                <div role="alert" class="mb-4 rounded-xl bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">
+                    {{ $errors->first() }}
+                </div>
+            @endif
 
-<style>
-    /* GB10_UI_04_B_CLIENT */
-
-    .gp-direct-messenger {
-        width: 100%;
-        max-width: 860px;
-        margin: 12px auto;
-        min-width: 0;
-        border-radius: 18px;
-        overflow: hidden;
-        border: 1px solid #94a3b844;
-        background: #fff;
-    }
-
-    .gp-direct-header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        background: #075e54;
-        color: white;
-        padding: 16px;
-    }
-
-    .gp-direct-header img {
-        width: 44px;
-        height: 44px;
-        object-fit: contain;
-        border-radius: 50%;
-        background: white;
-        flex-shrink: 0;
-    }
-
-    .gp-direct-body {
-        min-height: 230px;
-        padding: 20px;
-        background: #efeae2;
-    }
-
-    .gp-direct-composer {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px;
-    }
-
-    .gp-direct-input {
-        flex: 1;
-        width: 100%;
-        min-width: 0;
-        min-height: 48px;
-        padding: 12px 16px;
-        border: 1px solid #cbd5e1;
-        border-radius: 24px;
-        resize: vertical;
-        font-size: 16px;
-        background: white;
-        color: #1f2937;
-    }
-
-    .gp-direct-send {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background: #008069;
-        color: white;
-        flex-shrink: 0;
-    }
-
-    .gp-direct-thread {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px;
-        border-bottom: 1px solid #94a3b833;
-        min-width: 0;
-    }
-
-    .gp-direct-thread:hover {
-        background: #10b98110;
-    }
-
-    .gp-direct-thread-text {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .gp-direct-preview {
-        display: block;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        font-size: 12px;
-        opacity: .75;
-    }
-
-    .dark .gp-direct-messenger {
-        background: #1f2937;
-        color: #e2e8f0;
-    }
-
-    .dark .gp-direct-body {
-        background: #111b21;
-    }
-
-    .dark .gp-direct-input {
-        background: #263238;
-        border-color: #475569;
-        color: white;
-    }
-
-    @media(max-width: 767px) {
-        .gp-direct-messenger {
-            margin: 4px auto;
-            border-radius: 12px;
-        }
-
-        .gp-direct-header {
-            padding: 12px;
-        }
-
-        .gp-direct-composer {
-            padding: 8px;
-        }
-    }
-</style>
-
-<div class="gp-direct-messenger">
-
-    <header class="gp-direct-header">
-
-        <img src="{{ \App\Models\Setting::portalImage('site_logo_url') }}"
-             alt="">
-
-        <strong>GESTPHAR</strong>
-
-    </header>
-
-    @if($errors->any())
-
-        <div role="alert" class="p-3 text-sm text-red-600">
-            {{ $errors->first() }}
+            <form method="POST" action="{{ route('support.store') }}" class="flex items-end gap-2">
+                @csrf
+                <label class="sr-only" for="gp-first-support-message">{{ $fr ? 'Votre message' : 'Your message' }}</label>
+                <textarea id="gp-first-support-message" name="message" rows="2" maxlength="5000" required class="min-w-0 flex-1 resize-y rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-4 py-3 text-base text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" placeholder="{{ $fr ? 'Écrire un message...' : 'Write a message...' }}">{{ old('message') }}</textarea>
+                <button type="submit" aria-label="{{ $fr ? 'Envoyer' : 'Send' }}" title="{{ $fr ? 'Envoyer' : 'Send' }}" class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+                </button>
+            </form>
         </div>
-
-    @endif
-
-    @if($permanent)
-
-        <a href="{{ route('support.show', $permanent->reference) }}"
-           class="gp-direct-thread">
-
-            <div class="gp-direct-thread-text">
-
-                <strong>GESTPHAR</strong>
-
-                <span class="gp-direct-preview">
-                    {{ $permanent->latestMessage?->message }}
-                </span>
-
-            </div>
-
-            @if($permanent->unread_for_client_count)
-                <span class="rounded-full bg-primary text-white px-2 py-1 text-xs">
-                    {{ $permanent->unread_for_client_count }}
-                </span>
-            @endif
-
-            <span aria-hidden="true">&#8250;</span>
-
-        </a>
-
-    @else
-
-        <div class="gp-direct-body"></div>
-
-        <form method="POST"
-              action="{{ route('support.store') }}"
-              class="gp-direct-composer">
-
-            @csrf
-
-            <textarea name="message"
-                      rows="1"
-                      maxlength="5000"
-                      required
-                      class="gp-direct-input"
-                      aria-label="{{ $fr ? 'Votre message' : 'Your message' }}"
-                      placeholder="{{ $fr ? 'Ecrire un message...' : 'Write a message...' }}">{{ old('message') }}</textarea>
-
-            <button type="submit"
-                    class="gp-direct-send"
-                    aria-label="{{ $fr ? 'Envoyer' : 'Send' }}">
-
-                <svg width="23"
-                     height="23"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2"
-                     aria-hidden="true">
-
-                    <path d="M22 2L9 15M22 2l-7 20-6-7-7-6z"/>
-
-                </svg>
-
-            </button>
-
-        </form>
-
-    @endif
-
-    @foreach($conversations as $thread)
-
-        @continue($permanent && $thread->id === $permanent->id)
-
-        <a href="{{ route('support.show', $thread->reference) }}"
-           class="gp-direct-thread">
-
-            <div class="gp-direct-thread-text">
-
-                <strong>GESTPHAR</strong>
-
-                <span class="gp-direct-preview">
-                    {{ $thread->latestMessage?->message }}
-                </span>
-
-                <small class="opacity-60">
-                    {{ $thread->last_message_at?->format('d/m/Y H:i') }}
-                </small>
-
-            </div>
-
-            @if($thread->unread_for_client_count)
-
-                <span class="rounded-full bg-primary text-white px-2 py-1 text-xs">
-                    {{ $thread->unread_for_client_count }}
-                </span>
-
-            @endif
-
-            <span aria-hidden="true">&#8250;</span>
-
-        </a>
-
-    @endforeach
-
-    <div class="p-3">
-        {{ $conversations->links() }}
-    </div>
-
+    </section>
 </div>
-
 @endsection

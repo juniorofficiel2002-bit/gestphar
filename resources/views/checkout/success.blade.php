@@ -22,6 +22,10 @@
     );
 
     $isPending = $order->status === 'pending';
+    $isReview = $order->status === 'requires_review';
+    $canRetry = $isFailed && in_array($order->status, ['failed', 'cancelled'], true)
+        && $order->isRetryCandidate();
+    $shouldRefresh = $isPending || $isReview || ($isPaid && !$order->license);
 
     $license = $order->license;
 
@@ -1196,8 +1200,8 @@
                     </span>
 
                     {{ $tr(
-                        'Vérification automatique du paiement...',
-                        'Automatically checking payment status...'
+                        'Actualisation automatique de votre commande...',
+                        'Automatically refreshing your order status...'
                     ) }}
 
                 </div>
@@ -1262,6 +1266,7 @@
 
                 </div>
 
+                @if($canRetry)
                 <a href="{{ route('checkout.index') }}"
                    class="mt-6 {{ $primaryButton }}">
 
@@ -1271,6 +1276,11 @@
                     ) }}
 
                 </a>
+                @else
+                    <p role="status" class="mt-5 text-sm text-amber-700 dark:text-amber-400">
+                        {{ $tr('Nouvelle tentative indisponible tant que la transaction précédente nécessite une vérification.', 'A new attempt is unavailable while the previous transaction requires review.') }}
+                    </p>
+                @endif
 
                 @auth
 
@@ -1333,6 +1343,18 @@
             ===================================== --}}
 
             @guest
+                @if($isPaid && $order->user_id === null)
+                    <div class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-900/20 p-5">
+                        <h3 class="font-bold">{{ $tr('Créez votre compte GESTPHAR', 'Create your GESTPHAR account') }}</h3>
+                        <p class="text-sm mt-2">{{ $tr('Retrouvez vos achats et gérez vos licences après vérification de votre identité. La création du compte reste facultative.', 'Access your purchases and manage your licenses after identity verification. Creating an account is optional.') }}</p>
+                        <div class="flex flex-wrap gap-4 mt-4">
+                            @if(Route::has('register'))
+                                <a class="font-bold text-primary underline" href="{{ route('register') }}">{{ $tr('Créer mon compte', 'Create my account') }}</a>
+                            @endif
+                            <a class="font-bold text-primary underline" href="{{ route('login') }}">{{ $tr('Me connecter', 'Sign in') }}</a>
+                        </div>
+                    </div>
+                @endif
 
                 <div class="mt-8 rounded-2xl
                             bg-slate-50 dark:bg-gray-900/50
@@ -1657,7 +1679,7 @@
      VÉRIFICATION AUTOMATIQUE DU PAIEMENT
 ================================================= --}}
 
-@if($isPending)
+@if($shouldRefresh)
 
     <script>
 
@@ -1702,9 +1724,9 @@
 
                             status.textContent = isFrench
 
-                                ? 'La confirmation prend plus de temps que prévu. Vérifiez votre paiement manuellement.'
+                                ? 'La mise à jour prend plus de temps que prévu. Actualisez cette page ou contactez le support.'
 
-                                : 'Confirmation is taking longer than expected. Please check your payment manually.';
+                                : 'The update is taking longer than expected. Refresh this page or contact support.';
 
                         }
 

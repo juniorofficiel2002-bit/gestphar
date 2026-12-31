@@ -269,6 +269,7 @@
                     @if($avatarUrl)
 
                         <img src="{{ $avatarUrl }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('images/gp-person.svg') }}';this.classList.add('gp-default-avatar');"
                              alt="{{ __('messages.profile_photo') }}"
                              class="w-full h-full object-cover"
                              referrerpolicy="no-referrer">
@@ -1229,6 +1230,161 @@
         @endforelse
 
     </section>
+
+    {{-- GB11_E_REVIEW_FORM --}}
+    @if(!$user->is_admin && $reviewEligibleOrders->isNotEmpty())
+
+        <section id="gp-client-reviews"
+                 class="{{ $cardClass }} p-6 sm:p-8 mb-8">
+
+            <div class="mb-6">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-dark dark:text-white">
+                    {{ $tr('Donner mon avis', 'Leave a review') }}
+                </h2>
+                <p class="{{ $mutedClass }} mt-2 text-sm">
+                    {{ $tr(
+                        'Cette fonctionnalité est réservée aux clients connectés ayant effectué un achat admissible.',
+                        'This feature is reserved for signed-in customers with an eligible purchase.'
+                    ) }}
+                </p>
+            </div>
+
+            @if(session('review_status'))
+                <div role="status"
+                     class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
+                    {{ session('review_status') }}
+                </div>
+            @endif
+
+            @foreach($reviewEligibleOrders as $reviewOrder)
+
+                @php
+                    $existingReview = $reviewsByOrder->get($reviewOrder->id);
+                @endphp
+
+                <div class="rounded-2xl border border-gray-200 dark:border-gray-700 p-5 mb-4">
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <p class="text-xs {{ $mutedClass }}">
+                                {{ $tr('Commande admissible', 'Eligible purchase') }}
+                            </p>
+                            <p class="font-semibold text-dark dark:text-white break-all">
+                                {{ $reviewOrder->reference }}
+                            </p>
+                        </div>
+
+                        @if($existingReview)
+                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold
+                                {{ $existingReview->status === \App\Models\Review::STATUS_APPROVED
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
+                                    : ($existingReview->status === \App\Models\Review::STATUS_REJECTED
+                                        ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                                        : 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300') }}">
+                                {{ $existingReview->trashed() ? $tr('Avis archivé', 'Archived review') : $existingReview->getStatusLabel() }}
+                            </span>
+                        @endif
+                    </div>
+
+                    @if($existingReview)
+
+                        <p class="text-sm {{ $mutedClass }}">
+                            {{ $tr(
+                                'Votre avis a déjà été enregistré pour cet achat. Un seul avis est accepté par commande.',
+                                'A review has already been recorded for this purchase. Only one review is accepted per order.'
+                            ) }}
+                        </p>
+
+                    @else
+
+                        <form method="POST"
+                              action="{{ route('reviews.store') }}"
+                              class="space-y-4"
+                              data-gp-review-form>
+                            @csrf
+
+                            <input type="hidden"
+                                   name="order_id"
+                                   value="{{ $reviewOrder->id }}">
+
+                            <div>
+                                <label for="gp-review-rating-{{ $reviewOrder->id }}"
+                                       class="block text-sm font-semibold text-dark dark:text-white mb-2">
+                                    {{ $tr('Votre note', 'Your rating') }}
+                                </label>
+
+                                <select id="gp-review-rating-{{ $reviewOrder->id }}"
+                                        name="rating"
+                                        required
+                                        class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-dark dark:text-white px-4 py-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+                                    <option value="">{{ $tr('Choisir une note', 'Choose a rating') }}</option>
+                                    <option value="5" @selected(old('order_id') == $reviewOrder->id && old('rating') == '5')>★★★★★ — 5/5</option>
+                                    <option value="4" @selected(old('order_id') == $reviewOrder->id && old('rating') == '4')>★★★★☆ — 4/5</option>
+                                    <option value="3" @selected(old('order_id') == $reviewOrder->id && old('rating') == '3')>★★★☆☆ — 3/5</option>
+                                    <option value="2" @selected(old('order_id') == $reviewOrder->id && old('rating') == '2')>★★☆☆☆ — 2/5</option>
+                                    <option value="1" @selected(old('order_id') == $reviewOrder->id && old('rating') == '1')>★☆☆☆☆ — 1/5</option>
+                                </select>
+
+                                @error('rating')
+                                    @if(old('order_id') == $reviewOrder->id)
+                                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                                    @endif
+                                @enderror
+                                @error('order_id')
+                                    @if(old('order_id') == $reviewOrder->id)
+                                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                                    @endif
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="gp-review-comment-{{ $reviewOrder->id }}"
+                                       class="block text-sm font-semibold text-dark dark:text-white mb-2">
+                                    {{ $tr('Votre commentaire (facultatif)', 'Your comment (optional)') }}
+                                </label>
+
+                                <textarea id="gp-review-comment-{{ $reviewOrder->id }}"
+                                          name="comment"
+                                          rows="4"
+                                          maxlength="2000"
+                                          class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-dark dark:text-white px-4 py-3 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                                          placeholder="{{ $tr('Partagez votre expérience avec GESTPHAR...', 'Share your experience with GESTPHAR...') }}">{{ old('order_id') == $reviewOrder->id ? old('comment') : '' }}</textarea>
+
+                                @error('comment')
+                                    @if(old('order_id') == $reviewOrder->id)
+                                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                                    @endif
+                                @enderror
+                            </div>
+
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>
+                                </svg>
+                                {{ $tr('Envoyer mon avis', 'Submit my review') }}
+                            </button>
+                        </form>
+
+                    @endif
+
+                </div>
+
+            @endforeach
+
+            <p class="text-xs {{ $mutedClass }}">
+                {{ $tr(
+                    'Les avis sont soumis à modération avant leur publication sur la page de présentation.',
+                    'Reviews are moderated before publication on the product page.'
+                ) }}
+            </p>
+
+        </section>
+
+    @endif
+    {{-- /GB11_E_REVIEW_FORM --}}
 
     <section class="{{ $cardClass }} p-6 mb-8" id="gp-downloads">
         <h2 class="text-xl font-bold mb-4">{{ $tr('Téléchargements', 'Downloads') }}</h2>

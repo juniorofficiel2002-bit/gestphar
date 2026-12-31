@@ -284,4 +284,8 @@
 
     </div>
 
+
+
+{{-- /GB11_F1_G4_RECOVERY_SHORTCUT --}}
+
 @endsection

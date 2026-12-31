@@ -120,7 +120,7 @@ Route::post('/checkout', [
     CheckoutController::class,
     'process',
 ])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:10,1,gp-web-1:')
     ->name('checkout.process');
 
 // ============================================
@@ -129,7 +129,7 @@ Route::post('/checkout', [
 
 Route::middleware([
     EnsureOrderAccess::class,
-    'throttle:60,1',
+    'throttle:60,1,gp-web-2:',
 ])->group(function () {
 
     // Confirmation et consultation de commande.
@@ -200,31 +200,31 @@ Route::prefix('recuperer-achats')
         // Afficher le formulaire.
 
         Route::get('/', 'index')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,gp-web-3:')
             ->name('index');
 
         // Envoyer un lien sécurisé par e-mail.
 
         Route::post('/', 'send')
-            ->middleware('throttle:10,15')
+            ->middleware('throttle:10,15,gp-web-4:')
             ->name('send');
 
         // Vérifier le lien sans consommer le jeton.
 
         Route::get('/confirmation', 'confirm')
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,gp-web-5:')
             ->name('confirm');
 
         // Consommer le jeton à usage unique.
 
         Route::post('/confirmation', 'recover')
-            ->middleware('throttle:5,10')
+            ->middleware('throttle:5,10,gp-web-6:')
             ->name('recover');
 
         // Consulter les achats récupérés.
 
         Route::get('/commandes', 'orders')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,gp-web-7:')
             ->name('orders');
 
     });
@@ -242,7 +242,7 @@ Route::post('/reinitialiser', [
     ResetController::class,
     'process',
 ])
-    ->middleware('throttle:5,10')
+    ->middleware('throttle:5,10,gp-web-8:')
     ->name('reset.process');
 
 // ============================================
@@ -275,7 +275,7 @@ Route::get('/langue/{locale}', function (
 
 })
     ->where('locale', 'fr|en')
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,gp-web-9:')
     ->name('locale.switch');
 
 // ============================================
@@ -301,6 +301,25 @@ Route::middleware(['auth'])->group(function () {
             ->with('license')
             ->latest()
             ->get();
+
+        // ====================================
+        // AVIS : ACHATS ADMISSIBLES UNIQUEMENT
+        // ====================================
+
+        $reviewEligibleOrders = !$user->is_admin
+            ? Order::query()
+                ->eligibleForReview()
+                ->where('user_id', $user->id)
+                ->latest()
+                ->get()
+            : collect();
+
+        $reviewsByOrder = $reviewEligibleOrders->isNotEmpty()
+            ? Review::withTrashed()
+                ->whereIn('order_id', $reviewEligibleOrders->pluck('id'))
+                ->get()
+                ->keyBy('order_id')
+            : collect();
 
         // ====================================
         // PROGRAMME DE FIDÉLITÉ
@@ -338,6 +357,10 @@ Route::middleware(['auth'])->group(function () {
 
             'orders' => $orders,
 
+            'reviewEligibleOrders' => $reviewEligibleOrders,
+
+            'reviewsByOrder' => $reviewsByOrder,
+
             'loyaltyEnabled' => $loyaltyEnabled,
 
             'loyaltyAccount' => $loyaltyAccount,
@@ -353,6 +376,60 @@ Route::middleware(['auth'])->group(function () {
         ]);
 
     })->name('dashboard');
+
+    // ========================================
+    // AVIS CLIENT APRÈS ACHAT ADMISSIBLE
+    // Aucun visiteur ni administrateur ne peut soumettre un avis.
+    // La commande et le client sont déterminés côté serveur.
+    // ========================================
+
+    Route::post('/avis', function (Request $request) {
+
+        $user = $request->user();
+
+        abort_if(!$user || $user->is_admin, 403);
+
+        $validated = $request->validate([
+            'order_id' => ['required', 'integer'],
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $validated) {
+
+            $order = Order::query()
+                ->eligibleForReview()
+                ->where('user_id', $user->id)
+                ->whereKey($validated['order_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (Review::withTrashed()->where('order_id', $order->id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'order_id' => app()->getLocale() === 'en'
+                        ? 'A review has already been submitted for this purchase.'
+                        : 'Un avis a déjà été envoyé pour cet achat.',
+                ]);
+            }
+
+            Review::create([
+                'order_id' => $order->id,
+                'rating' => (int) $validated['rating'],
+                'comment' => $validated['comment'] ?? null,
+                'status' => Review::STATUS_PENDING,
+            ]);
+        });
+
+        return redirect()->route('dashboard')->with(
+            'review_status',
+            app()->getLocale() === 'en'
+                ? 'Thank you. Your review has been submitted for moderation.'
+                : 'Merci. Votre avis a été envoyé pour modération.'
+        );
+
+    })
+        ->middleware('throttle:5,10,gp-client-reviews:')
+        ->name('reviews.store');
 
     // ========================================
     // PARAMÈTRES UTILISATEUR
@@ -458,7 +535,7 @@ Route::middleware(['auth'])->group(function () {
 
         }
     )
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:20,1,gp-web-10:')
         ->name('settings.preferences');
 
     // ========================================
@@ -535,7 +612,7 @@ Route::middleware(['auth'])->group(function () {
 
         }
     )
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,gp-web-11:')
         ->name('settings.marketing');
 
     // ========================================
@@ -695,7 +772,7 @@ Route::middleware(['auth'])->group(function () {
 
         }
     )
-        ->middleware('throttle:5,10')
+        ->middleware('throttle:5,10,gp-web-12:')
         ->name('user-profile-information.update');
 
     // ========================================
@@ -714,7 +791,7 @@ Route::middleware(['auth'])->group(function () {
                     'required',
                     'image',
                     'mimes:jpeg,png,jpg,webp',
-                    'max:2048',
+                    'max:10240',
                     'dimensions:max_width=4096,max_height=4096',
                 ],
 
@@ -795,12 +872,12 @@ Route::middleware(['auth'])->group(function () {
 
             return back()->with(
                 'status',
-                'profile-updated'
+                'profile-photo-updated'
             );
 
         }
     )
-        ->middleware('throttle:5,10')
+        ->middleware('throttle:5,10,gp-web-13:')
         ->name('user-profile-photo.update');
 
 });
@@ -820,7 +897,7 @@ Route::middleware(['auth'])
         // ====================================
 
         Route::get('/', 'index')
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,gp-web-14:')
             ->name('index');
 
         // ====================================
@@ -828,7 +905,7 @@ Route::middleware(['auth'])
         // ====================================
 
         Route::post('/', 'store')
-            ->middleware('throttle:5,10')
+            ->middleware('throttle:5,10,gp-web-15:')
             ->name('store');
 
         // ====================================
@@ -836,7 +913,7 @@ Route::middleware(['auth'])
         // ====================================
 
         Route::get('/{reference}', 'show')
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,gp-web-16:')
             ->name('show');
 
         // ====================================
@@ -844,7 +921,7 @@ Route::middleware(['auth'])
         // ====================================
 
         Route::post('/{reference}/repondre', 'reply')
-            ->middleware('throttle:15,1')
+            ->middleware('throttle:15,1,gp-web-17:')
             ->name('reply');
 
         // ====================================
@@ -852,7 +929,7 @@ Route::middleware(['auth'])
         // ====================================
 
         Route::post('/{reference}/fermer', 'close')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,gp-web-18:')
             ->name('close');
 
         // ====================================
@@ -860,7 +937,7 @@ Route::middleware(['auth'])
         // ====================================
 
         Route::post('/{reference}/rouvrir', 'reopen')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,gp-web-19:')
             ->name('reopen');
 
     });
@@ -1143,7 +1220,7 @@ HTML;
 )
     ->middleware([
         'signed',
-        'throttle:20,1',
+        'throttle:20,1,gp-web-20:',
     ])
     ->name('marketing.unsubscribe');
 
@@ -1404,7 +1481,7 @@ HTML;
 )
     ->middleware([
         'signed',
-        'throttle:10,1',
+        'throttle:10,1,gp-web-21:',
     ])
     ->name('marketing.unsubscribe.confirm');
 
@@ -1430,12 +1507,12 @@ Route::post('/mes-notifications/lues/{id?}', function (Request $request, ?string
     abort_if(!$user || $user->is_admin, 403);
     app(\App\Services\ClientNotificationFeed::class)->mark($user, $id);
     return redirect()->route('client.notifications', $id ? ['detail' => $id] : []);
-})->middleware(['auth:web','throttle:30,1'])->name('client.notifications.read');
+})->middleware(['auth:web','throttle:30,1,gp-web-22:'])->name('client.notifications.read');
 
 Route::post('/gp-idle/{guard}', function (Request $request, string $guard) {
     $remaining = \App\Http\Middleware\GestpharIdle::remaining($request, $guard, $request->boolean('activity'));
     return response()->json(['remaining' => $remaining])->header('Cache-Control', 'no-store');
-})->whereIn('guard', ['web', 'admin'])->middleware('throttle:60,1')->name('gp.idle');
+})->whereIn('guard', ['web', 'admin'])->middleware('throttle:60,1,gp-web-23:')->name('gp.idle');
 
 
 // GB03 V14: explicit email verification for commercial consent.
@@ -1444,13 +1521,13 @@ Route::post('/compte/verification-email', function (Request $request) {
     abort_if(!$user || $user->is_admin, 403);
     if (!$user->hasVerifiedEmail()) $user->sendEmailVerificationNotification();
     return back()->with('status', 'verification-link-sent');
-})->middleware(['auth:web', 'throttle:3,1'])->name('verification.send');
+})->middleware(['auth:web', 'throttle:3,1,gp-web-24:'])->name('verification.send');
 Route::get('/compte/verification-email/{id}/{hash}', function (Request $request, string $id, string $hash) {
     $user = $request->user('web');
     abort_if(!$user || $user->is_admin || (string)$user->getKey() !== $id || !hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
     if (!$user->hasVerifiedEmail() && $user->markEmailAsVerified()) event(new \Illuminate\Auth\Events\Verified($user));
     return redirect()->route('settings');
-})->middleware(['auth:web', 'signed', 'throttle:6,1'])->name('verification.verify');
+})->middleware(['auth:web', 'signed', 'throttle:6,1,gp-web-25:'])->name('verification.verify');
 
 
 // GB03 V20H3: read-only background refresh, never renew idle activity.
@@ -1465,7 +1542,7 @@ Route::get('/admin/gp-chat-refresh/{record}', function (Request $request, string
         'messages' => $conversation->messages()->latest('id')->limit(100)->get()->reverse(),
         'conversationId' => $conversation->getKey(),
     ])->header('Cache-Control', 'private, no-store');
-})->middleware(['auth:admin', 'throttle:30,1'])->name('gp.admin.chat.refresh');
+})->middleware(['auth:admin', 'throttle:30,1,gp-web-26:'])->name('gp.admin.chat.refresh');
 
 Route::get('/gp-client-counts', function (Request $request) {
     $user = $request->user('web');
@@ -1475,7 +1552,7 @@ Route::get('/gp-client-counts', function (Request $request) {
         'support.index' => \App\Models\SupportMessage::where('sender_type', 'admin')->whereNull('read_at')
             ->whereHas('conversation', fn ($q) => $q->where('user_id', $user->id))->count(),
     ])->header('Cache-Control', 'private, no-store');
-})->middleware(['auth:web', 'throttle:30,1'])->name('gp.client.counts');
+})->middleware(['auth:web', 'throttle:30,1,gp-web-27:'])->name('gp.client.counts');
 
 
 // Public branding only; never expose arbitrary private R2 objects.
@@ -1500,30 +1577,30 @@ Route::get('/admin/gp-support-count', function (Request $request) {
     $count = \App\Models\SupportMessage::query()->where('sender_type', 'client')->whereNull('read_at')
         ->whereIn('conversation_id', $resource::getEloquentQuery()->select('support_conversations.id'))->count();
     return response()->json(['count' => $count])->header('Cache-Control', 'private, no-store');
-})->middleware(['auth:admin', 'throttle:30,1'])->name('gp.admin.support.count');
+})->middleware(['auth:admin', 'throttle:30,1,gp-web-28:'])->name('gp.admin.support.count');
 
 
 // GESTPHAR_REST05_B
 
-Route::middleware(['auth:web', 'throttle:10,1'])
+Route::middleware(['auth:web', 'throttle:10,1,gp-web-29:'])
     ->post(
         '/messagerie/{reference}/piece-jointe',
         [\App\Http\Controllers\SupportAttachmentController::class, 'uploadClient']
     )->name('support.attachment.upload');
 
-Route::middleware(['auth:web', 'throttle:60,1'])
+Route::middleware(['auth:web', 'throttle:60,1,gp-web-30:'])
     ->get(
         '/messagerie/pieces-jointes/{attachment}/download',
         [\App\Http\Controllers\SupportAttachmentController::class, 'downloadClient']
     )->name('support.attachment.download');
 
-Route::middleware(['auth:admin', 'throttle:10,1'])
+Route::middleware(['auth:admin', 'throttle:10,1,gp-web-31:'])
     ->post(
         '/admin/messagerie/{reference}/piece-jointe',
         [\App\Http\Controllers\SupportAttachmentController::class, 'uploadAdmin']
     )->name('gp.admin.attachment.upload');
 
-Route::middleware(['auth:admin', 'throttle:60,1'])
+Route::middleware(['auth:admin', 'throttle:60,1,gp-web-32:'])
     ->get(
         '/admin/messagerie/pieces-jointes/{attachment}/download',
         [\App\Http\Controllers\SupportAttachmentController::class, 'downloadAdmin']
@@ -1532,13 +1609,13 @@ Route::middleware(['auth:admin', 'throttle:60,1'])
 
 // GESTPHAR_REST05_F1
 
-Route::middleware(['auth:web', 'throttle:120,1'])
+Route::middleware(['auth:web', 'throttle:120,1,gp-web-33:'])
     ->get(
         '/messagerie/pieces-jointes/{attachment}/preview',
         [\App\Http\Controllers\SupportAttachmentController::class, 'previewClient']
     )->name('support.attachment.preview');
 
-Route::middleware(['auth:admin', 'throttle:120,1'])
+Route::middleware(['auth:admin', 'throttle:120,1,gp-web-34:'])
     ->get(
         '/admin/messagerie/pieces-jointes/{attachment}/preview',
         [\App\Http\Controllers\SupportAttachmentController::class, 'previewAdmin']
@@ -1547,13 +1624,13 @@ Route::middleware(['auth:admin', 'throttle:120,1'])
 
 // GESTPHAR_REST05_H_V2
 
-Route::middleware(['auth:web', 'throttle:60,1'])
+Route::middleware(['auth:web', 'throttle:60,1,gp-web-35:'])
     ->get(
         '/messagerie/{reference}/historique',
         [\App\Http\Controllers\SupportHistoryController::class, 'client']
     )->name('support.history');
 
-Route::middleware(['auth:admin', 'throttle:60,1'])
+Route::middleware(['auth:admin', 'throttle:60,1,gp-web-36:'])
     ->get(
         '/admin/messagerie/{reference}/historique',
         [\App\Http\Controllers\SupportHistoryController::class, 'admin']
@@ -1575,13 +1652,6 @@ Route::get(
     ->name('gp.legal.show');
 
 
-// GESTPHAR_GB10_J_RECOVERY_ASSISTANCE
-
-\Illuminate\Support\Facades\Route::post(
-    '/assistance/recuperation-compte',
-    \App\Http\Controllers\RecoveryAssistanceController::class
-)->middleware(['guest:web', 'throttle:5,10'])
-    ->name('gp.recovery.assistance');
 
 // GB10_UI_07_CURRENT_PASSWORD
 
@@ -1647,3 +1717,9 @@ Route::post(
     }
 )->middleware(['auth:web'])
     ->name('gp.settings.password.verify');
+
+/*
+|--------------------------------------------------------------------------
+| GESTPHAR - Secure account recovery
+|--------------------------------------------------------------------------
+*/

@@ -80,8 +80,10 @@
 
     {{-- FORMULAIRE --}}
 
-    <form method="POST"
-          action="{{ route(config('gestphar-mail.enabled', false) ? 'password.email' : 'gp.recovery.assistance') }}"
+    @if(config('gestphar-mail.enabled', false) === true)
+
+<form method="POST"
+          action="{{ route('password.email') }}"
           data-gp-auth-form>
 
         @csrf
@@ -167,6 +169,25 @@
         </button>
 
     </form>
+
+@else
+
+    <x-mail-unavailable />
+
+    <div class="mt-6 text-center">
+
+        <a href="{{ route('login') }}"
+           class="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700">
+
+            {{ app()->getLocale() === 'en'
+                ? 'Back to sign in'
+                : 'Retour à la connexion' }}
+
+        </a>
+
+    </div>
+
+@endif
 
     {{-- RETOUR A LA CONNEXION --}}
 
